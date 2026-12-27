@@ -43,6 +43,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
 
   // Online OpenStreetMap straatniveau (standaard aan wanneer online) of Offline PMTiles
   bool _forceOfflineMap = false;
+  bool _dismissedBasicMapBanner = false;
 
   double _currentZoom = 7.2;
   LatLng _currentCenter = const LatLng(52.13, 5.29);
@@ -867,7 +868,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                   label: 'Gemeentehuizen (nood-/informatiepunt)',
                 ),
                 const _LegendRow(
-                  color: Color(0xFFFF6D00),
+                  color: Color(0xFF1565C0),
                   label: 'Berekende of opgeslagen A→B route',
                 ),
                 const SizedBox(height: 12),
@@ -1034,13 +1035,20 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
       if (_routeFrom != null)
         Marker(
           point: _routeFrom!,
-          width: 34,
-          height: 34,
+          width: 36,
+          height: 36,
           child: Container(
             decoration: BoxDecoration(
-              color: const Color(0xFF2E7D32),
+              color: const Color(0xFF1B5E20),
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 2.5),
+              boxShadow: const [
+                BoxShadow(
+                  color: Colors.black54,
+                  blurRadius: 4,
+                  offset: Offset(0, 2),
+                ),
+              ],
             ),
             child: const Center(
               child: Text(
@@ -1056,13 +1064,20 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
       if (_routeTo != null)
         Marker(
           point: _routeTo!,
-          width: 34,
-          height: 34,
+          width: 36,
+          height: 36,
           child: Container(
             decoration: BoxDecoration(
-              color: scheme.primary,
+              color: const Color(0xFF0D47A1),
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 2.5),
+              boxShadow: const [
+                BoxShadow(
+                  color: Colors.black54,
+                  blurRadius: 4,
+                  offset: Offset(0, 2),
+                ),
+              ],
             ),
             child: const Center(
               child: Text(
@@ -1183,12 +1198,25 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
             if (_activeRoute != null && _activeRoute!.points.length >= 2)
               PolylineLayer(
                 polylines: [
+                  // Donkere buitenrand (casing) voor maximaal contrast op lichte én donkere kaarten
                   Polyline(
                     points: _activeRoute!.points,
                     color: _activeRoute!.isOfflineDirectEstimate
-                        ? Colors.amber
-                        : scheme.primary,
-                    strokeWidth: 5,
+                        ? const Color(0xFF4E1B00)
+                        : const Color(0xFF0A1D42),
+                    strokeWidth: 10,
+                    strokeCap: StrokeCap.round,
+                    strokeJoin: StrokeJoin.round,
+                  ),
+                  // Diepe kernlijn
+                  Polyline(
+                    points: _activeRoute!.points,
+                    color: _activeRoute!.isOfflineDirectEstimate
+                        ? const Color(0xFFD84315)
+                        : const Color(0xFF1565C0),
+                    strokeWidth: 6,
+                    strokeCap: StrokeCap.round,
+                    strokeJoin: StrokeJoin.round,
                   ),
                 ],
               ),
@@ -1481,6 +1509,70 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                       ],
                     ),
                   ),
+
+                  // Duidelijke melding alleen wanneer gebruiker op de compacte basiskaart zit
+                  // en de volledige OpenStreetMap-kaart van Nederland nog NIET heeft gedownload.
+                  if (!onlineOsm &&
+                      !_usingDownloadedPmtiles &&
+                      !_dismissedBasicMapBanner &&
+                      !_routePanelOpen &&
+                      combinedSearchHits.isEmpty) ...[
+                    const SizedBox(height: 8),
+                    Card(
+                      elevation: 4,
+                      color: scheme.surfaceContainerHigh,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: BorderSide(
+                          color: scheme.primary.withValues(alpha: 0.55),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.download_for_offline_rounded,
+                              color: scheme.primary,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Compacte basiskaart actief. Download de volledige OpenStreetMap-kaart van Nederland voor straatdetail.',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            FilledButton(
+                              onPressed: () => showMapManagerSheet(context),
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(0, 36),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                textStyle: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              child: const Text('Download'),
+                            ),
+                            IconButton(
+                              tooltip: 'Sluiten',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => setState(
+                                () => _dismissedBasicMapBanner = true,
+                              ),
+                              icon: const Icon(Icons.close_rounded, size: 18),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
 
                   // Zoekresultaten
                   if (combinedSearchHits.isNotEmpty) ...[
