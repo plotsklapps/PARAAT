@@ -84,9 +84,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
       case SearchHitKind.video:
         return Icons.play_circle_fill_rounded;
       case SearchHitKind.place:
-        return hit.place?.kind == 'ziekenhuis'
-            ? Icons.local_hospital_rounded
-            : Icons.place_rounded;
+        return hit.place?.kindIcon ?? Icons.place_rounded;
     }
   }
 

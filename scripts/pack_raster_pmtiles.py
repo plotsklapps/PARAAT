@@ -197,6 +197,13 @@ def main():
     size_bytes = os.path.getsize(pmtiles_path)
     print(f"Created {pmtiles_path} ({size_bytes / (1024 * 1024):.1f} MB, {len(dedup_offsets)} unique tiles)")
 
+    places_path = os.path.join(args.output_dir, "plaatsen_nederland.json")
+    places_size = os.path.getsize(places_path) if os.path.exists(places_path) else 0
+    places_count = 0
+    if os.path.exists(places_path):
+        with open(places_path, "r", encoding="utf-8") as pf:
+            places_count = len(json.load(pf))
+
     manifest = {
         "version": args.version,
         "releasedAt": datetime.datetime.utcnow().strftime("%Y-%m-%d"),
@@ -204,7 +211,10 @@ def main():
         "sizeBytes": size_bytes,
         "minZoom": args.min_zoom,
         "maxZoom": args.max_zoom,
-        "notes": f"OpenStreetMap Nederland (Geofabrik) • zoom {args.min_zoom}–{args.max_zoom} • © OpenStreetMap-bijdragers",
+        "placesUrl": f"https://github.com/{args.repo}/releases/latest/download/plaatsen_nederland.json" if places_size > 0 else "",
+        "placesSizeBytes": places_size,
+        "placesCount": places_count,
+        "notes": f"OpenStreetMap Nederland (Geofabrik) • zoom {args.min_zoom}–{args.max_zoom} • {places_count} actuele noodlocaties • © OpenStreetMap-bijdragers",
     }
     manifest_path = os.path.join(args.output_dir, "maps_manifest.json")
     with open(manifest_path, "w", encoding="utf-8") as f:

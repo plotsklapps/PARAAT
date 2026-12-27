@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/data/nl_provinces.dart';
+import '../core/maps/map_download_service.dart';
 import '../core/models/noodplan_model.dart';
 import '../core/models/paraat_models.dart';
 import '../core/models/routing_models.dart';
@@ -235,16 +236,7 @@ class ParaatAppState extends ChangeNotifier {
       final decoded = jsonDecode(rawManifest) as Map<String, dynamic>;
       _manifest = ParaatManifest.fromJson(decoded);
 
-      final placesPath = _manifest!.mapConfig.placesIndexPath;
-      if (await _storage.exists(placesPath)) {
-        final rawPlaces = await _storage.readText(placesPath);
-        final decodedPlaces = jsonDecode(rawPlaces) as List<dynamic>;
-        _places = decodedPlaces
-            .map((e) => ParaatPlace.fromJson(e as Map<String, dynamic>))
-            .toList();
-      } else {
-        _places = const [];
-      }
+      await _loadPlacesFromBestSource();
 
       _guideTextCache.clear();
       for (final guide in _manifest!.guides) {
@@ -257,6 +249,43 @@ class ParaatAppState extends ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  Future<void> reloadPlacesFromLocal() async {
+    await _loadPlacesFromBestSource();
+    notifyListeners();
+  }
+
+  Future<void> _loadPlacesFromBestSource() async {
+    final mapService = MapDownloadService();
+    try {
+      // 1. Gebruik eerst een lokaal bijgewerkte plaatsen_nederland.json (van GitHub Releases)
+      final downloadedText = await mapService.readDownloadedPlacesText();
+      if (downloadedText != null) {
+        final decoded = jsonDecode(downloadedText) as List<dynamic>;
+        _places = decoded
+            .map((e) => ParaatPlace.fromJson(e as Map<String, dynamic>))
+            .toList();
+        return;
+      }
+    } catch (_) {
+      // Val veilig terug op ingebouwde noodlocaties.
+    } finally {
+      mapService.dispose();
+    }
+
+    // 2. Fallback: ingebouwde noodlocaties uit de app
+    final placesPath = _manifest?.mapConfig.placesIndexPath ??
+        '04_Kaarten/plaatsen_nederland.json';
+    if (await _storage.exists(placesPath)) {
+      final rawPlaces = await _storage.readText(placesPath);
+      final decodedPlaces = jsonDecode(rawPlaces) as List<dynamic>;
+      _places = decodedPlaces
+          .map((e) => ParaatPlace.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } else {
+      _places = const [];
     }
   }
 
@@ -396,9 +425,12 @@ class ParaatAppState extends ChangeNotifier {
       }
     }
 
+    var placeHits = 0;
     for (final place in _places) {
       final matches = place.name.toLowerCase().contains(query) ||
-          place.region.toLowerCase().contains(query);
+          place.region.toLowerCase().contains(query) ||
+          place.kindLabel.toLowerCase().contains(query) ||
+          (place.address?.toLowerCase().contains(query) ?? false);
       if (matches) {
         hits.add(
           ParaatSearchHit(
@@ -409,6 +441,8 @@ class ParaatAppState extends ChangeNotifier {
             place: place,
           ),
         );
+        placeHits++;
+        if (placeHits >= 25) break;
       }
     }
 

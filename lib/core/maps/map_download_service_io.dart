@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -39,6 +40,64 @@ Future<RandomAccessByteSource?> openLocalDownloadedMap() async {
   if (await file.length() < 127) return null;
   final raf = await file.open(mode: FileMode.read);
   return _DownloadedFileRandomAccess(raf);
+}
+
+Future<File> _placesFile() async {
+  final dir = await getApplicationSupportDirectory();
+  final mapsDir = Directory(p.join(dir.path, 'paraat_maps'));
+  if (!await mapsDir.exists()) {
+    await mapsDir.create(recursive: true);
+  }
+  return File(p.join(mapsDir.path, 'plaatsen_nederland.json'));
+}
+
+Future<String?> readDownloadedPlacesText() async {
+  try {
+    final file = await _placesFile();
+    if (!await file.exists()) return null;
+    final text = await file.readAsString();
+    return text.trim().isEmpty ? null : text;
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<int> downloadPlaces(http.Client client, String placesUrl) async {
+  final uri = Uri.tryParse(placesUrl.trim());
+  if (uri == null || !uri.hasScheme) {
+    throw const FormatException('Ongeldige placesUrl in manifest.');
+  }
+  final resp = await client
+      .get(
+        uri,
+        headers: const {
+          'User-Agent': 'PARAAT-Nederland/1.3',
+          'Accept': 'application/json',
+        },
+      )
+      .timeout(const Duration(seconds: 30));
+  if (resp.statusCode != 200 || resp.bodyBytes.isEmpty) {
+    throw StateError(
+      'Kon noodlocaties niet downloaden (HTTP ${resp.statusCode}).',
+    );
+  }
+
+  final text = utf8.decode(resp.bodyBytes);
+  final decoded = jsonDecode(text);
+  if (decoded is! List || decoded.length < 20) {
+    throw const FormatException(
+      'Ongeldig noodlocaties-bestand ontvangen.',
+    );
+  }
+
+  final targetFile = await _placesFile();
+  final tempFile = File('${targetFile.path}.part');
+  await tempFile.writeAsString(text);
+  if (await targetFile.exists()) {
+    await targetFile.delete();
+  }
+  await tempFile.rename(targetFile.path);
+  return decoded.length;
 }
 
 Future<void> deleteDownloadedMap() async {

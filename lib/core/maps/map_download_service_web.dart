@@ -13,6 +13,14 @@ Future<RandomAccessByteSource?> openLocalDownloadedMap() async => null;
 
 Future<void> deleteDownloadedMap() async {}
 
+Future<String?> readDownloadedPlacesText() async => null;
+
+Future<int> downloadPlaces(http.Client client, String placesUrl) async {
+  throw UnsupportedError(
+    'Lokale noodlocatie-updates zijn beschikbaar in de native PARAAT-app.',
+  );
+}
+
 Future<DownloadedMapStatus> downloadMap(
   http.Client client,
   MapReleaseManifest manifest, {

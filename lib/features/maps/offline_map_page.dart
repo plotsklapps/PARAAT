@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/app_state.dart';
 import '../../core/maps/map_download_service.dart';
@@ -45,12 +46,22 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
 
   double _currentZoom = 7.2;
   LatLng _currentCenter = const LatLng(52.13, 5.29);
+  LatLngBounds? _visibleBounds;
 
   // Zoeken (lokaal + live Nominatim NL)
   String _placeQuery = '';
   List<ParaatPlace> _onlineSearchHits = const [];
   Timer? _searchDebounce;
-  bool _showHospitalsOnly = false;
+  final Set<String> _enabledPoiKinds = <String>{
+    'ziekenhuis',
+    'huisartsenpost',
+    'politie',
+    'brandweer',
+    'aed',
+    'apotheek',
+    'drinkwater',
+    'gemeentehuis',
+  };
   ParaatPlace? _selectedPlace;
 
   // GPS
@@ -228,6 +239,239 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
       _searchController.clear();
     });
     _mapController.move(target, targetZoom);
+    if (place.isEmergencyPoi) {
+      _showPoiDetailSheet(place);
+    }
+  }
+
+  void _showPoiDetailSheet(ParaatPlace place) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetCtx) {
+        final theme = Theme.of(sheetCtx);
+        final scheme = theme.colorScheme;
+        final gpsDist = _gpsPosition != null
+            ? _formatDistance(
+                _distanceCalc.as(
+                  LengthUnit.Meter,
+                  _gpsPosition!,
+                  LatLng(place.lat, place.lng),
+                ),
+              )
+            : null;
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: place.kindColor.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: place.kindColor.withValues(alpha: 0.55),
+                        ),
+                      ),
+                      child: Icon(
+                        place.kindIcon,
+                        color: place.kindColor,
+                        size: 28,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: place.kindColor,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              place.kindLabel.toUpperCase(),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.4,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            place.name,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Card(
+                  color: scheme.surfaceContainerHigh,
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(Icons.location_on_rounded,
+                                size: 20, color: scheme.primary),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    place.address != null &&
+                                            place.address!.isNotEmpty
+                                        ? place.address!
+                                        : '${place.region}, Nederland',
+                                    style: theme.textTheme.bodyLarge?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Coördinaten: ${place.lat.toStringAsFixed(5)}, ${place.lng.toStringAsFixed(5)}'
+                                    '${gpsDist != null ? ' • $gpsDist hemelsbreed' : ''}',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (place.notes != null && place.notes!.isNotEmpty) ...[
+                          const Divider(height: 18),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(Icons.info_outline_rounded,
+                                  size: 20, color: scheme.primary),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  place.notes!,
+                                  style: theme.textTheme.bodyMedium,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                        if (place.phone != null && place.phone!.isNotEmpty) ...[
+                          const Divider(height: 20),
+                          Row(
+                            children: [
+                              Icon(Icons.phone_rounded,
+                                  size: 20, color: scheme.primary),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  place.phone!,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: () async {
+                                  final cleaned = place.phone!
+                                      .replaceAll(RegExp(r'[^0-9+]'), '');
+                                  final uri = Uri(scheme: 'tel', path: cleaned);
+                                  await launchUrl(uri);
+                                },
+                                icon: const Icon(Icons.call_rounded, size: 16),
+                                label: const Text('Bel'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                if (place.kind == 'aed') ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: scheme.errorContainer.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: scheme.error.withValues(alpha: 0.5),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.emergency_rounded,
+                            size: 18, color: scheme.error),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Bel bij een hartstilstand altijd direct 112. Bij een afgesloten AED-kast geeft de meldkamer de pincode.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                Text(
+                  'Wil je navigatie starten naar deze locatie?',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    for (var i = 0; i < RouteTravelMode.values.length; i++) ...[
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () {
+                            final mode = RouteTravelMode.values[i];
+                            Navigator.of(sheetCtx).pop();
+                            setState(() => _travelMode = mode);
+                            _startRouteToPlace(place);
+                          },
+                          icon: Icon(RouteTravelMode.values[i].icon, size: 18),
+                          label: Text(RouteTravelMode.values[i].label),
+                        ),
+                      ),
+                      if (i < RouteTravelMode.values.length - 1)
+                        const SizedBox(width: 8),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _setRouteFromGps() async {
@@ -591,24 +835,40 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                 ),
                 const SizedBox(height: 14),
                 const _LegendRow(
+                  color: Color(0xFFD32F2F),
+                  label: 'Ziekenhuizen & Spoedeisende Hulp',
+                ),
+                const _LegendRow(
+                  color: Color(0xFFC2185B),
+                  label: 'Huisartsenposten (HAP / Spoedpost)',
+                ),
+                const _LegendRow(
+                  color: Color(0xFF1565C0),
+                  label: 'Politiebureaus',
+                ),
+                const _LegendRow(
+                  color: Color(0xFFE65100),
+                  label: 'Brandweerkazernes',
+                ),
+                const _LegendRow(
+                  color: Color(0xFF00897B),
+                  label: 'Openbare AED’s (zichtbaar bij inzoomen)',
+                ),
+                const _LegendRow(
+                  color: Color(0xFF2E7D32),
+                  label: 'Apotheken (zichtbaar bij inzoomen)',
+                ),
+                const _LegendRow(
+                  color: Color(0xFF0288D1),
+                  label: 'Openbare drinkwatertappunten (zichtbaar bij inzoomen)',
+                ),
+                const _LegendRow(
+                  color: Color(0xFF6D4C41),
+                  label: 'Gemeentehuizen (nood-/informatiepunt)',
+                ),
+                const _LegendRow(
                   color: Color(0xFFFF6D00),
                   label: 'Berekende of opgeslagen A→B route',
-                ),
-                const _LegendRow(
-                  color: Color(0xFFCC8A38),
-                  label: 'Hoofdwegen & rijkswegen (A-wegen)',
-                ),
-                const _LegendRow(
-                  color: Color(0xFF24669C),
-                  label: 'Grote rivieren & waterwegen (Rijn, Waal, Maas, IJssel)',
-                ),
-                const _LegendRow(
-                  color: Color(0xFF1E88E5),
-                  label: 'Nederlandse steden & provinciehoofdsteden',
-                ),
-                const _LegendRow(
-                  color: Color(0xFFD32F2F),
-                  label: 'UMC’s & regionale ziekenhuizen',
                 ),
                 const SizedBox(height: 12),
                 Text(
@@ -681,56 +941,96 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
         ? const <ParaatPlace>[]
         : places
             .where((p) {
-              if (_showHospitalsOnly && p.kind != 'ziekenhuis') return false;
               return p.name.toLowerCase().contains(queryLower) ||
-                  p.region.toLowerCase().contains(queryLower);
+                  p.region.toLowerCase().contains(queryLower) ||
+                  p.kindLabel.toLowerCase().contains(queryLower) ||
+                  (p.address?.toLowerCase().contains(queryLower) ?? false);
             })
-            .take(5)
+            .take(6)
             .toList();
     final combinedSearchHits = <ParaatPlace>[
       ...localMatches,
-      if (!_showHospitalsOnly)
-        ..._onlineSearchHits.where(
-          (online) => !localMatches
-              .any((l) => l.name.toLowerCase() == online.name.toLowerCase()),
-        ),
+      ..._onlineSearchHits.where(
+        (online) => !localMatches
+            .any((l) => l.name.toLowerCase() == online.name.toLowerCase()),
+      ),
     ].take(8).toList();
 
+    // Slimme viewport-culling voor alle 10.959 Nederlandse noodlocaties (altijd 60 fps!)
+    final bounds = _visibleBounds;
+    final singleCategoryFocused = _enabledPoiKinds.length == 1;
+    final maxMarkersOnScreen =
+        _currentZoom >= 12.0 ? 350 : (_currentZoom >= 9.5 ? 200 : 120);
+    final inViewPois = <ParaatPlace>[];
+    for (final place in places) {
+      if (!place.isEmergencyPoi) continue;
+      if (!_enabledPoiKinds.contains(place.kind)) continue;
+
+      if (!singleCategoryFocused) {
+        // Uitgezoomd op heel NL: eerst ziekenhuizen & huisartsenposten
+        if (_currentZoom < 9.0 &&
+            place.kind != 'ziekenhuis' &&
+            place.kind != 'huisartsenpost') {
+          continue;
+        }
+        // Op provincie/regioniveau: ook politie, brandweer & gemeentehuizen
+        if (_currentZoom < 11.5 &&
+            (place.kind == 'aed' ||
+                place.kind == 'apotheek' ||
+                place.kind == 'drinkwater')) {
+          continue;
+        }
+      }
+
+      if (bounds != null && !bounds.contains(LatLng(place.lat, place.lng))) {
+        continue;
+      }
+      inViewPois.add(place);
+    }
+    inViewPois.sort((a, b) => a.mapPriority.compareTo(b.mapPriority));
+    final displayedPois = inViewPois.take(maxMarkersOnScreen).toList();
+
     final visibleMarkers = <Marker>[
-      for (final place in places)
-        if (!_showHospitalsOnly || place.kind == 'ziekenhuis')
-          if (_selectedPlace?.name == place.name ||
-              place.kind == 'ziekenhuis' ||
-              _currentZoom >= 7.6)
-            Marker(
-              point: LatLng(place.lat, place.lng),
-              width: _selectedPlace?.name == place.name ? 42 : 28,
-              height: _selectedPlace?.name == place.name ? 42 : 28,
-              child: GestureDetector(
-                onTap: () => _focusPlace(place),
-                child: Tooltip(
-                  message: '${place.name} (${place.subtitle})',
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: place.kind == 'ziekenhuis'
-                          ? const Color(0xFFD32F2F)
-                          : (_selectedPlace?.name == place.name
-                              ? scheme.primary
-                              : const Color(0xFF1E88E5)),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
+      for (final place in displayedPois)
+        Marker(
+          point: LatLng(place.lat, place.lng),
+          width: _selectedPlace == place ? 42 : (_currentZoom >= 11 ? 34 : 28),
+          height: _selectedPlace == place ? 42 : (_currentZoom >= 11 ? 34 : 28),
+          child: GestureDetector(
+            onTap: () {
+              if (_pickTarget != _RoutePickTarget.none) {
+                _focusPlace(place);
+              } else {
+                setState(() => _selectedPlace = place);
+                _showPoiDetailSheet(place);
+              }
+            },
+            child: Tooltip(
+              message: '${place.name} (${place.kindLabel})',
+              child: Container(
+                decoration: BoxDecoration(
+                  color: place.kindColor,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Colors.black45,
+                      blurRadius: 4,
+                      offset: Offset(0, 2),
                     ),
-                    child: Icon(
-                      place.kind == 'ziekenhuis'
-                          ? Icons.local_hospital_rounded
-                          : Icons.location_city_rounded,
-                      size: _selectedPlace?.name == place.name ? 20 : 14,
-                      color: Colors.white,
-                    ),
-                  ),
+                  ],
+                ),
+                child: Icon(
+                  place.kindIcon,
+                  size: _selectedPlace == place
+                      ? 22
+                      : (_currentZoom >= 11 ? 18 : 14),
+                  color: Colors.white,
                 ),
               ),
             ),
+          ),
+        ),
       if (_routeFrom != null)
         Marker(
           point: _routeFrom!,
@@ -835,6 +1135,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
               setState(() {
                 _currentZoom = camera.zoom;
                 _currentCenter = camera.center;
+                _visibleBounds = camera.visibleBounds;
               });
             },
             onTap: (_, latLng) {
@@ -1020,12 +1321,139 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                         ),
                         const SizedBox(width: 6),
                         FilterChip(
-                          avatar: const Icon(Icons.local_hospital_rounded,
-                              size: 16),
+                          avatar: const Icon(
+                            Icons.local_hospital_rounded,
+                            size: 16,
+                            color: Color(0xFFD32F2F),
+                          ),
                           label: const Text('Ziekenhuizen'),
-                          selected: _showHospitalsOnly,
-                          onSelected: (v) =>
-                              setState(() => _showHospitalsOnly = v),
+                          selected: _enabledPoiKinds.contains('ziekenhuis'),
+                          onSelected: (v) => setState(() {
+                            if (v) {
+                              _enabledPoiKinds.add('ziekenhuis');
+                            } else {
+                              _enabledPoiKinds.remove('ziekenhuis');
+                            }
+                          }),
+                        ),
+                        const SizedBox(width: 6),
+                        FilterChip(
+                          avatar: const Icon(
+                            Icons.medical_services_rounded,
+                            size: 16,
+                            color: Color(0xFFC2185B),
+                          ),
+                          label: const Text('Huisartsenpost'),
+                          selected: _enabledPoiKinds.contains('huisartsenpost'),
+                          onSelected: (v) => setState(() {
+                            if (v) {
+                              _enabledPoiKinds.add('huisartsenpost');
+                            } else {
+                              _enabledPoiKinds.remove('huisartsenpost');
+                            }
+                          }),
+                        ),
+                        const SizedBox(width: 6),
+                        FilterChip(
+                          avatar: const Icon(
+                            Icons.local_police_rounded,
+                            size: 16,
+                            color: Color(0xFF1565C0),
+                          ),
+                          label: const Text('Politie'),
+                          selected: _enabledPoiKinds.contains('politie'),
+                          onSelected: (v) => setState(() {
+                            if (v) {
+                              _enabledPoiKinds.add('politie');
+                            } else {
+                              _enabledPoiKinds.remove('politie');
+                            }
+                          }),
+                        ),
+                        const SizedBox(width: 6),
+                        FilterChip(
+                          avatar: const Icon(
+                            Icons.local_fire_department_rounded,
+                            size: 16,
+                            color: Color(0xFFE65100),
+                          ),
+                          label: const Text('Brandweer'),
+                          selected: _enabledPoiKinds.contains('brandweer'),
+                          onSelected: (v) => setState(() {
+                            if (v) {
+                              _enabledPoiKinds.add('brandweer');
+                            } else {
+                              _enabledPoiKinds.remove('brandweer');
+                            }
+                          }),
+                        ),
+                        const SizedBox(width: 6),
+                        FilterChip(
+                          avatar: const Icon(
+                            Icons.monitor_heart_rounded,
+                            size: 16,
+                            color: Color(0xFF00897B),
+                          ),
+                          label: const Text('AED'),
+                          selected: _enabledPoiKinds.contains('aed'),
+                          onSelected: (v) => setState(() {
+                            if (v) {
+                              _enabledPoiKinds.add('aed');
+                            } else {
+                              _enabledPoiKinds.remove('aed');
+                            }
+                          }),
+                        ),
+                        const SizedBox(width: 6),
+                        FilterChip(
+                          avatar: const Icon(
+                            Icons.local_pharmacy_rounded,
+                            size: 16,
+                            color: Color(0xFF2E7D32),
+                          ),
+                          label: const Text('Apotheken'),
+                          selected: _enabledPoiKinds.contains('apotheek'),
+                          onSelected: (v) => setState(() {
+                            if (v) {
+                              _enabledPoiKinds.add('apotheek');
+                            } else {
+                              _enabledPoiKinds.remove('apotheek');
+                            }
+                          }),
+                        ),
+                        const SizedBox(width: 6),
+                        FilterChip(
+                          avatar: const Icon(
+                            Icons.water_drop_rounded,
+                            size: 16,
+                            color: Color(0xFF0288D1),
+                          ),
+                          label: const Text('Drinkwater'),
+                          selected: _enabledPoiKinds.contains('drinkwater'),
+                          onSelected: (v) => setState(() {
+                            if (v) {
+                              _enabledPoiKinds.add('drinkwater');
+                            } else {
+                              _enabledPoiKinds.remove('drinkwater');
+                            }
+                          }),
+                        ),
+                        const SizedBox(width: 6),
+                        FilterChip(
+                          avatar: const Icon(
+                            Icons.account_balance_rounded,
+                            size: 16,
+                            color: Color(0xFF6D4C41),
+                          ),
+                          label: const Text('Gemeentehuis'),
+                          selected: _enabledPoiKinds.contains('gemeentehuis'),
+                          onSelected: (v) => setState(() {
+                            if (v) {
+                              _enabledPoiKinds.add('gemeentehuis');
+                            } else {
+                              _enabledPoiKinds.remove('gemeentehuis');
+                            }
+                          }),
                         ),
                         const SizedBox(width: 6),
                         FilterChip(
@@ -1071,12 +1499,8 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                           return ListTile(
                             dense: true,
                             leading: Icon(
-                              place.kind == 'ziekenhuis'
-                                  ? Icons.local_hospital_rounded
-                                  : Icons.place_rounded,
-                              color: place.kind == 'ziekenhuis'
-                                  ? scheme.error
-                                  : scheme.primary,
+                              place.kindIcon,
+                              color: place.kindColor,
                             ),
                             title: Text(
                               place.name,
@@ -1423,12 +1847,8 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
               elevation: 4,
               child: ListTile(
                 leading: Icon(
-                  _selectedPlace!.kind == 'ziekenhuis'
-                      ? Icons.local_hospital_rounded
-                      : Icons.place_rounded,
-                  color: _selectedPlace!.kind == 'ziekenhuis'
-                      ? scheme.error
-                      : scheme.primary,
+                  _selectedPlace!.kindIcon,
+                  color: _selectedPlace!.kindColor,
                   size: 30,
                 ),
                 title: Text(

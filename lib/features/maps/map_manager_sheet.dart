@@ -119,17 +119,59 @@ class _MapManagerSheetState extends State<_MapManagerSheet> {
         },
       );
       await appState.setDownloadedMapVersion(manifest.version);
+      var placesNote = '';
+      if (manifest.placesUrl.isNotEmpty) {
+        try {
+          final count = await _service.downloadPlaces(manifest.placesUrl);
+          await appState.reloadPlacesFromLocal();
+          placesNote = ' + $count actuele noodlocaties';
+        } catch (_) {
+          // Kaart zelf is al succesvol bijgewerkt.
+        }
+      }
       if (!mounted) return;
       setState(() {
         _localStatus = status;
         _message =
-            'Offline kaart van Nederland (versie ${manifest.version}, ${status.sizeLabel}) is direct actief!';
+            'Offline kaart van Nederland (versie ${manifest.version}, ${status.sizeLabel}$placesNote) is direct actief!';
         _isError = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _message = 'Download mislukt: $e';
+        _isError = true;
+      });
+    } finally {
+      if (mounted) setState(() => _downloading = false);
+    }
+  }
+
+  Future<void> _downloadPlacesOnly() async {
+    final manifest = _remoteManifest;
+    if (manifest == null || manifest.placesUrl.isEmpty) return;
+    final appState = ParaatScope.of(context);
+
+    setState(() {
+      _downloading = true;
+      _downloadProgress = 0;
+      _message = 'Actuele Nederlandse noodlocaties ophalen...';
+      _isError = false;
+    });
+
+    try {
+      final count = await _service.downloadPlaces(manifest.placesUrl);
+      await appState.reloadPlacesFromLocal();
+      if (!mounted) return;
+      setState(() {
+        _message =
+            '$count actuele Nederlandse noodlocaties (AED’s, apotheken, ziekenhuizen, politie, brandweer) zijn bijgewerkt!';
+        _isError = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _message = 'Bijwerken noodlocaties mislukt: $e';
         _isError = true;
       });
     } finally {
@@ -318,7 +360,7 @@ class _MapManagerSheetState extends State<_MapManagerSheet> {
                                 : '${_formatMb(_receivedBytes)} gedownload...',
                             style: theme.textTheme.labelSmall,
                           ),
-                        ] else
+                        ] else ...[
                           SizedBox(
                             width: double.infinity,
                             child: FilledButton.icon(
@@ -328,11 +370,26 @@ class _MapManagerSheetState extends State<_MapManagerSheet> {
                               icon: const Icon(Icons.download_rounded),
                               label: Text(
                                 _service.supportsLocalDownload
-                                    ? 'Download Nederland-kaart (${_remoteManifest!.sizeLabel})'
+                                    ? 'Download kaart + noodlocaties (${_remoteManifest!.sizeLabel})'
                                     : 'Alleen in native app (Android/iOS/Desktop)',
                               ),
                             ),
                           ),
+                          if (_remoteManifest!.placesUrl.isNotEmpty &&
+                              _service.supportsLocalDownload) ...[
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: _downloadPlacesOnly,
+                                icon: const Icon(Icons.place_rounded),
+                                label: Text(
+                                  'Alleen noodlocaties bijwerken (${_remoteManifest!.placesSizeLabel})',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ],
                     ),
                   ),

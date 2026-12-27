@@ -46,6 +46,11 @@ class MapDownloadService {
 
   Future<void> deleteDownloadedMap() => impl.deleteDownloadedMap();
 
+  Future<String?> readDownloadedPlacesText() => impl.readDownloadedPlacesText();
+
+  Future<int> downloadPlaces(String placesUrl) =>
+      impl.downloadPlaces(_client, placesUrl);
+
   /// Haalt `maps_manifest.json` op vanaf de geconfigureerde GitHub Release URL.
   Future<MapReleaseManifest> fetchManifest(String manifestUrl) async {
     final uri = Uri.tryParse(manifestUrl.trim());

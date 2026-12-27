@@ -49,7 +49,29 @@ void main() {
     expect(state.manifest!.guides.length, 21);
     expect(state.manifest!.documents.length, 2);
     expect(state.manifest!.videos.length, 1);
-    expect(state.places.length, 41);
+    expect(state.places.length, greaterThan(10000));
+
+    // Controleer alle 8 Nederlandse noodlocatie-categorieën
+    expect(state.places.where((p) => p.kind == 'ziekenhuis').length,
+        greaterThan(100));
+    expect(state.places.where((p) => p.kind == 'huisartsenpost').length,
+        greaterThan(40));
+    expect(state.places.where((p) => p.kind == 'politie').length,
+        greaterThan(300));
+    expect(state.places.where((p) => p.kind == 'brandweer').length,
+        greaterThan(800));
+    expect(state.places.where((p) => p.kind == 'aed').length,
+        greaterThan(3000));
+    expect(state.places.where((p) => p.kind == 'apotheek').length,
+        greaterThan(1000));
+    expect(state.places.where((p) => p.kind == 'drinkwater').length,
+        greaterThan(2000));
+    expect(state.places.where((p) => p.kind == 'gemeentehuis').length,
+        greaterThan(300));
+    expect(
+      state.places.any((p) => p.address != null && p.address!.isNotEmpty),
+      isTrue,
+    );
 
     // Alleen Nederlandse plaatsen
     for (final place in state.places) {

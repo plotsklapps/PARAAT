@@ -155,6 +155,9 @@ class MapReleaseManifest {
     required this.sizeBytes,
     required this.minZoom,
     required this.maxZoom,
+    this.placesUrl = '',
+    this.placesSizeBytes = 0,
+    this.placesCount = 0,
     this.notes = '',
   });
 
@@ -164,6 +167,9 @@ class MapReleaseManifest {
   final int sizeBytes;
   final int minZoom;
   final int maxZoom;
+  final String placesUrl;
+  final int placesSizeBytes;
+  final int placesCount;
   final String notes;
 
   String get sizeLabel {
@@ -175,6 +181,11 @@ class MapReleaseManifest {
     return '${mb.toStringAsFixed(1)} MB';
   }
 
+  String get placesSizeLabel {
+    if (placesSizeBytes <= 0) return '~1,7 MB';
+    return '${(placesSizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
   factory MapReleaseManifest.fromJson(Map<String, dynamic> json) {
     return MapReleaseManifest(
       version: json['version'] as String? ?? 'onbekend',
@@ -183,6 +194,9 @@ class MapReleaseManifest {
       sizeBytes: (json['sizeBytes'] as num?)?.toInt() ?? 0,
       minZoom: (json['minZoom'] as num?)?.toInt() ?? 6,
       maxZoom: (json['maxZoom'] as num?)?.toInt() ?? 13,
+      placesUrl: json['placesUrl'] as String? ?? '',
+      placesSizeBytes: (json['placesSizeBytes'] as num?)?.toInt() ?? 0,
+      placesCount: (json['placesCount'] as num?)?.toInt() ?? 0,
       notes: json['notes'] as String? ?? '',
     );
   }

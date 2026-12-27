@@ -263,6 +263,9 @@ class ParaatPlace {
     required this.kind,
     required this.lat,
     required this.lng,
+    this.address,
+    this.phone,
+    this.notes,
   });
 
   final String name;
@@ -271,6 +274,70 @@ class ParaatPlace {
   final String kind;
   final double lat;
   final double lng;
+  final String? address;
+  final String? phone;
+  final String? notes;
+
+  bool get isEmergencyPoi =>
+      kind == 'ziekenhuis' ||
+      kind == 'huisartsenpost' ||
+      kind == 'politie' ||
+      kind == 'brandweer' ||
+      kind == 'aed' ||
+      kind == 'apotheek' ||
+      kind == 'drinkwater' ||
+      kind == 'gemeentehuis';
+
+  String get kindLabel => switch (kind) {
+        'ziekenhuis' => 'Ziekenhuis',
+        'huisartsenpost' => 'Huisartsenpost',
+        'politie' => 'Politiebureau',
+        'brandweer' => 'Brandweer',
+        'aed' => 'AED',
+        'apotheek' => 'Apotheek',
+        'drinkwater' => 'Drinkwatertappunt',
+        'gemeentehuis' => 'Gemeentehuis',
+        'stad' => 'Stad',
+        _ => 'Locatie',
+      };
+
+  IconData get kindIcon => switch (kind) {
+        'ziekenhuis' => Icons.local_hospital_rounded,
+        'huisartsenpost' => Icons.medical_services_rounded,
+        'politie' => Icons.local_police_rounded,
+        'brandweer' => Icons.local_fire_department_rounded,
+        'aed' => Icons.monitor_heart_rounded,
+        'apotheek' => Icons.local_pharmacy_rounded,
+        'drinkwater' => Icons.water_drop_rounded,
+        'gemeentehuis' => Icons.account_balance_rounded,
+        'stad' => Icons.location_city_rounded,
+        _ => Icons.place_rounded,
+      };
+
+  Color get kindColor => switch (kind) {
+        'ziekenhuis' => const Color(0xFFD32F2F),
+        'huisartsenpost' => const Color(0xFFC2185B),
+        'politie' => const Color(0xFF1565C0),
+        'brandweer' => const Color(0xFFE65100),
+        'aed' => const Color(0xFF00897B),
+        'apotheek' => const Color(0xFF2E7D32),
+        'drinkwater' => const Color(0xFF0288D1),
+        'gemeentehuis' => const Color(0xFF6D4C41),
+        'stad' => const Color(0xFF37474F),
+        _ => const Color(0xFF1E88E5),
+      };
+
+  int get mapPriority => switch (kind) {
+        'ziekenhuis' => 0,
+        'huisartsenpost' => 1,
+        'politie' => 2,
+        'brandweer' => 3,
+        'gemeentehuis' => 4,
+        'apotheek' => 5,
+        'aed' => 6,
+        'drinkwater' => 7,
+        _ => 8,
+      };
 
   factory ParaatPlace.fromJson(Map<String, dynamic> json) {
     return ParaatPlace(
@@ -280,11 +347,22 @@ class ParaatPlace {
       kind: json['kind'] as String? ?? 'plaats',
       lat: (json['lat'] as num).toDouble(),
       lng: (json['lng'] as num).toDouble(),
+      address: json['address'] as String?,
+      phone: json['phone'] as String?,
+      notes: json['notes'] as String?,
     );
   }
 
-  String get subtitle =>
-      [region, country].where((part) => part.isNotEmpty).join(', ');
+  String get subtitle {
+    if (address != null && address!.isNotEmpty) {
+      return '$kindLabel • $address';
+    }
+    if (notes != null && notes!.isNotEmpty) {
+      return '$kindLabel • $notes';
+    }
+    final loc = [region, country].where((part) => part.isNotEmpty).join(', ');
+    return isEmergencyPoi ? '$kindLabel • $loc' : loc;
+  }
 }
 
 enum SearchHitKind { guide, document, video, place }

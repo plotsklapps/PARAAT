@@ -56,6 +56,13 @@ jobs:
             --maxzoom=${{ steps.vars.outputs.max_zoom }} \
             --download
 
+      - name: Haal actuele Nederlandse noodlocaties op uit OpenStreetMap (AED, apotheken, ziekenhuizen, etc.)
+        run: |
+          mkdir -p work/release
+          python3 scripts/fetch_nl_emergency_pois.py \
+            --output work/release/plaatsen_nederland.json || \
+            cp assets/demo_stick/04_Kaarten/plaatsen_nederland.json work/release/plaatsen_nederland.json
+
       - name: Start TileServer GL en render PNG rastertegels voor Nederland
         run: |
           docker run -d --name tileserver \
@@ -100,4 +107,5 @@ jobs:
             `https://github.com/${{ github.repository }}/releases/latest/download/maps_manifest.json`
           files: |
             work/release/nederland.pmtiles
+            work/release/plaatsen_nederland.json
             work/release/maps_manifest.json
