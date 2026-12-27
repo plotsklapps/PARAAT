@@ -83,18 +83,18 @@ class PersonalEmergencyPlan {
   }
 
   Map<String, dynamic> toJson() => {
-        'province': province,
-        'adultsCount': adultsCount,
-        'childrenCount': childrenCount,
-        'localMeetingPoint': localMeetingPoint,
-        'regionalMeetingPoint': regionalMeetingPoint,
-        'emergencyContactName': emergencyContactName,
-        'emergencyContactPhone': emergencyContactPhone,
-        'utilityShutoffNotes': utilityShutoffNotes,
-        'medicalNotes': medicalNotes,
-        'neighborHelpNotes': neighborHelpNotes,
-        'lastKitCheckIso': lastKitCheckIso,
-      };
+    'province': province,
+    'adultsCount': adultsCount,
+    'childrenCount': childrenCount,
+    'localMeetingPoint': localMeetingPoint,
+    'regionalMeetingPoint': regionalMeetingPoint,
+    'emergencyContactName': emergencyContactName,
+    'emergencyContactPhone': emergencyContactPhone,
+    'utilityShutoffNotes': utilityShutoffNotes,
+    'medicalNotes': medicalNotes,
+    'neighborHelpNotes': neighborHelpNotes,
+    'lastKitCheckIso': lastKitCheckIso,
+  };
 
   factory PersonalEmergencyPlan.fromJson(Map<String, dynamic> json) {
     return PersonalEmergencyPlan(

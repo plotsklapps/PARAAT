@@ -20,18 +20,13 @@ abstract class ParaatStorageSource {
   Future<String?> resolveWebObjectUrl(
     String relativePath, {
     required String mimeType,
-  }) async =>
-      null;
+  }) async => null;
 
   Future<void> close() async {}
 }
 
 class StickPickerResult {
-  const StickPickerResult({
-    this.source,
-    this.message,
-    this.cancelled = false,
-  });
+  const StickPickerResult({this.source, this.message, this.cancelled = false});
 
   final ParaatStorageSource? source;
   final String? message;

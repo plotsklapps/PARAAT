@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
 
+import '../utils/formatters.dart';
 import 'paraat_storage.dart';
 import 'random_access_source.dart';
 
@@ -40,22 +41,17 @@ Future<StickPickerResult> pickParaatStick() async {
     final resolved = await _resolveStickRoot(dirHandle);
     if (resolved == null) {
       return const StickPickerResult(
-        message:
-            'Geen paraat.json gevonden in de gekozen map. Kies de hoofdmap van je PARAAT USB-stick.',
+        message: 'Geen paraat.json gevonden in de gekozen map. Kies de hoofdmap van je PARAAT USB-stick.',
       );
     }
 
-    return StickPickerResult(
-      source: WebDirectoryStorageSource._(resolved),
-    );
+    return StickPickerResult(source: WebDirectoryStorageSource._(resolved));
   } catch (e) {
     final text = e.toString();
     if (text.contains('AbortError')) {
       return const StickPickerResult(cancelled: true);
     }
-    return StickPickerResult(
-      message: 'Kon USB-map niet openen in browser: $e',
-    );
+    return StickPickerResult(message: 'Kon USB-map niet openen in browser: $e');
   }
 }
 
@@ -95,8 +91,7 @@ class WebDirectoryStorageSource extends ParaatStorageSource {
   String? get persistedPath => null;
 
   Future<web.File> _resolveFile(String relativePath) async {
-    final parts = relativePath
-        .replaceFirst(RegExp(r'^/+'), '')
+    final parts = normalizeRelativePath(relativePath)
         .split('/')
         .where((s) => s.isNotEmpty)
         .toList();

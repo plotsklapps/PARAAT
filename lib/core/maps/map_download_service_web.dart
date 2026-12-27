@@ -25,7 +25,7 @@ Future<DownloadedMapStatus> downloadMap(
   http.Client client,
   MapReleaseManifest manifest, {
   required void Function(double progress, int receivedBytes, int totalBytes)
-      onProgress,
+  onProgress,
 }) async {
   throw UnsupportedError(
     'Grote offline kaartdownloads zijn beschikbaar in de native PARAAT-app (Android, iOS, macOS, Windows, Linux).',

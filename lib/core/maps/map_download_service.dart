@@ -2,10 +2,13 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../constants/app_constants.dart';
 import '../models/routing_models.dart';
 import '../storage/random_access_source.dart';
+import '../utils/formatters.dart';
 import 'map_download_service_io.dart'
-    if (dart.library.js_interop) 'map_download_service_web.dart' as impl;
+    if (dart.library.js_interop) 'map_download_service_web.dart'
+    as impl;
 
 class DownloadedMapStatus {
   const DownloadedMapStatus({
@@ -18,14 +21,9 @@ class DownloadedMapStatus {
   final int sizeBytes;
   final String? localPath;
 
-  String get sizeLabel {
-    if (!exists || sizeBytes <= 0) return 'Niet gedownload';
-    final mb = sizeBytes / (1024 * 1024);
-    if (mb >= 1024) {
-      return '${(mb / 1024).toStringAsFixed(2)} GB';
-    }
-    return '${mb.toStringAsFixed(1)} MB';
-  }
+  String get sizeLabel => !exists
+      ? 'Niet gedownload'
+      : formatByteSize(sizeBytes, emptyLabel: 'Niet gedownload');
 }
 
 /// Beheert het op verzoek controleren, downloaden en lokaal openen van
@@ -61,7 +59,7 @@ class MapDownloadService {
         .get(
           uri,
           headers: const {
-            'User-Agent': 'PARAAT-Nederland/1.2',
+            'User-Agent': ParaatConstants.userAgent,
             'Accept': 'application/json',
           },
         )
@@ -80,7 +78,9 @@ class MapDownloadService {
     }
     final manifest = MapReleaseManifest.fromJson(decoded);
     if (manifest.pmtilesUrl.isEmpty) {
-      throw const FormatException('pmtilesUrl ontbreekt in maps_manifest.json.');
+      throw const FormatException(
+        'pmtilesUrl ontbreekt in maps_manifest.json.',
+      );
     }
     return manifest;
   }
@@ -89,13 +89,9 @@ class MapDownloadService {
   Future<DownloadedMapStatus> downloadMap(
     MapReleaseManifest manifest, {
     required void Function(double progress, int receivedBytes, int totalBytes)
-        onProgress,
+    onProgress,
   }) {
-    return impl.downloadMap(
-      _client,
-      manifest,
-      onProgress: onProgress,
-    );
+    return impl.downloadMap(_client, manifest, onProgress: onProgress);
   }
 
   void dispose() {

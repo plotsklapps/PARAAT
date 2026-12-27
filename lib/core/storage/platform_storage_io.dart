@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 
+import '../utils/formatters.dart';
+import 'file_random_access_source.dart';
 import 'paraat_storage.dart';
 import 'random_access_source.dart';
 
@@ -33,18 +35,13 @@ Future<StickPickerResult> pickParaatStick() async {
     final resolved = await _resolveStickRoot(selectedDir);
     if (resolved == null) {
       return const StickPickerResult(
-        message:
-            'Geen paraat.json gevonden in de gekozen map. Kies de hoofdmap van je PARAAT USB-stick.',
+        message: 'Geen paraat.json gevonden in de gekozen map. Kies de hoofdmap van je PARAAT USB-stick.',
       );
     }
 
-    return StickPickerResult(
-      source: LocalDirectoryStorageSource(resolved),
-    );
+    return StickPickerResult(source: LocalDirectoryStorageSource(resolved));
   } catch (e) {
-    return StickPickerResult(
-      message: 'Kon map niet openen: $e',
-    );
+    return StickPickerResult(message: 'Kon map niet openen: $e');
   }
 }
 
@@ -81,8 +78,10 @@ class LocalDirectoryStorageSource extends ParaatStorageSource {
   String? get persistedPath => rootDirectory;
 
   File _resolveFile(String relativePath) {
-    final normalized = relativePath.replaceFirst(RegExp(r'^/+'), '');
-    final segments = normalized.split('/').where((s) => s.isNotEmpty).toList();
+    final segments = normalizeRelativePath(relativePath)
+        .split('/')
+        .where((s) => s.isNotEmpty)
+        .toList();
     return File(p.joinAll([rootDirectory, ...segments]));
   }
 
@@ -104,8 +103,8 @@ class LocalDirectoryStorageSource extends ParaatStorageSource {
   @override
   Future<RandomAccessByteSource> openRandomAccess(String relativePath) async {
     final file = _resolveFile(relativePath);
-    final raf = await file.open(mode: FileMode.read);
-    return _FileRandomAccessSource(raf);
+    final raf = await file.open();
+    return FileRandomAccessSource(raf);
   }
 
   @override
@@ -116,31 +115,4 @@ class LocalDirectoryStorageSource extends ParaatStorageSource {
     }
     return null;
   }
-}
-
-class _FileRandomAccessSource implements RandomAccessByteSource {
-  _FileRandomAccessSource(this._raf);
-
-  final RandomAccessFile _raf;
-  Future<void> _serial = Future<void>.value();
-
-  Future<T> _synchronized<T>(Future<T> Function() action) {
-    final next = _serial.then((_) => action());
-    _serial = next.then((_) {}, onError: (_) {});
-    return next;
-  }
-
-  @override
-  Future<int> length() => _synchronized(() => _raf.length());
-
-  @override
-  Future<Uint8List> readRange(int offset, int length) {
-    return _synchronized(() async {
-      await _raf.setPosition(offset);
-      return _raf.read(length);
-    });
-  }
-
-  @override
-  Future<void> close() => _synchronized(() => _raf.close());
 }

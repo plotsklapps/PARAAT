@@ -1,5 +1,6 @@
 import 'package:video_player/video_player.dart';
 
+import '../storage/demo_storage_source.dart';
 import '../storage/paraat_storage.dart';
 
 Future<VideoPlayerController> createOfflineVideoController(
@@ -7,8 +8,9 @@ Future<VideoPlayerController> createOfflineVideoController(
   String relativePath,
 ) async {
   if (storage.isDemo) {
-    final cleaned = relativePath.replaceFirst(RegExp(r'^/+'), '');
-    return VideoPlayerController.asset('assets/demo_stick/$cleaned');
+    return VideoPlayerController.asset(
+      DemoStorageSource.assetPath(relativePath),
+    );
   }
 
   final objectUrl = await storage.resolveWebObjectUrl(

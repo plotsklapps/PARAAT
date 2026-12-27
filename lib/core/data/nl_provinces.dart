@@ -71,7 +71,8 @@ class ParaatNetherlandsData {
     NlProvinceInfo(
       name: 'Gelderland',
       broadcaster: 'Omroep Gelderland',
-      frequencies: '88.9 MHz (Arnhem) • 89.1 MHz (Megen) • 103.5 MHz (Ugchelen)',
+      frequencies:
+          '88.9 MHz (Arnhem) • 89.1 MHz (Megen) • 103.5 MHz (Ugchelen)',
       matchKeywords: ['gelderland'],
     ),
     NlProvinceInfo(
@@ -89,14 +90,22 @@ class ParaatNetherlandsData {
     NlProvinceInfo(
       name: 'Noord-Brabant',
       broadcaster: 'Omroep Brabant',
-      frequencies: '87.6 MHz (Mierlo) • 91.0 MHz (Roosendaal) • 91.9 MHz (Loon op Zand)',
+      frequencies:
+          '87.6 MHz (Mierlo) • 91.0 MHz (Roosendaal) • 91.9 MHz (Loon op Zand)',
       matchKeywords: ['noord-brabant', 'brabant'],
     ),
     NlProvinceInfo(
       name: 'Noord-Holland',
       broadcaster: 'NH Radio',
       frequencies: '88.9 MHz (Amsterdam) • 93.9 MHz (Wieringermeer)',
-      matchKeywords: ['noord-holland', 'wadden', 'ijsselmeer', 'ijmuiden', 'texel', 'marken'],
+      matchKeywords: [
+        'noord-holland',
+        'wadden',
+        'ijsselmeer',
+        'ijmuiden',
+        'texel',
+        'marken',
+      ],
     ),
     NlProvinceInfo(
       name: 'Overijssel',

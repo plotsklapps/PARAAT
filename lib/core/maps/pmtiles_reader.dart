@@ -1,9 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:archive/archive.dart';
-
 import '../storage/random_access_source.dart';
+import '../utils/gzip_decoder.dart';
 
 class PmtilesHeader {
   const PmtilesHeader({
@@ -127,18 +126,25 @@ class PmtilesReader {
       centerLat: bd.getInt32(123, Endian.little) / 1e7,
     );
 
-    final rawRoot =
-        await source.readRange(header.rootDirOffset, header.rootDirLength);
+    final rawRoot = await source.readRange(
+      header.rootDirOffset,
+      header.rootDirLength,
+    );
     final rootEntries = _decodeDirectory(
-      _decompress(rawRoot, header.internalCompression),
+      await _decompress(rawRoot, header.internalCompression),
     );
 
     var metadata = <String, dynamic>{};
     if (header.metadataLength > 0) {
       try {
-        final rawMeta =
-            await source.readRange(header.metadataOffset, header.metadataLength);
-        final decodedMeta = _decompress(rawMeta, header.internalCompression);
+        final rawMeta = await source.readRange(
+          header.metadataOffset,
+          header.metadataLength,
+        );
+        final decodedMeta = await _decompress(
+          rawMeta,
+          header.internalCompression,
+        );
         final jsonObj = jsonDecode(utf8.decode(decodedMeta));
         if (jsonObj is Map<String, dynamic>) {
           metadata = jsonObj;
@@ -178,8 +184,9 @@ class PmtilesReader {
         entries = cached;
       } else {
         final rawLeaf = await _source.readRange(leafOffset, entry.length);
-        final decoded =
-            _decodeDirectory(_decompress(rawLeaf, header.internalCompression));
+        final decoded = _decodeDirectory(
+          await _decompress(rawLeaf, header.internalCompression),
+        );
         _leafCache[leafOffset] = decoded;
         entries = decoded;
       }
@@ -192,10 +199,9 @@ class PmtilesReader {
     await _source.close();
   }
 
-  static Uint8List _decompress(Uint8List bytes, int compression) {
+  static Future<Uint8List> _decompress(Uint8List bytes, int compression) async {
     if (compression == 2) {
-      final decoded = const GZipDecoder().decodeBytes(bytes);
-      return Uint8List.fromList(decoded);
+      return gunzipBytes(bytes);
     }
     return bytes;
   }

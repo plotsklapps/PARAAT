@@ -128,17 +128,13 @@ class OsmRoutingService {
     final trimmed = query.trim();
     if (trimmed.length < 3) return const [];
 
-    final uri = Uri.https(
-      'nominatim.openstreetmap.org',
-      '/search',
-      {
-        'format': 'json',
-        'countrycodes': 'nl',
-        'limit': '6',
-        'accept-language': 'nl',
-        'q': trimmed,
-      },
-    );
+    final uri = Uri.https('nominatim.openstreetmap.org', '/search', {
+      'format': 'json',
+      'countrycodes': 'nl',
+      'limit': '6',
+      'accept-language': 'nl',
+      'q': trimmed,
+    });
 
     try {
       final resp = await _client.get(uri, headers: _headers).timeout(_timeout);

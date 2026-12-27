@@ -24,8 +24,8 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _bytesFuture ??=
-        ParaatScope.of(context).storage.readBytes(widget.document.relativePath);
+    _bytesFuture ??= ParaatScope.of(context).storage
+        .readBytes(widget.document.relativePath);
   }
 
   @override
@@ -86,8 +86,11 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.picture_as_pdf_rounded,
-                        size: 56, color: scheme.error),
+                    Icon(
+                      Icons.picture_as_pdf_rounded,
+                      size: 56,
+                      color: scheme.error,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       'Kon PDF-document niet openen',

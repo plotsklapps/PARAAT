@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../constants/app_constants.dart';
+
 /// De 5 hoofdcategorieën van PARAAT 1.0.
 enum ParaatCategory {
   ehbo(
@@ -60,6 +62,116 @@ enum ParaatCategory {
   }
 }
 
+/// Centrale definitie van alle 8 Nederlandse noodlocatie-categorieën op de kaart.
+enum EmergencyPoiKind {
+  ziekenhuis(
+    id: 'ziekenhuis',
+    label: 'Ziekenhuis',
+    filterLabel: 'Ziekenhuizen',
+    legendLabel: 'Ziekenhuizen & Spoedeisende Hulp',
+    icon: Icons.local_hospital_rounded,
+    color: Color(0xFFD32F2F),
+    mapPriority: 0,
+    minOverviewZoom: 0.0,
+  ),
+  huisartsenpost(
+    id: 'huisartsenpost',
+    label: 'Huisartsenpost',
+    filterLabel: 'Huisartsenpost',
+    legendLabel: 'Huisartsenposten (HAP / Spoedpost)',
+    icon: Icons.medical_services_rounded,
+    color: Color(0xFFC2185B),
+    mapPriority: 1,
+    minOverviewZoom: 0.0,
+  ),
+  politie(
+    id: 'politie',
+    label: 'Politiebureau',
+    filterLabel: 'Politie',
+    legendLabel: 'Politiebureaus',
+    icon: Icons.local_police_rounded,
+    color: Color(0xFF1565C0),
+    mapPriority: 2,
+    minOverviewZoom: 9.0,
+  ),
+  brandweer(
+    id: 'brandweer',
+    label: 'Brandweer',
+    filterLabel: 'Brandweer',
+    legendLabel: 'Brandweerkazernes',
+    icon: Icons.local_fire_department_rounded,
+    color: Color(0xFFE65100),
+    mapPriority: 3,
+    minOverviewZoom: 9.0,
+  ),
+  aed(
+    id: 'aed',
+    label: 'AED',
+    filterLabel: 'AED',
+    legendLabel: 'Openbare AED’s (zichtbaar bij inzoomen)',
+    icon: Icons.monitor_heart_rounded,
+    color: Color(0xFF00897B),
+    mapPriority: 6,
+    minOverviewZoom: 11.5,
+  ),
+  apotheek(
+    id: 'apotheek',
+    label: 'Apotheek',
+    filterLabel: 'Apotheken',
+    legendLabel: 'Apotheken (zichtbaar bij inzoomen)',
+    icon: Icons.local_pharmacy_rounded,
+    color: Color(0xFF2E7D32),
+    mapPriority: 5,
+    minOverviewZoom: 11.5,
+  ),
+  drinkwater(
+    id: 'drinkwater',
+    label: 'Drinkwatertappunt',
+    filterLabel: 'Drinkwater',
+    legendLabel: 'Openbare drinkwatertappunten (zichtbaar bij inzoomen)',
+    icon: Icons.water_drop_rounded,
+    color: Color(0xFF0288D1),
+    mapPriority: 7,
+    minOverviewZoom: 11.5,
+  ),
+  gemeentehuis(
+    id: 'gemeentehuis',
+    label: 'Gemeentehuis',
+    filterLabel: 'Gemeentehuis',
+    legendLabel: 'Gemeentehuizen (nood-/informatiepunt)',
+    icon: Icons.account_balance_rounded,
+    color: Color(0xFF6D4C41),
+    mapPriority: 4,
+    minOverviewZoom: 9.0,
+  );
+
+  const EmergencyPoiKind({
+    required this.id,
+    required this.label,
+    required this.filterLabel,
+    required this.legendLabel,
+    required this.icon,
+    required this.color,
+    required this.mapPriority,
+    required this.minOverviewZoom,
+  });
+
+  final String id;
+  final String label;
+  final String filterLabel;
+  final String legendLabel;
+  final IconData icon;
+  final Color color;
+  final int mapPriority;
+  final double minOverviewZoom;
+
+  static final Map<String, EmergencyPoiKind> _byId = {
+    for (final kind in values) kind.id: kind,
+  };
+
+  static EmergencyPoiKind? tryFromId(String id) => _byId[id];
+}
+
 class ParaatManifest {
   const ParaatManifest({
     required this.schemaVersion,
@@ -105,6 +217,24 @@ class ParaatManifest {
   List<ParaatGuide> guidesForCategory(ParaatCategory category) {
     return guides.where((g) => g.category == category).toList();
   }
+
+  ParaatGuide? guideById(String id) {
+    for (final g in guides) {
+      if (g.id == id) return g;
+    }
+    return null;
+  }
+}
+
+bool _matchesMetadata(
+  String lowerQuery,
+  String title,
+  String summary,
+  List<String> tags,
+) {
+  return title.toLowerCase().contains(lowerQuery) ||
+      summary.toLowerCase().contains(lowerQuery) ||
+      tags.any((t) => t.toLowerCase().contains(lowerQuery));
 }
 
 class ParaatGuide {
@@ -131,6 +261,11 @@ class ParaatGuide {
   final int readMinutes;
   final String? sourceName;
   final String? sourceUrl;
+
+  bool matchesQuery(String lowerQuery, {String cachedBody = ''}) {
+    return _matchesMetadata(lowerQuery, title, summary, tags) ||
+        cachedBody.toLowerCase().contains(lowerQuery);
+  }
 
   factory ParaatGuide.fromJson(Map<String, dynamic> json) {
     return ParaatGuide(
@@ -169,6 +304,9 @@ class ParaatDocument {
   final int pages;
   final List<String> tags;
 
+  bool matchesQuery(String lowerQuery) =>
+      _matchesMetadata(lowerQuery, title, summary, tags);
+
   factory ParaatDocument.fromJson(Map<String, dynamic> json) {
     return ParaatDocument(
       id: json['id'] as String,
@@ -202,6 +340,9 @@ class ParaatVideo {
   final String relativePath;
   final String durationLabel;
   final List<String> tags;
+
+  bool matchesQuery(String lowerQuery) =>
+      _matchesMetadata(lowerQuery, title, summary, tags);
 
   factory ParaatVideo.fromJson(Map<String, dynamic> json) {
     return ParaatVideo(
@@ -243,12 +384,20 @@ class ParaatMapConfig {
     return ParaatMapConfig(
       title: json['title'] as String? ?? 'Offline Kaart Nederland',
       pmtilesPath:
-          json['pmtilesPath'] as String? ?? '04_Kaarten/nederland_offline.pmtiles',
-      placesIndexPath: json['placesIndexPath'] as String? ??
+          json['pmtilesPath'] as String? ??
+          '04_Kaarten/nederland_offline.pmtiles',
+      placesIndexPath:
+          json['placesIndexPath'] as String? ??
           '04_Kaarten/plaatsen_nederland.json',
-      centerLat: (json['centerLat'] as num?)?.toDouble() ?? 52.13,
-      centerLng: (json['centerLng'] as num?)?.toDouble() ?? 5.29,
-      defaultZoom: (json['defaultZoom'] as num?)?.toDouble() ?? 7.2,
+      centerLat:
+          (json['centerLat'] as num?)?.toDouble() ??
+          ParaatConstants.defaultCenterLat,
+      centerLng:
+          (json['centerLng'] as num?)?.toDouble() ??
+          ParaatConstants.defaultCenterLng,
+      defaultZoom:
+          (json['defaultZoom'] as num?)?.toDouble() ??
+          ParaatConstants.defaultMapZoom,
       minZoom: (json['minZoom'] as num?)?.toDouble() ?? 6.0,
       maxZoom: (json['maxZoom'] as num?)?.toDouble() ?? 9.0,
     );
@@ -278,66 +427,29 @@ class ParaatPlace {
   final String? phone;
   final String? notes;
 
-  bool get isEmergencyPoi =>
-      kind == 'ziekenhuis' ||
-      kind == 'huisartsenpost' ||
-      kind == 'politie' ||
-      kind == 'brandweer' ||
-      kind == 'aed' ||
-      kind == 'apotheek' ||
-      kind == 'drinkwater' ||
-      kind == 'gemeentehuis';
+  EmergencyPoiKind? get emergencyKind => EmergencyPoiKind.tryFromId(kind);
 
-  String get kindLabel => switch (kind) {
-        'ziekenhuis' => 'Ziekenhuis',
-        'huisartsenpost' => 'Huisartsenpost',
-        'politie' => 'Politiebureau',
-        'brandweer' => 'Brandweer',
-        'aed' => 'AED',
-        'apotheek' => 'Apotheek',
-        'drinkwater' => 'Drinkwatertappunt',
-        'gemeentehuis' => 'Gemeentehuis',
-        'stad' => 'Stad',
-        _ => 'Locatie',
-      };
+  bool get isEmergencyPoi => emergencyKind != null;
 
-  IconData get kindIcon => switch (kind) {
-        'ziekenhuis' => Icons.local_hospital_rounded,
-        'huisartsenpost' => Icons.medical_services_rounded,
-        'politie' => Icons.local_police_rounded,
-        'brandweer' => Icons.local_fire_department_rounded,
-        'aed' => Icons.monitor_heart_rounded,
-        'apotheek' => Icons.local_pharmacy_rounded,
-        'drinkwater' => Icons.water_drop_rounded,
-        'gemeentehuis' => Icons.account_balance_rounded,
-        'stad' => Icons.location_city_rounded,
-        _ => Icons.place_rounded,
-      };
+  String get kindLabel =>
+      emergencyKind?.label ?? (kind == 'stad' ? 'Stad' : 'Locatie');
 
-  Color get kindColor => switch (kind) {
-        'ziekenhuis' => const Color(0xFFD32F2F),
-        'huisartsenpost' => const Color(0xFFC2185B),
-        'politie' => const Color(0xFF1565C0),
-        'brandweer' => const Color(0xFFE65100),
-        'aed' => const Color(0xFF00897B),
-        'apotheek' => const Color(0xFF2E7D32),
-        'drinkwater' => const Color(0xFF0288D1),
-        'gemeentehuis' => const Color(0xFF6D4C41),
-        'stad' => const Color(0xFF37474F),
-        _ => const Color(0xFF1E88E5),
-      };
+  IconData get kindIcon =>
+      emergencyKind?.icon ??
+      (kind == 'stad' ? Icons.location_city_rounded : Icons.place_rounded);
 
-  int get mapPriority => switch (kind) {
-        'ziekenhuis' => 0,
-        'huisartsenpost' => 1,
-        'politie' => 2,
-        'brandweer' => 3,
-        'gemeentehuis' => 4,
-        'apotheek' => 5,
-        'aed' => 6,
-        'drinkwater' => 7,
-        _ => 8,
-      };
+  Color get kindColor =>
+      emergencyKind?.color ??
+      (kind == 'stad' ? const Color(0xFF37474F) : const Color(0xFF1E88E5));
+
+  int get mapPriority => emergencyKind?.mapPriority ?? 8;
+
+  bool matchesQuery(String lowerQuery) {
+    return name.toLowerCase().contains(lowerQuery) ||
+        region.toLowerCase().contains(lowerQuery) ||
+        kindLabel.toLowerCase().contains(lowerQuery) ||
+        (address?.toLowerCase().contains(lowerQuery) ?? false);
+  }
 
   factory ParaatPlace.fromJson(Map<String, dynamic> json) {
     return ParaatPlace(

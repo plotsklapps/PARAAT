@@ -1,6 +1,8 @@
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../utils/formatters.dart';
+
 enum RouteTravelMode {
   car(
     id: 'car',
@@ -67,37 +69,22 @@ class ParaatRouteResult {
   final bool isOfflineDirectEstimate;
   final String createdIso;
 
-  String get distanceLabel {
-    if (distanceMeters >= 1000) {
-      final km = (distanceMeters / 1000).toStringAsFixed(1).replaceAll('.', ',');
-      return '$km km';
-    }
-    return '${distanceMeters.round()} m';
-  }
+  String get distanceLabel => formatDistanceMeters(distanceMeters);
 
-  String get durationLabel {
-    final totalMin = (durationSeconds / 60).round().clamp(1, 99999);
-    if (totalMin < 60) {
-      return '$totalMin min';
-    }
-    final hours = totalMin ~/ 60;
-    final rem = totalMin % 60;
-    if (rem == 0) return '$hours u';
-    return '$hours u $rem min';
-  }
+  String get durationLabel => formatDurationSeconds(durationSeconds);
 
   Map<String, dynamic> toJson() => {
-        'points': [
-          for (final p in points) [p.latitude, p.longitude],
-        ],
-        'distanceMeters': distanceMeters,
-        'durationSeconds': durationSeconds,
-        'mode': mode.id,
-        'fromLabel': fromLabel,
-        'toLabel': toLabel,
-        'isOfflineDirectEstimate': isOfflineDirectEstimate,
-        'createdIso': createdIso,
-      };
+    'points': [
+      for (final p in points) [p.latitude, p.longitude],
+    ],
+    'distanceMeters': distanceMeters,
+    'durationSeconds': durationSeconds,
+    'mode': mode.id,
+    'fromLabel': fromLabel,
+    'toLabel': toLabel,
+    'isOfflineDirectEstimate': isOfflineDirectEstimate,
+    'createdIso': createdIso,
+  };
 
   factory ParaatRouteResult.fromJson(Map<String, dynamic> json) {
     final rawPts = json['points'] as List<dynamic>? ?? const [];
@@ -131,10 +118,10 @@ class SavedOfflineRoute {
   final ParaatRouteResult route;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'route': route.toJson(),
-      };
+    'id': id,
+    'name': name,
+    'route': route.toJson(),
+  };
 
   factory SavedOfflineRoute.fromJson(Map<String, dynamic> json) {
     return SavedOfflineRoute(
@@ -172,19 +159,10 @@ class MapReleaseManifest {
   final int placesCount;
   final String notes;
 
-  String get sizeLabel {
-    if (sizeBytes <= 0) return 'Onbekende grootte';
-    final mb = sizeBytes / (1024 * 1024);
-    if (mb >= 1024) {
-      return '${(mb / 1024).toStringAsFixed(2)} GB';
-    }
-    return '${mb.toStringAsFixed(1)} MB';
-  }
+  String get sizeLabel => formatByteSize(sizeBytes);
 
-  String get placesSizeLabel {
-    if (placesSizeBytes <= 0) return '~1,7 MB';
-    return '${(placesSizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-  }
+  String get placesSizeLabel =>
+      placesSizeBytes <= 0 ? '~1,7 MB' : formatMegabytes(placesSizeBytes);
 
   factory MapReleaseManifest.fromJson(Map<String, dynamic> json) {
     return MapReleaseManifest(

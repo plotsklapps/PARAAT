@@ -51,7 +51,10 @@ class _NoodplanPageState extends State<NoodplanPage> {
     super.dispose();
   }
 
-  Future<void> _saveFields(ParaatAppState appState, {bool showToast = false}) async {
+  Future<void> _saveFields(
+    ParaatAppState appState, {
+    bool showToast = false,
+  }) async {
     final updated = appState.noodplan.copyWith(
       localMeetingPoint: _localMeetCtrl.text.trim(),
       regionalMeetingPoint: _regionalMeetCtrl.text.trim(),
@@ -67,7 +70,9 @@ class _NoodplanPageState extends State<NoodplanPage> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           const SnackBar(
-            content: Text('Mijn Noodplan lokaal opgeslagen (ook offline beschikbaar).'),
+            content: Text(
+              'Mijn Noodplan lokaal opgeslagen (ook offline beschikbaar).',
+            ),
           ),
         );
     }
@@ -113,8 +118,11 @@ class _NoodplanPageState extends State<NoodplanPage> {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.assignment_turned_in_rounded,
-                            size: 30, color: scheme.primary),
+                        Icon(
+                          Icons.assignment_turned_in_rounded,
+                          size: 30,
+                          color: scheme.primary,
+                        ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
@@ -180,8 +188,11 @@ class _NoodplanPageState extends State<NoodplanPage> {
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.radio_rounded,
-                              size: 30, color: scheme.primary),
+                          Icon(
+                            Icons.radio_rounded,
+                            size: 30,
+                            color: scheme.primary,
+                          ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -239,8 +250,9 @@ class _NoodplanPageState extends State<NoodplanPage> {
                             label: 'Volwassenen',
                             value: plan.adultsCount,
                             min: 1,
-                            onChanged: (v) => appState
-                                .saveNoodplan(plan.copyWith(adultsCount: v)),
+                            onChanged: (v) => appState.saveNoodplan(
+                              plan.copyWith(adultsCount: v),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -249,8 +261,9 @@ class _NoodplanPageState extends State<NoodplanPage> {
                             label: 'Kinderen',
                             value: plan.childrenCount,
                             min: 0,
-                            onChanged: (v) => appState
-                                .saveNoodplan(plan.copyWith(childrenCount: v)),
+                            onChanged: (v) => appState.saveNoodplan(
+                              plan.copyWith(childrenCount: v),
+                            ),
                           ),
                         ),
                       ],
@@ -261,7 +274,10 @@ class _NoodplanPageState extends State<NoodplanPage> {
                       runSpacing: 10,
                       children: [
                         Chip(
-                          avatar: const Icon(Icons.water_drop_rounded, size: 18),
+                          avatar: const Icon(
+                            Icons.water_drop_rounded,
+                            size: 18,
+                          ),
                           label: Text(
                             'Drinkwater-advies: ${plan.recommendedWaterLiters} liter',
                             style: const TextStyle(fontWeight: FontWeight.w700),
@@ -356,7 +372,8 @@ class _NoodplanPageState extends State<NoodplanPage> {
                     TextField(
                       controller: _localMeetCtrl,
                       decoration: const InputDecoration(
-                        labelText: 'Lokaal verzamelpunt (bijv. plein of school)',
+                        labelText:
+                            'Lokaal verzamelpunt (bijv. plein of school)',
                         prefixIcon: Icon(Icons.place_rounded),
                       ),
                       onChanged: (_) => _saveFields(appState),
@@ -365,7 +382,8 @@ class _NoodplanPageState extends State<NoodplanPage> {
                     TextField(
                       controller: _regionalMeetCtrl,
                       decoration: const InputDecoration(
-                        labelText: 'Verzamelpunt buiten de regio (bij evacuatie)',
+                        labelText:
+                            'Verzamelpunt buiten de regio (bij evacuatie)',
                         prefixIcon: Icon(Icons.alt_route_rounded),
                       ),
                       onChanged: (_) => _saveFields(appState),
@@ -402,7 +420,8 @@ class _NoodplanPageState extends State<NoodplanPage> {
                       controller: _shutoffCtrl,
                       maxLines: 2,
                       decoration: const InputDecoration(
-                        labelText: 'Locatie meterkast, hoofdkraan water & gaskraan',
+                        labelText:
+                            'Locatie meterkast, hoofdkraan water & gaskraan',
                         prefixIcon: Icon(Icons.build_rounded),
                       ),
                       onChanged: (_) => _saveFields(appState),
@@ -431,8 +450,7 @@ class _NoodplanPageState extends State<NoodplanPage> {
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
-                        onPressed: () =>
-                            _saveFields(appState, showToast: true),
+                        onPressed: () => _saveFields(appState, showToast: true),
                         icon: const Icon(Icons.save_rounded),
                         label: const Text('Noodplan opslaan op dit toestel'),
                       ),
@@ -480,9 +498,8 @@ class _CounterTile extends StatelessWidget {
                 Text(label, style: Theme.of(context).textTheme.labelMedium),
                 Text(
                   '$value',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
               ],
             ),

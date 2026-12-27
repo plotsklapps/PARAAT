@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_state.dart';
 import '../../core/maps/map_download_service.dart';
 import '../../core/models/routing_models.dart';
+import '../../core/utils/formatters.dart';
 
 Future<void> showMapManagerSheet(BuildContext context) {
   return showModalBottomSheet<void>(
@@ -40,7 +43,7 @@ class _MapManagerSheetState extends State<_MapManagerSheet> {
     super.didChangeDependencies();
     if (!_initialized) {
       _urlController.text = ParaatScope.of(context).mapManifestUrl;
-      _loadLocalStatus();
+      unawaited(_loadLocalStatus());
       _initialized = true;
     }
   }
@@ -73,7 +76,8 @@ class _MapManagerSheetState extends State<_MapManagerSheet> {
       final manifest = await _service.fetchManifest(url);
       if (!mounted) return;
       final isUpToDate =
-          _localStatus.exists && appState.downloadedMapVersion == manifest.version;
+          _localStatus.exists &&
+          appState.downloadedMapVersion == manifest.version;
       setState(() {
         _remoteManifest = manifest;
         _message = isUpToDate
@@ -102,7 +106,8 @@ class _MapManagerSheetState extends State<_MapManagerSheet> {
       _downloadProgress = 0;
       _receivedBytes = 0;
       _totalBytes = manifest.sizeBytes;
-      _message = 'Bezig met downloaden van Nederland-kaart (${manifest.sizeLabel})...';
+      _message =
+          'Bezig met downloaden van Nederland-kaart (${manifest.sizeLabel})...';
       _isError = false;
     });
 
@@ -186,14 +191,10 @@ class _MapManagerSheetState extends State<_MapManagerSheet> {
     await _loadLocalStatus();
     if (!mounted) return;
     setState(() {
-      _message =
-          'Gedownloade kaart verwijderd. De ingebouwde basis-overzichtskaart van Nederland is weer actief.';
+      _message = 'Gedownloade kaart verwijderd. De ingebouwde basis-overzichtskaart van Nederland is weer actief.';
       _isError = false;
     });
   }
-
-  String _formatMb(int bytes) =>
-      '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 
   @override
   Widget build(BuildContext context) {
@@ -216,8 +217,11 @@ class _MapManagerSheetState extends State<_MapManagerSheet> {
             children: [
               Row(
                 children: [
-                  Icon(Icons.download_for_offline_rounded,
-                      color: scheme.primary, size: 28),
+                  Icon(
+                    Icons.download_for_offline_rounded,
+                    color: scheme.primary,
+                    size: 28,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -274,7 +278,10 @@ class _MapManagerSheetState extends State<_MapManagerSheet> {
                         const SizedBox(height: 8),
                         TextButton.icon(
                           onPressed: _downloading ? null : _removeDownloadedMap,
-                          icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                          icon: const Icon(
+                            Icons.delete_outline_rounded,
+                            size: 18,
+                          ),
                           label: const Text('Gedownloade kaart verwijderen'),
                         ),
                       ],
@@ -291,8 +298,7 @@ class _MapManagerSheetState extends State<_MapManagerSheet> {
                 enabled: !_downloading,
                 decoration: const InputDecoration(
                   labelText: 'GitHub Releases maps_manifest.json URL',
-                  hintText:
-                      'https://github.com/<gebruiker>/<repo>/releases/latest/download/maps_manifest.json',
+                  hintText: 'https://github.com/<gebruiker>/<repo>/releases/latest/download/maps_manifest.json',
                   prefixIcon: Icon(Icons.link_rounded),
                 ),
               ),
@@ -356,8 +362,8 @@ class _MapManagerSheetState extends State<_MapManagerSheet> {
                           const SizedBox(height: 6),
                           Text(
                             _totalBytes > 0
-                                ? '${(_downloadProgress * 100).round()}% • ${_formatMb(_receivedBytes)} / ${_formatMb(_totalBytes)}'
-                                : '${_formatMb(_receivedBytes)} gedownload...',
+                                ? '${(_downloadProgress * 100).round()}% • ${formatMegabytes(_receivedBytes)} / ${formatMegabytes(_totalBytes)}'
+                                : '${formatMegabytes(_receivedBytes)} gedownload...',
                             style: theme.textTheme.labelSmall,
                           ),
                         ] else ...[

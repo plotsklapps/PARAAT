@@ -41,13 +41,15 @@ class _KnowledgeBasePageState extends State<KnowledgeBasePage> {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
           children: [
             Card(
-              color: ParaatCategory.kennisbank.accentColor
-                  .withValues(alpha: 0.14),
+              color: ParaatCategory.kennisbank.accentColor.withValues(
+                alpha: 0.14,
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(18),
                 side: BorderSide(
-                  color: ParaatCategory.kennisbank.accentColor
-                      .withValues(alpha: 0.45),
+                  color: ParaatCategory.kennisbank.accentColor.withValues(
+                    alpha: 0.45,
+                  ),
                 ),
               ),
               child: Padding(
@@ -57,8 +59,9 @@ class _KnowledgeBasePageState extends State<KnowledgeBasePage> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: ParaatCategory.kennisbank.accentColor
-                            .withValues(alpha: 0.2),
+                        color: ParaatCategory.kennisbank.accentColor.withValues(
+                          alpha: 0.2,
+                        ),
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Icon(
@@ -137,14 +140,18 @@ class _KnowledgeBasePageState extends State<KnowledgeBasePage> {
                         color: scheme.error.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Icon(Icons.picture_as_pdf_rounded,
-                          color: scheme.error),
+                      child: Icon(
+                        Icons.picture_as_pdf_rounded,
+                        color: scheme.error,
+                      ),
                     ),
                     title: Text(
                       doc.title,
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
-                    subtitle: Text('${doc.summary}\n${doc.pages} pagina’s • ${doc.relativePath}'),
+                    subtitle: Text(
+                      '${doc.summary}\n${doc.pages} pagina’s • ${doc.relativePath}',
+                    ),
                     isThreeLine: true,
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () {
@@ -179,15 +186,19 @@ class _KnowledgeBasePageState extends State<KnowledgeBasePage> {
                         color: scheme.primary.withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Icon(Icons.play_arrow_rounded,
-                          color: scheme.primary, size: 28),
+                      child: Icon(
+                        Icons.play_arrow_rounded,
+                        color: scheme.primary,
+                        size: 28,
+                      ),
                     ),
                     title: Text(
                       video.title,
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     subtitle: Text(
-                        '${video.summary}\nDuur ${video.durationLabel} • MP4 offline'),
+                      '${video.summary}\nDuur ${video.durationLabel} • MP4 offline',
+                    ),
                     isThreeLine: true,
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () {
@@ -219,8 +230,9 @@ class _KnowledgeBasePageState extends State<KnowledgeBasePage> {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: ParaatCategory.kennisbank.accentColor
-                            .withValues(alpha: 0.16),
+                        color: ParaatCategory.kennisbank.accentColor.withValues(
+                          alpha: 0.16,
+                        ),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(

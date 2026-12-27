@@ -7,25 +7,25 @@ class ParaatTheme {
   static const Color _seedColor = Color(0xFFFF6D00); // Nood-oranje
 
   static ThemeData dark() {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: _seedColor,
-      brightness: Brightness.dark,
-      contrastLevel: 0.5,
-    ).copyWith(
-      surface: const Color(0xFF0E1114),
-      surfaceContainerLowest: const Color(0xFF090B0D),
-      surfaceContainerLow: const Color(0xFF15191E),
-      surfaceContainer: const Color(0xFF1C2128),
-      surfaceContainerHigh: const Color(0xFF242B34),
-      surfaceContainerHighest: const Color(0xFF2D3540),
-    );
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: _seedColor,
+          brightness: Brightness.dark,
+          contrastLevel: 0.5,
+        ).copyWith(
+          surface: const Color(0xFF0E1114),
+          surfaceContainerLowest: const Color(0xFF090B0D),
+          surfaceContainerLow: const Color(0xFF15191E),
+          surfaceContainer: const Color(0xFF1C2128),
+          surfaceContainerHigh: const Color(0xFF242B34),
+          surfaceContainerHighest: const Color(0xFF2D3540),
+        );
     return _buildTheme(scheme);
   }
 
   static ThemeData light() {
     final scheme = ColorScheme.fromSeed(
       seedColor: _seedColor,
-      brightness: Brightness.light,
       contrastLevel: 0.5,
     );
     return _buildTheme(scheme);
@@ -62,10 +62,7 @@ class ParaatTheme {
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 52),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          textStyle: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),

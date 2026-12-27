@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../app/app_state.dart';
 import '../../core/media/video_controller_factory.dart';
 import '../../core/models/paraat_models.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/widgets/paraat_common_widgets.dart';
 
 class OfflineVideoPage extends StatefulWidget {
   const OfflineVideoPage({super.key, required this.video});
@@ -16,14 +20,16 @@ class OfflineVideoPage extends StatefulWidget {
 
 class _OfflineVideoPageState extends State<OfflineVideoPage> {
   VideoPlayerController? _controller;
+  bool _initStarted = false;
   bool _loading = true;
   String? _error;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_controller == null && _loading && _error == null) {
-      _initVideo();
+    if (!_initStarted) {
+      _initStarted = true;
+      unawaited(_initVideo());
     }
   }
 
@@ -66,12 +72,6 @@ class _OfflineVideoPageState extends State<OfflineVideoPage> {
     super.dispose();
   }
 
-  String _formatDuration(Duration d) {
-    final minutes = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final seconds = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return '$minutes:$seconds';
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -79,148 +79,146 @@ class _OfflineVideoPageState extends State<OfflineVideoPage> {
     final controller = _controller;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.video.title),
-      ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 860),
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Container(
-                  color: Colors.black,
-                  constraints: const BoxConstraints(minHeight: 220),
-                  child: _loading
-                      ? const AspectRatio(
-                          aspectRatio: 16 / 9,
-                          child: Center(child: CircularProgressIndicator()),
-                        )
-                      : _error != null || controller == null
-                          ? Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.videocam_off_rounded,
-                                      size: 48, color: scheme.error),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    _error ?? 'Kon video niet laden.',
-                                    textAlign: TextAlign.center,
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    'Tip: op desktop kun je het bestand ook direct openen vanaf de USB-stick: ${widget.video.relativePath}',
-                                    textAlign: TextAlign.center,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: Colors.white70,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            )
-                          : AspectRatio(
-                              aspectRatio: controller.value.aspectRatio > 0
-                                  ? controller.value.aspectRatio
-                                  : 16 / 9,
-                              child: VideoPlayer(controller),
-                            ),
-                ),
-              ),
-              if (controller != null && controller.value.isInitialized) ...[
-                const SizedBox(height: 16),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      children: [
-                        VideoProgressIndicator(
-                          controller,
-                          allowScrubbing: true,
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
+      appBar: AppBar(title: Text(widget.video.title)),
+      body: ParaatPageContainer(
+        maxWidth: 860,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                color: Colors.black,
+                constraints: const BoxConstraints(minHeight: 220),
+                child: _loading
+                    ? const AspectRatio(
+                        aspectRatio: 16 / 9,
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    : _error != null || controller == null
+                    ? Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            FilledButton.icon(
-                              onPressed: () {
-                                if (controller.value.isPlaying) {
-                                  controller.pause();
-                                } else {
-                                  controller.play();
-                                }
-                              },
-                              icon: Icon(
-                                controller.value.isPlaying
-                                    ? Icons.pause_rounded
-                                    : Icons.play_arrow_rounded,
-                              ),
-                              label: Text(
-                                controller.value.isPlaying
-                                    ? 'Pauzeren'
-                                    : 'Afspelen',
-                              ),
+                            Icon(
+                              Icons.videocam_off_rounded,
+                              size: 48,
+                              color: scheme.error,
                             ),
-                            const SizedBox(width: 10),
-                            OutlinedButton.icon(
-                              onPressed: () {
-                                controller.seekTo(Duration.zero);
-                                controller.play();
-                              },
-                              icon: const Icon(Icons.replay_rounded),
-                              label: const Text('Opnieuw'),
-                            ),
-                            const Spacer(),
+                            const SizedBox(height: 12),
                             Text(
-                              '${_formatDuration(controller.value.position)} / '
-                              '${_formatDuration(controller.value.duration)}',
-                              style: theme.textTheme.labelLarge,
+                              _error ?? 'Kon video niet laden.',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Tip: op desktop kun je het bestand ook direct openen vanaf de USB-stick: ${widget.video.relativePath}',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: Colors.white70,
+                              ),
                             ),
                           ],
                         ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+                      )
+                    : AspectRatio(
+                        aspectRatio: controller.value.aspectRatio > 0
+                            ? controller.value.aspectRatio
+                            : 16 / 9,
+                        child: VideoPlayer(controller),
+                      ),
+              ),
+            ),
+            if (controller != null && controller.value.isInitialized) ...[
               const SizedBox(height: 16),
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(14),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        widget.video.title,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                      VideoProgressIndicator(
+                        controller,
+                        allowScrubbing: true,
+                        padding: const EdgeInsets.symmetric(vertical: 8),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        widget.video.summary,
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Bestand op stick: ${widget.video.relativePath}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          FilledButton.icon(
+                            onPressed: () {
+                              if (controller.value.isPlaying) {
+                                unawaited(controller.pause());
+                              } else {
+                                unawaited(controller.play());
+                              }
+                            },
+                            icon: Icon(
+                              controller.value.isPlaying
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                            ),
+                            label: Text(
+                              controller.value.isPlaying
+                                  ? 'Pauzeren'
+                                  : 'Afspelen',
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          OutlinedButton.icon(
+                            onPressed: () {
+                              unawaited(controller.seekTo(Duration.zero));
+                              unawaited(controller.play());
+                            },
+                            icon: const Icon(Icons.replay_rounded),
+                            label: const Text('Opnieuw'),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '${formatMediaDuration(controller.value.position)} / '
+                            '${formatMediaDuration(controller.value.duration)}',
+                            style: theme.textTheme.labelLarge,
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
               ),
             ],
-          ),
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.video.title,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      widget.video.summary,
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Bestand op stick: ${widget.video.relativePath}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/app_state.dart';
 import '../../core/data/nl_provinces.dart';
+import '../../core/utils/external_launcher.dart';
 
 Future<void> showStickSettingsSheet(BuildContext context) {
   return showModalBottomSheet<void>(
@@ -48,15 +48,9 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _statusMessage = 'Teruggeschakeld naar de ingebouwde Nederlandse bibliotheek.';
+      _statusMessage =
+          'Teruggeschakeld naar de ingebouwde Nederlandse bibliotheek.';
     });
-  }
-
-  Future<void> _openUrl(String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri != null) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
   }
 
   @override
@@ -90,8 +84,6 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
                 ],
               ),
               const SizedBox(height: 14),
-
-              // Verplichte App Store / Google Play onafhankelijkheidsdisclaimer
               Card(
                 color: scheme.errorContainer.withValues(alpha: 0.28),
                 shape: RoundedRectangleBorder(
@@ -105,8 +97,11 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.gavel_rounded,
-                              size: 18, color: scheme.error),
+                          Icon(
+                            Icons.gavel_rounded,
+                            size: 18,
+                            color: scheme.error,
+                          ),
                           const SizedBox(width: 8),
                           Text(
                             'Onafhankelijke app (Disclaimer)',
@@ -119,16 +114,15 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
                       const SizedBox(height: 6),
                       Text(
                         ParaatNetherlandsData.appStoreDisclaimer,
-                        style: theme.textTheme.bodySmall?.copyWith(height: 1.45),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          height: 1.45,
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
-
               const SizedBox(height: 14),
-
-              // Officiële bronnen met directe links
               Text(
                 'Gebruikte officiële Nederlandse bronnen (CC0 / Open Data)',
                 style: theme.textTheme.titleSmall?.copyWith(
@@ -139,9 +133,11 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
               Card(
                 child: Column(
                   children: [
-                    for (var i = 0;
-                        i < ParaatNetherlandsData.officialLinks.length;
-                        i++) ...[
+                    for (
+                      var i = 0;
+                      i < ParaatNetherlandsData.officialLinks.length;
+                      i++
+                    ) ...[
                       Builder(
                         builder: (context) {
                           final link = ParaatNetherlandsData.officialLinks[i];
@@ -149,13 +145,16 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
                             dense: true,
                             title: Text(
                               link.title,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w700),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                             subtitle: Text(link.url),
-                            trailing:
-                                const Icon(Icons.open_in_new_rounded, size: 18),
-                            onTap: () => _openUrl(link.url),
+                            trailing: const Icon(
+                              Icons.open_in_new_rounded,
+                              size: 18,
+                            ),
+                            onTap: () => launchExternalUrl(context, link.url),
                           );
                         },
                       ),
@@ -165,10 +164,7 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
                   ],
                 ),
               ),
-
               const SizedBox(height: 14),
-
-              // Live status & lokale inhoud
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(14),
@@ -209,10 +205,7 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
                   ),
                 ),
               ),
-
               const SizedBox(height: 12),
-
-              // Optionele geavanceerde USB-stick sectie (op de achtergrond)
               ExpansionTile(
                 tilePadding: const EdgeInsets.symmetric(horizontal: 4),
                 title: Text(

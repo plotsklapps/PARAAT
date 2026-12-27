@@ -50,8 +50,11 @@ class _ParaatShellState extends State<ParaatShell> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.error_outline_rounded,
-                  size: 52, color: theme.colorScheme.error),
+              Icon(
+                Icons.error_outline_rounded,
+                size: 52,
+                color: theme.colorScheme.error,
+              ),
               const SizedBox(height: 12),
               Text(
                 appState.errorMessage!,
@@ -125,8 +128,10 @@ class _ParaatShellState extends State<ParaatShell> {
                     ? null
                     : appState.refreshLiveData,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: scheme.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(20),
@@ -219,10 +224,7 @@ class _ParaatShellState extends State<ParaatShell> {
               onDestinationSelected: appState.selectNavIndex,
               destinations: [
                 for (final d in _destinations)
-                  NavigationDestination(
-                    icon: Icon(d.icon),
-                    label: d.label,
-                  ),
+                  NavigationDestination(icon: Icon(d.icon), label: d.label),
               ],
             ),
     );

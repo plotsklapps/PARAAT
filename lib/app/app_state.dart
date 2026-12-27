@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/constants/app_constants.dart';
 import '../core/data/nl_provinces.dart';
 import '../core/maps/map_download_service.dart';
 import '../core/models/noodplan_model.dart';
@@ -15,7 +17,7 @@ import '../core/storage/platform_storage.dart';
 
 class ParaatAppState extends ChangeNotifier {
   ParaatAppState({LiveGovService? liveService, this.autoFetchLive = true})
-      : _liveService = liveService ?? LiveGovService();
+    : _liveService = liveService ?? LiveGovService();
 
   static const _prefThemeMode = 'paraat_theme_mode';
   static const _prefStickPath = 'paraat_stick_path';
@@ -27,15 +29,17 @@ class ParaatAppState extends ChangeNotifier {
   static const _prefDownloadedMapVersion = 'paraat_downloaded_map_version_v1';
 
   static const String defaultMapManifestUrl =
-      'https://github.com/plotsklapps/PARAAT/releases/latest/download/maps_manifest.json';
+      ParaatConstants.defaultMapManifestUrl;
 
   final LiveGovService _liveService;
   final bool autoFetchLive;
+  SharedPreferences? _prefs;
 
   ThemeMode _themeMode = ThemeMode.dark;
   ParaatStorageSource _storage = DemoStorageSource();
   ParaatManifest? _manifest;
   List<ParaatPlace> _places = const [];
+  List<ParaatPlace> _emergencyPois = const [];
   final Map<String, String> _guideTextCache = {};
   Set<String> _completedChecklist = <String>{};
 
@@ -51,13 +55,14 @@ class ParaatAppState extends ChangeNotifier {
 
   bool _isLoading = true;
   String? _errorMessage;
-  int _selectedNavIndex = 0;
+  int _selectedNavIndex = ParaatTab.start.index;
   ParaatPlace? _focusedMapPlace;
 
   ThemeMode get themeMode => _themeMode;
   ParaatStorageSource get storage => _storage;
   ParaatManifest? get manifest => _manifest;
   List<ParaatPlace> get places => _places;
+  List<ParaatPlace> get emergencyPois => _emergencyPois;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   int get selectedNavIndex => _selectedNavIndex;
@@ -85,34 +90,33 @@ class ParaatAppState extends ChangeNotifier {
 
   bool isChecklistDone(String key) => _completedChecklist.contains(key);
 
+  Future<SharedPreferences> _getPrefs() async =>
+      _prefs ??= await SharedPreferences.getInstance();
+
   Future<void> initialize() async {
     _isLoading = true;
     notifyListeners();
 
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     final savedTheme = prefs.getString(_prefThemeMode);
     _themeMode = savedTheme == 'light' ? ThemeMode.light : ThemeMode.dark;
 
     _completedChecklist =
         (prefs.getStringList(_prefChecklist) ?? const <String>[]).toSet();
 
-    final rawPlan = prefs.getString(_prefNoodplan);
-    if (rawPlan != null && rawPlan.isNotEmpty) {
-      try {
-        _noodplan = PersonalEmergencyPlan.fromJson(
-          jsonDecode(rawPlan) as Map<String, dynamic>,
-        );
-      } catch (_) {}
-    }
+    _noodplan =
+        _decodePrefJson(
+          prefs.getString(_prefNoodplan),
+          PersonalEmergencyPlan.fromJson,
+        ) ??
+        const PersonalEmergencyPlan();
 
-    final rawLive = prefs.getString(_prefLiveCache);
-    if (rawLive != null && rawLive.isNotEmpty) {
-      try {
-        _liveSnapshot = LiveGovSnapshot.fromJson(
-          jsonDecode(rawLive) as Map<String, dynamic>,
-        );
-      } catch (_) {}
-    }
+    _liveSnapshot =
+        _decodePrefJson(
+          prefs.getString(_prefLiveCache),
+          LiveGovSnapshot.fromJson,
+        ) ??
+        const LiveGovSnapshot();
 
     final rawRoutes = prefs.getString(_prefSavedRoutes);
     if (rawRoutes != null && rawRoutes.isNotEmpty) {
@@ -136,11 +140,23 @@ class ParaatAppState extends ChangeNotifier {
       }
     }
 
-    await _loadCurrentStorage();
+    await _loadCurrentStorage(notifyStart: false);
 
     // Haal live KNMI- & Rijksoverheid-data niet-blokkerend op zodat de app altijd direct start.
     if (autoFetchLive) {
-      refreshLiveData();
+      unawaited(refreshLiveData());
+    }
+  }
+
+  T? _decodePrefJson<T>(
+    String? raw,
+    T Function(Map<String, dynamic>) fromJson,
+  ) {
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
     }
   }
 
@@ -156,7 +172,7 @@ class ParaatAppState extends ChangeNotifier {
       _liveStatusNote = outcome.note;
 
       if (outcome.isOnline) {
-        final prefs = await SharedPreferences.getInstance();
+        final prefs = await _getPrefs();
         await prefs.setString(
           _prefLiveCache,
           jsonEncode(_liveSnapshot.toJson()),
@@ -164,7 +180,8 @@ class ParaatAppState extends ChangeNotifier {
       }
     } catch (_) {
       _isOnline = false;
-      _liveStatusNote = 'Offline modus — opgeslagen Nederlandse noodbibliotheek actief.';
+      _liveStatusNote =
+          'Offline modus — opgeslagen Nederlandse noodbibliotheek actief.';
     } finally {
       _isRefreshingLive = false;
       notifyListeners();
@@ -174,7 +191,7 @@ class ParaatAppState extends ChangeNotifier {
   Future<void> saveNoodplan(PersonalEmergencyPlan updated) async {
     _noodplan = updated;
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     await prefs.setString(_prefNoodplan, jsonEncode(_noodplan.toJson()));
   }
 
@@ -185,22 +202,19 @@ class ParaatAppState extends ChangeNotifier {
   }
 
   Future<void> saveOfflineRoute(SavedOfflineRoute route) async {
-    _savedRoutes = [
-      route,
-      ..._savedRoutes.where((r) => r.id != route.id),
-    ];
+    _savedRoutes = [route, ..._savedRoutes.where((r) => r.id != route.id)];
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _prefSavedRoutes,
-      jsonEncode(_savedRoutes.map((e) => e.toJson()).toList()),
-    );
+    await _persistSavedRoutes();
   }
 
   Future<void> deleteOfflineRoute(String id) async {
     _savedRoutes = _savedRoutes.where((r) => r.id != id).toList();
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
+    await _persistSavedRoutes();
+  }
+
+  Future<void> _persistSavedRoutes() async {
+    final prefs = await _getPrefs();
     await prefs.setString(
       _prefSavedRoutes,
       jsonEncode(_savedRoutes.map((e) => e.toJson()).toList()),
@@ -210,7 +224,7 @@ class ParaatAppState extends ChangeNotifier {
   Future<void> setMapManifestUrl(String url) async {
     _mapManifestUrl = url.trim();
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     await prefs.setString(_prefMapManifestUrl, _mapManifestUrl);
   }
 
@@ -218,7 +232,7 @@ class ParaatAppState extends ChangeNotifier {
     _downloadedMapVersion = version;
     _mapReloadRevision++;
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     if (version == null) {
       await prefs.remove(_prefDownloadedMapVersion);
     } else {
@@ -226,10 +240,12 @@ class ParaatAppState extends ChangeNotifier {
     }
   }
 
-  Future<void> _loadCurrentStorage() async {
+  Future<void> _loadCurrentStorage({bool notifyStart = true}) async {
     _isLoading = true;
     _errorMessage = null;
-    notifyListeners();
+    if (notifyStart) {
+      notifyListeners();
+    }
 
     try {
       final rawManifest = await _storage.readText('paraat.json');
@@ -241,7 +257,9 @@ class ParaatAppState extends ChangeNotifier {
       _guideTextCache.clear();
       for (final guide in _manifest!.guides) {
         try {
-          _guideTextCache[guide.id] = await _storage.readText(guide.relativePath);
+          _guideTextCache[guide.id] = await _storage.readText(
+            guide.relativePath,
+          );
         } catch (_) {}
       }
     } catch (e) {
@@ -257,16 +275,26 @@ class ParaatAppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _setPlaces(List<ParaatPlace> loaded) {
+    _places = loaded;
+    _emergencyPois = loaded.where((p) => p.isEmergencyPoi).toList()
+      ..sort((a, b) => a.mapPriority.compareTo(b.mapPriority));
+  }
+
+  List<ParaatPlace> _decodePlacesList(String rawJson) {
+    final decoded = jsonDecode(rawJson) as List<dynamic>;
+    return decoded
+        .map((e) => ParaatPlace.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
   Future<void> _loadPlacesFromBestSource() async {
     final mapService = MapDownloadService();
     try {
       // 1. Gebruik eerst een lokaal bijgewerkte plaatsen_nederland.json (van GitHub Releases)
       final downloadedText = await mapService.readDownloadedPlacesText();
       if (downloadedText != null) {
-        final decoded = jsonDecode(downloadedText) as List<dynamic>;
-        _places = decoded
-            .map((e) => ParaatPlace.fromJson(e as Map<String, dynamic>))
-            .toList();
+        _setPlaces(_decodePlacesList(downloadedText));
         return;
       }
     } catch (_) {
@@ -276,16 +304,14 @@ class ParaatAppState extends ChangeNotifier {
     }
 
     // 2. Fallback: ingebouwde noodlocaties uit de app
-    final placesPath = _manifest?.mapConfig.placesIndexPath ??
+    final placesPath =
+        _manifest?.mapConfig.placesIndexPath ??
         '04_Kaarten/plaatsen_nederland.json';
     if (await _storage.exists(placesPath)) {
       final rawPlaces = await _storage.readText(placesPath);
-      final decodedPlaces = jsonDecode(rawPlaces) as List<dynamic>;
-      _places = decodedPlaces
-          .map((e) => ParaatPlace.fromJson(e as Map<String, dynamic>))
-          .toList();
+      _setPlaces(_decodePlacesList(rawPlaces));
     } else {
-      _places = const [];
+      _setPlaces(const []);
     }
   }
 
@@ -298,11 +324,12 @@ class ParaatAppState extends ChangeNotifier {
   }
 
   Future<void> toggleThemeMode() async {
-    _themeMode =
-        _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    _themeMode = _themeMode == ThemeMode.dark
+        ? ThemeMode.light
+        : ThemeMode.dark;
     notifyListeners();
 
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     await prefs.setString(
       _prefThemeMode,
       _themeMode == ThemeMode.light ? 'light' : 'dark',
@@ -317,7 +344,7 @@ class ParaatAppState extends ChangeNotifier {
     }
     notifyListeners();
 
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     await prefs.setStringList(_prefChecklist, _completedChecklist.toList());
   }
 
@@ -330,7 +357,7 @@ class ParaatAppState extends ChangeNotifier {
 
     await _storage.close();
     _storage = result.source!;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     if (_storage.persistedPath != null) {
       await prefs.setString(_prefStickPath, _storage.persistedPath!);
     } else {
@@ -344,7 +371,7 @@ class ParaatAppState extends ChangeNotifier {
   Future<void> useBuiltInLibrary() async {
     await _storage.close();
     _storage = DemoStorageSource();
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     await prefs.remove(_prefStickPath);
     await _loadCurrentStorage();
   }
@@ -357,7 +384,7 @@ class ParaatAppState extends ChangeNotifier {
 
   void openPlaceOnMap(ParaatPlace place) {
     _focusedMapPlace = place;
-    _selectedNavIndex = 4; // Kaarten tab
+    _selectedNavIndex = ParaatTab.kaarten.index;
     notifyListeners();
   }
 
@@ -373,12 +400,10 @@ class ParaatAppState extends ChangeNotifier {
     final hits = <ParaatSearchHit>[];
 
     for (final guide in m.guides) {
-      final body = (_guideTextCache[guide.id] ?? '').toLowerCase();
-      final matches = guide.title.toLowerCase().contains(query) ||
-          guide.summary.toLowerCase().contains(query) ||
-          guide.tags.any((t) => t.toLowerCase().contains(query)) ||
-          body.contains(query);
-      if (matches) {
+      if (guide.matchesQuery(
+        query,
+        cachedBody: _guideTextCache[guide.id] ?? '',
+      )) {
         hits.add(
           ParaatSearchHit(
             kind: SearchHitKind.guide,
@@ -392,10 +417,7 @@ class ParaatAppState extends ChangeNotifier {
     }
 
     for (final doc in m.documents) {
-      final matches = doc.title.toLowerCase().contains(query) ||
-          doc.summary.toLowerCase().contains(query) ||
-          doc.tags.any((t) => t.toLowerCase().contains(query));
-      if (matches) {
+      if (doc.matchesQuery(query)) {
         hits.add(
           ParaatSearchHit(
             kind: SearchHitKind.document,
@@ -409,10 +431,7 @@ class ParaatAppState extends ChangeNotifier {
     }
 
     for (final video in m.videos) {
-      final matches = video.title.toLowerCase().contains(query) ||
-          video.summary.toLowerCase().contains(query) ||
-          video.tags.any((t) => t.toLowerCase().contains(query));
-      if (matches) {
+      if (video.matchesQuery(query)) {
         hits.add(
           ParaatSearchHit(
             kind: SearchHitKind.video,
@@ -427,11 +446,7 @@ class ParaatAppState extends ChangeNotifier {
 
     var placeHits = 0;
     for (final place in _places) {
-      final matches = place.name.toLowerCase().contains(query) ||
-          place.region.toLowerCase().contains(query) ||
-          place.kindLabel.toLowerCase().contains(query) ||
-          (place.address?.toLowerCase().contains(query) ?? false);
-      if (matches) {
+      if (place.matchesQuery(query)) {
         hits.add(
           ParaatSearchHit(
             kind: SearchHitKind.place,
@@ -452,6 +467,7 @@ class ParaatAppState extends ChangeNotifier {
   @override
   void dispose() {
     _liveService.dispose();
+    unawaited(_storage.close());
     super.dispose();
   }
 }

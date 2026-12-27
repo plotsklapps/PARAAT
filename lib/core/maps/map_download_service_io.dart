@@ -1,24 +1,40 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../constants/app_constants.dart';
 import '../models/routing_models.dart';
+import '../storage/file_random_access_source.dart';
 import '../storage/random_access_source.dart';
 import 'map_download_service.dart';
 
 bool get supportsLocalDownload => true;
 
-Future<File> _mapFile() async {
+const List<int> _pmtilesV3Magic = [
+  0x50, 0x4D, 0x54, 0x69, 0x6C, 0x65, 0x73, 3, // "PMTiles" + v3
+];
+
+Future<File> _mapsFile(String fileName) async {
   final dir = await getApplicationSupportDirectory();
   final mapsDir = Directory(p.join(dir.path, 'paraat_maps'));
   if (!await mapsDir.exists()) {
     await mapsDir.create(recursive: true);
   }
-  return File(p.join(mapsDir.path, 'nederland.pmtiles'));
+  return File(p.join(mapsDir.path, fileName));
+}
+
+Future<File> _mapFile() => _mapsFile('nederland.pmtiles');
+
+Future<File> _placesFile() => _mapsFile('plaatsen_nederland.json');
+
+Future<void> _replaceAtomically(File tempFile, File targetFile) async {
+  if (await targetFile.exists()) {
+    await targetFile.delete();
+  }
+  await tempFile.rename(targetFile.path);
 }
 
 Future<DownloadedMapStatus> getLocalStatus() async {
@@ -38,17 +54,8 @@ Future<RandomAccessByteSource?> openLocalDownloadedMap() async {
   final file = await _mapFile();
   if (!await file.exists()) return null;
   if (await file.length() < 127) return null;
-  final raf = await file.open(mode: FileMode.read);
-  return _DownloadedFileRandomAccess(raf);
-}
-
-Future<File> _placesFile() async {
-  final dir = await getApplicationSupportDirectory();
-  final mapsDir = Directory(p.join(dir.path, 'paraat_maps'));
-  if (!await mapsDir.exists()) {
-    await mapsDir.create(recursive: true);
-  }
-  return File(p.join(mapsDir.path, 'plaatsen_nederland.json'));
+  final raf = await file.open();
+  return FileRandomAccessSource(raf);
 }
 
 Future<String?> readDownloadedPlacesText() async {
@@ -71,7 +78,7 @@ Future<int> downloadPlaces(http.Client client, String placesUrl) async {
       .get(
         uri,
         headers: const {
-          'User-Agent': 'PARAAT-Nederland/1.3',
+          'User-Agent': ParaatConstants.userAgent,
           'Accept': 'application/json',
         },
       )
@@ -85,18 +92,13 @@ Future<int> downloadPlaces(http.Client client, String placesUrl) async {
   final text = utf8.decode(resp.bodyBytes);
   final decoded = jsonDecode(text);
   if (decoded is! List || decoded.length < 20) {
-    throw const FormatException(
-      'Ongeldig noodlocaties-bestand ontvangen.',
-    );
+    throw const FormatException('Ongeldig noodlocaties-bestand ontvangen.');
   }
 
   final targetFile = await _placesFile();
   final tempFile = File('${targetFile.path}.part');
   await tempFile.writeAsString(text);
-  if (await targetFile.exists()) {
-    await targetFile.delete();
-  }
-  await tempFile.rename(targetFile.path);
+  await _replaceAtomically(tempFile, targetFile);
   return decoded.length;
 }
 
@@ -107,11 +109,19 @@ Future<void> deleteDownloadedMap() async {
   }
 }
 
+bool _hasValidPmtilesV3Header(List<int> bytes) {
+  if (bytes.length < _pmtilesV3Magic.length) return false;
+  for (var i = 0; i < _pmtilesV3Magic.length; i++) {
+    if (bytes[i] != _pmtilesV3Magic[i]) return false;
+  }
+  return true;
+}
+
 Future<DownloadedMapStatus> downloadMap(
   http.Client client,
   MapReleaseManifest manifest, {
   required void Function(double progress, int receivedBytes, int totalBytes)
-      onProgress,
+  onProgress,
 }) async {
   final uri = Uri.tryParse(manifest.pmtilesUrl.trim());
   if (uri == null || !uri.hasScheme) {
@@ -125,7 +135,7 @@ Future<DownloadedMapStatus> downloadMap(
   }
 
   final request = http.Request('GET', uri)
-    ..headers['User-Agent'] = 'PARAAT-Nederland/1.2';
+    ..headers['User-Agent'] = ParaatConstants.userAgent;
   final streamed = await client.send(request);
   if (streamed.statusCode != 200) {
     throw StateError(
@@ -136,13 +146,14 @@ Future<DownloadedMapStatus> downloadMap(
   final total = streamed.contentLength ?? manifest.sizeBytes;
   var received = 0;
   final sink = tempFile.openWrite();
+  var sinkClosed = false;
   final headerPreview = <int>[];
 
   try {
     await for (final chunk in streamed.stream) {
       sink.add(chunk);
-      if (headerPreview.length < 8) {
-        final need = 8 - headerPreview.length;
+      if (headerPreview.length < _pmtilesV3Magic.length) {
+        final need = _pmtilesV3Magic.length - headerPreview.length;
         headerPreview.addAll(chunk.take(need));
       }
       received += chunk.length;
@@ -151,30 +162,20 @@ Future<DownloadedMapStatus> downloadMap(
     }
     await sink.flush();
     await sink.close();
+    sinkClosed = true;
 
-    // Valideer PMTiles v3 magic header ("PMTiles" + versie 3) vóór atomisch vervangen.
-    final isValidHeader = headerPreview.length >= 8 &&
-        headerPreview[0] == 0x50 && // P
-        headerPreview[1] == 0x4D && // M
-        headerPreview[2] == 0x54 && // T
-        headerPreview[3] == 0x69 && // i
-        headerPreview[4] == 0x6C && // l
-        headerPreview[5] == 0x65 && // e
-        headerPreview[6] == 0x73 && // s
-        headerPreview[7] == 3;
-    if (!isValidHeader) {
+    if (!_hasValidPmtilesV3Header(headerPreview)) {
       await tempFile.delete();
       throw const FormatException(
         'Het gedownloade bestand is geen geldig PMTiles v3 kaartbestand.',
       );
     }
 
-    if (await targetFile.exists()) {
-      await targetFile.delete();
-    }
-    await tempFile.rename(targetFile.path);
+    await _replaceAtomically(tempFile, targetFile);
   } catch (_) {
-    await sink.close();
+    if (!sinkClosed) {
+      await sink.close();
+    }
     if (await tempFile.exists()) {
       await tempFile.delete();
     }
@@ -182,31 +183,4 @@ Future<DownloadedMapStatus> downloadMap(
   }
 
   return getLocalStatus();
-}
-
-class _DownloadedFileRandomAccess implements RandomAccessByteSource {
-  _DownloadedFileRandomAccess(this._raf);
-
-  final RandomAccessFile _raf;
-  Future<void> _serial = Future<void>.value();
-
-  Future<T> _synchronized<T>(Future<T> Function() action) {
-    final next = _serial.then((_) => action());
-    _serial = next.then((_) {}, onError: (_) {});
-    return next;
-  }
-
-  @override
-  Future<int> length() => _synchronized(() => _raf.length());
-
-  @override
-  Future<Uint8List> readRange(int offset, int length) {
-    return _synchronized(() async {
-      await _raf.setPosition(offset);
-      return _raf.read(length);
-    });
-  }
-
-  @override
-  Future<void> close() => _synchronized(() => _raf.close());
 }

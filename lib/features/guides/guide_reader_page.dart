@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/app_state.dart';
@@ -104,8 +104,11 @@ class _GuideReaderPageState extends State<GuideReaderPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.error_outline_rounded,
-                        size: 48, color: scheme.error),
+                    Icon(
+                      Icons.error_outline_rounded,
+                      size: 48,
+                      color: scheme.error,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       'Kon gids niet laden vanaf de PARAAT-stick.',
@@ -127,8 +130,9 @@ class _GuideReaderPageState extends State<GuideReaderPage> {
           final markdown = snapshot.data ?? '';
           final checklistSections = _extractChecklistSections(markdown);
           final hasChecklist = checklistSections.isNotEmpty;
-          final introMarkdown =
-              hasChecklist ? _stripChecklistLines(markdown) : markdown;
+          final introMarkdown = hasChecklist
+              ? _stripChecklistLines(markdown)
+              : markdown;
 
           final totalItems = checklistSections.fold<int>(
             0,
@@ -158,7 +162,11 @@ class _GuideReaderPageState extends State<GuideReaderPage> {
                     runSpacing: 8,
                     children: [
                       Chip(
-                        avatar: Icon(cat.icon, size: 18, color: cat.accentColor),
+                        avatar: Icon(
+                          cat.icon,
+                          size: 18,
+                          color: cat.accentColor,
+                        ),
                         label: Text(cat.label),
                       ),
                       if (widget.guide.urgent)
@@ -187,9 +195,8 @@ class _GuideReaderPageState extends State<GuideReaderPage> {
 
                   if (introMarkdown.isNotEmpty)
                     MediaQuery(
-                      data: MediaQuery.of(context).copyWith(
-                        textScaler: TextScaler.linear(_textScale),
-                      ),
+                      data: MediaQuery.of(context)
+                          .copyWith(textScaler: TextScaler.linear(_textScale)),
                       child: SelectionArea(
                         child: MarkdownBody(
                           data: introMarkdown,
@@ -235,7 +242,9 @@ class _GuideReaderPageState extends State<GuideReaderPage> {
                               height: 1.45,
                             ),
                             blockquoteDecoration: BoxDecoration(
-                              color: scheme.errorContainer.withValues(alpha: 0.35),
+                              color: scheme.errorContainer.withValues(
+                                alpha: 0.35,
+                              ),
                               borderRadius: BorderRadius.circular(12),
                               border: Border(
                                 left: BorderSide(color: scheme.error, width: 4),
@@ -277,15 +286,16 @@ class _GuideReaderPageState extends State<GuideReaderPage> {
                           children: [
                             Row(
                               children: [
-                                Icon(Icons.checklist_rounded,
-                                    color: scheme.primary),
+                                Icon(
+                                  Icons.checklist_rounded,
+                                  color: scheme.primary,
+                                ),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
                                     'Voortgang: $doneItems van $totalItems gereed',
-                                    style: theme.textTheme.titleMedium?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w700),
                                   ),
                                 ),
                                 Text(
@@ -302,7 +312,9 @@ class _GuideReaderPageState extends State<GuideReaderPage> {
                               borderRadius: BorderRadius.circular(8),
                               child: LinearProgressIndicator(
                                 minHeight: 10,
-                                value: totalItems == 0 ? 0 : doneItems / totalItems,
+                                value: totalItems == 0
+                                    ? 0
+                                    : doneItems / totalItems,
                               ),
                             ),
                           ],
@@ -379,8 +391,11 @@ class _GuideReaderPageState extends State<GuideReaderPage> {
                         padding: const EdgeInsets.all(14),
                         child: Row(
                           children: [
-                            Icon(Icons.verified_outlined,
-                                size: 20, color: scheme.primary),
+                            Icon(
+                              Icons.verified_outlined,
+                              size: 20,
+                              color: scheme.primary,
+                            ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(
@@ -395,16 +410,18 @@ class _GuideReaderPageState extends State<GuideReaderPage> {
                                   if (widget.guide.sourceUrl != null)
                                     Text(
                                       widget.guide.sourceUrl!,
-                                      style: theme.textTheme.labelSmall?.copyWith(
-                                        color: scheme.primary,
-                                      ),
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(color: scheme.primary),
                                     ),
                                 ],
                               ),
                             ),
                             if (widget.guide.sourceUrl != null)
-                              Icon(Icons.open_in_new_rounded,
-                                  size: 16, color: scheme.onSurfaceVariant),
+                              Icon(
+                                Icons.open_in_new_rounded,
+                                size: 16,
+                                color: scheme.onSurfaceVariant,
+                              ),
                           ],
                         ),
                       ),

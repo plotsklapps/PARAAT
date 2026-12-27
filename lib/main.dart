@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app_state.dart';
@@ -28,7 +30,7 @@ class _ParaatAppState extends State<ParaatApp> {
     _ownsState = widget.state == null;
     _appState = widget.state ?? ParaatAppState();
     if (_appState.manifest == null) {
-      _appState.initialize();
+      unawaited(_appState.initialize());
     }
   }
 
@@ -44,8 +46,8 @@ class _ParaatAppState extends State<ParaatApp> {
   Widget build(BuildContext context) {
     return ParaatScope(
       state: _appState,
-      child: AnimatedBuilder(
-        animation: _appState,
+      child: ListenableBuilder(
+        listenable: _appState,
         builder: (context, _) {
           return MaterialApp(
             title: 'PARAAT',

@@ -1,12 +1,15 @@
 import 'package:flutter/services.dart';
 
+import '../constants/app_constants.dart';
+import '../utils/formatters.dart';
 import 'paraat_storage.dart';
 import 'random_access_source.dart';
 
 /// Ingebouwde voorbeeld-stick uit Flutter assets zodat de app direct testbaar is
 /// op alle 6 platformen (inclusief Web/PWA) zonder fysieke USB-stick.
 class DemoStorageSource extends ParaatStorageSource {
-  static const String _assetPrefix = 'assets/demo_stick/';
+  static String assetPath(String relativePath) =>
+      '${ParaatConstants.demoAssetPrefix}${normalizeRelativePath(relativePath)}';
 
   @override
   String get sourceName => 'Ingebouwde PARAAT Nederland bibliotheek';
@@ -17,15 +20,10 @@ class DemoStorageSource extends ParaatStorageSource {
   @override
   String? get persistedPath => null;
 
-  String _assetKey(String relativePath) {
-    final cleaned = relativePath.replaceFirst(RegExp(r'^/+'), '');
-    return '$_assetPrefix$cleaned';
-  }
-
   @override
   Future<bool> exists(String relativePath) async {
     try {
-      await rootBundle.load(_assetKey(relativePath));
+      await rootBundle.load(assetPath(relativePath));
       return true;
     } catch (_) {
       return false;
@@ -34,12 +32,12 @@ class DemoStorageSource extends ParaatStorageSource {
 
   @override
   Future<String> readText(String relativePath) {
-    return rootBundle.loadString(_assetKey(relativePath));
+    return rootBundle.loadString(assetPath(relativePath));
   }
 
   @override
   Future<Uint8List> readBytes(String relativePath) async {
-    final data = await rootBundle.load(_assetKey(relativePath));
+    final data = await rootBundle.load(assetPath(relativePath));
     return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
   }
 

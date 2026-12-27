@@ -42,14 +42,14 @@ class KnmiWeatherAlert {
   final String? link;
 
   Map<String, dynamic> toJson() => {
-        'title': title,
-        'summary': summary,
-        'area': area,
-        'level': level.name,
-        'validFrom': validFrom,
-        'validUntil': validUntil,
-        'link': link,
-      };
+    'title': title,
+    'summary': summary,
+    'area': area,
+    'level': level.name,
+    'validFrom': validFrom,
+    'validUntil': validUntil,
+    'link': link,
+  };
 
   factory KnmiWeatherAlert.fromJson(Map<String, dynamic> json) {
     return KnmiWeatherAlert(
@@ -80,12 +80,12 @@ class GovNewsItem {
   final String sourceLabel;
 
   Map<String, dynamic> toJson() => {
-        'title': title,
-        'summary': summary,
-        'publishedAt': publishedAt,
-        'url': url,
-        'sourceLabel': sourceLabel,
-      };
+    'title': title,
+    'summary': summary,
+    'publishedAt': publishedAt,
+    'url': url,
+    'sourceLabel': sourceLabel,
+  };
 
   factory GovNewsItem.fromJson(Map<String, dynamic> json) {
     return GovNewsItem(
@@ -125,11 +125,11 @@ class LiveGovSnapshot {
   }
 
   Map<String, dynamic> toJson() => {
-        'knmiAlerts': knmiAlerts.map((e) => e.toJson()).toList(),
-        'govNews': govNews.map((e) => e.toJson()).toList(),
-        'lastSyncedIso': lastSyncedIso,
-        'knmiSourceName': knmiSourceName,
-      };
+    'knmiAlerts': knmiAlerts.map((e) => e.toJson()).toList(),
+    'govNews': govNews.map((e) => e.toJson()).toList(),
+    'lastSyncedIso': lastSyncedIso,
+    'knmiSourceName': knmiSourceName,
+  };
 
   factory LiveGovSnapshot.fromJson(Map<String, dynamic> json) {
     return LiveGovSnapshot(
@@ -173,7 +173,8 @@ class LiveGovService {
   static const Duration _timeout = Duration(seconds: 10);
   static const Map<String, String> _headers = {
     'User-Agent': 'PARAAT-Nederland/1.1',
-    'Accept': 'application/atom+xml, application/rss+xml, application/xml, text/xml',
+    'Accept':
+        'application/atom+xml, application/rss+xml, application/xml, text/xml',
   };
 
   Future<LiveFetchOutcome> fetchLatest({
@@ -249,8 +250,9 @@ class LiveGovService {
 
       final rawEvent = textOf('event');
       final rawTitle = textOf('title');
-      final rawArea =
-          textOf('areaDesc').isNotEmpty ? textOf('areaDesc') : 'Nederland';
+      final rawArea = textOf('areaDesc').isNotEmpty
+          ? textOf('areaDesc')
+          : 'Nederland';
       final severity = textOf('severity');
       final awareness = textOf('awareness_level');
       final summaryRaw = textOf('summary');
@@ -260,7 +262,9 @@ class LiveGovService {
       // Sla verlopen waarschuwingen over als expires in het verleden ligt.
       final expiresDt = DateTime.tryParse(expires);
       if (expiresDt != null &&
-          expiresDt.isBefore(DateTime.now().toUtc().subtract(const Duration(minutes: 5)))) {
+          expiresDt.isBefore(
+            DateTime.now().toUtc().subtract(const Duration(minutes: 5)),
+          )) {
         continue;
       }
 
@@ -275,7 +279,9 @@ class LiveGovService {
         }
       }
 
-      final level = _detectAlertLevel('$awareness $severity $rawEvent $rawTitle $summaryRaw');
+      final level = _detectAlertLevel(
+        '$awareness $severity $rawEvent $rawTitle $summaryRaw',
+      );
       if (rawEvent.isEmpty && rawTitle.isEmpty && summaryRaw.isEmpty) continue;
       if (level == KnmiAlertLevel.green &&
           rawTitle.toLowerCase().contains('geen waarschuwing')) {
@@ -310,9 +316,7 @@ class LiveGovService {
       );
     }
 
-    alerts.sort(
-      (a, b) => b.level.severityRank.compareTo(a.level.severityRank),
-    );
+    alerts.sort((a, b) => b.level.severityRank.compareTo(a.level.severityRank));
     return alerts;
   }
 
@@ -326,7 +330,8 @@ class LiveGovService {
       final title = _cleanHtml(item.getElement('title')?.innerText ?? '');
       if (title.isEmpty) continue;
       final desc = _cleanHtml(item.getElement('description')?.innerText ?? '');
-      final link = (item.getElement('link')?.innerText ?? 'https://nos.nl').trim();
+      final link = (item.getElement('link')?.innerText ?? 'https://nos.nl')
+          .trim();
       final pubDate = (item.getElement('pubDate')?.innerText ?? '').trim();
 
       results.add(
@@ -369,7 +374,9 @@ class LiveGovService {
     if (lower.contains('thunderstorm') || lower.contains('onweer')) {
       return 'Onweersbuien';
     }
-    if (lower.contains('snow') || lower.contains('ice') || lower.contains('glad')) {
+    if (lower.contains('snow') ||
+        lower.contains('ice') ||
+        lower.contains('glad')) {
       return 'Gladheid / sneeuw';
     }
     if (lower.contains('rain') || lower.contains('regen')) {
@@ -378,10 +385,14 @@ class LiveGovService {
     if (lower.contains('fog') || lower.contains('mist')) {
       return 'Dichte mist';
     }
-    if (lower.contains('high-temperature') || lower.contains('heat') || lower.contains('hitte')) {
+    if (lower.contains('high-temperature') ||
+        lower.contains('heat') ||
+        lower.contains('hitte')) {
       return 'Extreme hitte';
     }
-    if (lower.contains('low-temperature') || lower.contains('cold') || lower.contains('kou')) {
+    if (lower.contains('low-temperature') ||
+        lower.contains('cold') ||
+        lower.contains('kou')) {
       return 'Extreme kou';
     }
     if (lower.contains('coastal') || lower.contains('kust')) {
