@@ -241,7 +241,7 @@ Future<void> showMapPoiDetailSheet(
               ],
               const SizedBox(height: 16),
               Text(
-                'Afstand & geschatte reistijd tonen op de kaart (offline):',
+                'Route (afstand & reistijd) tonen op de kaart:',
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),

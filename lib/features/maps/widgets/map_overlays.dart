@@ -72,6 +72,8 @@ class MapControlsOverlay extends StatelessWidget {
   const MapControlsOverlay({
     super.key,
     required this.locatingGps,
+    required this.trackingGps,
+    required this.followingGps,
     required this.onLocateGps,
     required this.onZoomIn,
     required this.onZoomOut,
@@ -79,6 +81,8 @@ class MapControlsOverlay extends StatelessWidget {
   });
 
   final bool locatingGps;
+  final bool trackingGps;
+  final bool followingGps;
   final VoidCallback onLocateGps;
   final VoidCallback onZoomIn;
   final VoidCallback onZoomOut;
@@ -86,11 +90,29 @@ class MapControlsOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final gpsTooltip = !trackingGps
+        ? 'Waar ben ik nu? (Live GPS starten)'
+        : (followingGps
+              ? 'Live GPS actief — tik om te stoppen'
+              : 'Centreer op mijn live GPS-locatie');
+    final gpsIcon = !trackingGps
+        ? Icons.my_location_rounded
+        : (followingGps
+              ? Icons.gps_fixed_rounded
+              : Icons.location_searching_rounded);
+
     return Column(
       children: [
         FloatingActionButton.small(
           heroTag: 'map_gps',
-          tooltip: 'Waar ben ik nu? (GPS)',
+          tooltip: gpsTooltip,
+          backgroundColor: followingGps
+              ? scheme.primary
+              : (trackingGps ? scheme.primaryContainer : null),
+          foregroundColor: followingGps
+              ? scheme.onPrimary
+              : (trackingGps ? scheme.onPrimaryContainer : null),
           onPressed: locatingGps ? null : onLocateGps,
           child: locatingGps
               ? const SizedBox(
@@ -98,7 +120,7 @@ class MapControlsOverlay extends StatelessWidget {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Icon(Icons.my_location_rounded),
+              : Icon(gpsIcon),
         ),
         const SizedBox(height: 8),
         FloatingActionButton.small(
@@ -223,14 +245,19 @@ class DistanceEstimateBottomCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    '~${estimate.durationLabel}  •  ${estimate.directDistanceLabel} (${estimate.compassDirection})',
+                    estimate.isOfflineFallback
+                        ? '~${estimate.durationLabel}  •  ${estimate.directDistanceLabel} (${estimate.compassDirection})'
+                        : '${estimate.durationLabel}  •  ${estimate.estimatedRoadDistanceLabel}',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   Text(
-                    '${estimate.fromLabel} → ${estimate.toLabel} • '
-                    'ca. ${estimate.estimatedRoadDistanceLabel} over de weg (${estimate.mode.label})',
+                    estimate.isOfflineFallback
+                        ? '${estimate.fromLabel} → ${estimate.toLabel} • '
+                              'Offline schatting (ca. ${estimate.estimatedRoadDistanceLabel} over de weg)'
+                        : '${estimate.fromLabel} → ${estimate.toLabel} • '
+                              '${estimate.mode.label}-route (OpenRouteService)',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -338,8 +365,8 @@ class SelectedPlaceBottomCard extends StatelessWidget {
           children: [
             FilledButton.icon(
               onPressed: onCalculateDistance,
-              icon: const Icon(Icons.straighten_rounded, size: 18),
-              label: const Text('Afstand'),
+              icon: const Icon(Icons.route_rounded, size: 18),
+              label: const Text('Route'),
             ),
             IconButton(
               onPressed: onClose,

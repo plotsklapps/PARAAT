@@ -13,7 +13,16 @@ abstract final class ParaatConstants {
   static const String pdokBrtTileUrl =
       'https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png';
 
+  static const String orsDirectionsBaseUrl =
+      'https://api.heigit.org/openrouteservice/v2/directions';
+
+  /// OpenRouteService API-key (hard-capped op 2.000 routes/dag gratis).
+  /// Wordt tijdens bouwen/draaien ingelezen via `--dart-define-from-file=secrets.json`
+  /// (staat in `.gitignore`, nooit hardcoded in de publieke repo).
+  static const String orsApiKey = String.fromEnvironment('ORS_API_KEY');
+
   static const String pdokCopyrightUrl = 'https://www.pdok.nl';
+  static const String orsCopyrightUrl = 'https://openrouteservice.org';
   static const String osmCopyrightUrl =
       'https://www.openstreetmap.org/copyright';
 

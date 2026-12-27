@@ -15,11 +15,13 @@ PARAAT is een open-source Flutter-app (`dev.plotsklapps.paraat`) voor Android, i
   - Op verzoek bij te werken offline **PMTiles v3**-kaart van Nederland via GitHub Releases (zie [docs/GITHUB_MAP_RELEASES.md](docs/GITHUB_MAP_RELEASES.md)).
 
 ## Zelf bouwen & testen
+Kopieer `secrets.example.json` naar `secrets.json` (staat in `.gitignore`) en vul je eigen gratis OpenRouteService API-key in:
 ```bash
+cp secrets.example.json secrets.json
 flutter pub get
 flutter analyze
 flutter test
-flutter run
+flutter run --dart-define-from-file=secrets.json
 ```
 
 ## Offline Nederland-kaart genereren (GitHub Releases)

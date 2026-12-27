@@ -1,24 +1,28 @@
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../services/compass_service.dart';
 import '../utils/formatters.dart';
 
 enum RouteTravelMode {
   car(
     id: 'car',
     label: 'Auto',
+    orsProfile: 'driving-car',
     icon: Icons.directions_car_rounded,
     offlineSpeedKmh: 55.0,
   ),
   bike(
     id: 'bike',
     label: 'Fiets',
+    orsProfile: 'cycling-regular',
     icon: Icons.directions_bike_rounded,
     offlineSpeedKmh: 16.0,
   ),
   foot(
     id: 'foot',
     label: 'Lopen',
+    orsProfile: 'foot-walking',
     icon: Icons.directions_walk_rounded,
     offlineSpeedKmh: 4.8,
   );
@@ -26,21 +30,23 @@ enum RouteTravelMode {
   const RouteTravelMode({
     required this.id,
     required this.label,
+    required this.orsProfile,
     required this.icon,
     required this.offlineSpeedKmh,
   });
 
   final String id;
   final String label;
+  final String orsProfile;
   final IconData icon;
   final double offlineSpeedKmh;
 }
 
-/// Offline berekende afstand, kompasrichting en verwachte reistijd tussen punt A en B.
+/// Berekende route (online over echte wegen/fietspaden via OpenRouteService,
+/// of offline directe afstands-, kompas- en reistijdschatting als vangnet).
 class ParaatDistanceEstimate {
   const ParaatDistanceEstimate({
-    required this.from,
-    required this.to,
+    required this.points,
     required this.directMeters,
     required this.estimatedRoadMeters,
     required this.durationSeconds,
@@ -48,10 +54,10 @@ class ParaatDistanceEstimate {
     required this.mode,
     required this.fromLabel,
     required this.toLabel,
+    required this.isOfflineFallback,
   });
 
-  final LatLng from;
-  final LatLng to;
+  final List<LatLng> points;
   final double directMeters;
   final double estimatedRoadMeters;
   final double durationSeconds;
@@ -59,8 +65,7 @@ class ParaatDistanceEstimate {
   final RouteTravelMode mode;
   final String fromLabel;
   final String toLabel;
-
-  List<LatLng> get points => [from, to];
+  final bool isOfflineFallback;
 
   String get directDistanceLabel => formatDistanceMeters(directMeters);
 
@@ -70,12 +75,7 @@ class ParaatDistanceEstimate {
   String get durationLabel => formatDurationSeconds(durationSeconds);
 
   /// Nederlandse windrichting op basis van kompasgraden (0–360°).
-  String get compassDirection {
-    const directions = ['N', 'NO', 'O', 'ZO', 'Z', 'ZW', 'W', 'NW'];
-    final normalized = ((bearingDegrees % 360) + 360) % 360;
-    final index = ((normalized + 22.5) ~/ 45) % 8;
-    return directions[index];
-  }
+  String get compassDirection => compassDirectionDutch(bearingDegrees);
 }
 
 class MapReleaseManifest {

@@ -187,7 +187,41 @@ void main() {
     expect(plan.filledStepsCount, 1);
   });
 
-  test('PDOK Locatieserver, offline afstands-/tijdschatting en kaartmanifest werken', () {
+  test('OpenRouteService GeoJSON, PDOK Locatieserver, offline fallback en kaartmanifest werken', () {
+    const sampleOrs = '''
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "summary": {
+          "distance": 44197.9,
+          "duration": 2678.9
+        }
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[5.1214, 52.0907], [5.0500, 52.2000], [4.9041, 52.3676]]
+      }
+    }
+  ]
+}
+''';
+    final carRoute = PdokLocationService.parseOrsGeoJson(
+      sampleOrs,
+      from: const LatLng(52.0907, 5.1214),
+      to: const LatLng(52.3676, 4.9041),
+      mode: RouteTravelMode.car,
+      fromLabel: 'Utrecht',
+      toLabel: 'Amsterdam',
+    );
+    expect(carRoute, isNotNull);
+    expect(carRoute!.isOfflineFallback, isFalse);
+    expect(carRoute.points.length, 3);
+    expect(carRoute.estimatedRoadDistanceLabel, '44,2 km');
+    expect(carRoute.durationLabel, '45 min');
+
     final bikeEstimate = PdokLocationService.calculateOfflineEstimate(
       from: const LatLng(52.0907, 5.1214),
       to: const LatLng(52.3676, 4.9041),
@@ -195,6 +229,7 @@ void main() {
       fromLabel: 'Utrecht',
       toLabel: 'Amsterdam',
     );
+    expect(bikeEstimate.isOfflineFallback, isTrue);
     expect(bikeEstimate.points.length, 2);
     expect(bikeEstimate.directMeters, greaterThan(30000));
     expect(bikeEstimate.estimatedRoadMeters, greaterThan(36000));

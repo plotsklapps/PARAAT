@@ -13,6 +13,7 @@ class MapRoutePanel extends StatelessWidget {
     required this.toLabel,
     required this.travelMode,
     required this.locatingGps,
+    required this.calculatingRoute,
     required this.hasClearableSelection,
     required this.onPickFrom,
     required this.onPickTo,
@@ -26,6 +27,7 @@ class MapRoutePanel extends StatelessWidget {
   final String toLabel;
   final RouteTravelMode travelMode;
   final bool locatingGps;
+  final bool calculatingRoute;
   final bool hasClearableSelection;
   final VoidCallback onPickFrom;
   final VoidCallback onPickTo;
@@ -107,13 +109,17 @@ class MapRoutePanel extends StatelessWidget {
                 if (hasClearableSelection) ...[
                   const SizedBox(width: 6),
                   IconButton(
-                    tooltip: 'Berekening wissen',
+                    tooltip: 'Route wissen',
                     onPressed: onClear,
                     icon: const Icon(Icons.clear_rounded),
                   ),
                 ],
               ],
             ),
+            if (calculatingRoute) ...[
+              const SizedBox(height: 8),
+              const LinearProgressIndicator(),
+            ],
           ],
         ),
       ),

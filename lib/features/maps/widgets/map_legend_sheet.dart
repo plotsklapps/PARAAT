@@ -30,14 +30,18 @@ Future<void> showMapLegendSheet(BuildContext context) {
                 for (final kind in EmergencyPoiKind.values)
                   _LegendRow(color: kind.color, label: kind.legendLabel),
                 const _LegendRow(
+                  color: Color(0xFF1565C0),
+                  label: 'Berekende route over wegen/fietspaden (online)',
+                ),
+                const _LegendRow(
                   color: Color(0xFFD84315),
-                  label: 'Afstand & richting (A → B, offline schatting)',
+                  label: 'Directe koers & afstand (offline schatting)',
                 ),
                 const SizedBox(height: 14),
                 Text(
                   'Online gebruikt PARAAT de officiële Kadaster BRT-Achtergrondkaart en '
-                  'PDOK Locatieserver (CC-BY 4.0). Zonder internet schakelt de app automatisch '
-                  'over naar de lokale offline kaart en noodlocaties van Nederland.',
+                  'PDOK Locatieserver (CC-BY 4.0) en OpenRouteService (HeiGIT) voor routeberekening. '
+                  'Zonder internet schakelt de app automatisch over naar de lokale offline kaart en directe schatting.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -53,6 +57,14 @@ Future<void> showMapLegendSheet(BuildContext context) {
                       onPressed: () => launchExternalUrl(
                         sheetCtx,
                         ParaatConstants.pdokCopyrightUrl,
+                      ),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(Icons.route_rounded, size: 16),
+                      label: const Text('openrouteservice.org (HeiGIT)'),
+                      onPressed: () => launchExternalUrl(
+                        sheetCtx,
+                        ParaatConstants.orsCopyrightUrl,
                       ),
                     ),
                     ActionChip(

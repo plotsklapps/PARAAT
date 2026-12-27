@@ -182,6 +182,22 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
                     ListTile(
                       dense: true,
                       title: const Text(
+                        'openrouteservice.org by HeiGIT (Routeberekening)',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: const Text(
+                        '${ParaatConstants.orsCopyrightUrl} • Auto, Fiets & Lopen',
+                      ),
+                      trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                      onTap: () => launchExternalUrl(
+                        context,
+                        ParaatConstants.orsCopyrightUrl,
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      dense: true,
+                      title: const Text(
                         '© OpenStreetMap-bijdragers (offline kaart & noodlocaties)',
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
