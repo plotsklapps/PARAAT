@@ -33,7 +33,7 @@ class BasicMapUpgradeBanner extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Compacte basiskaart actief. Download de volledige OpenStreetMap-kaart van Nederland voor straatdetail.',
+                'Compacte offline basiskaart actief. Download het volledige offline Nederland-kaartpakket voor meer detail zonder internet.',
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
@@ -90,7 +90,7 @@ class MapControlsOverlay extends StatelessWidget {
       children: [
         FloatingActionButton.small(
           heroTag: 'map_gps',
-          tooltip: 'Eigen GPS-locatie',
+          tooltip: 'Waar ben ik nu? (GPS)',
           onPressed: locatingGps ? null : onLocateGps,
           child: locatingGps
               ? const SizedBox(
@@ -132,56 +132,71 @@ class MapScaleBar extends StatelessWidget {
     required this.label,
     required this.widthPx,
     required this.zoom,
+    required this.isOnlinePdok,
+    required this.onTapAttribution,
   });
 
   final String label;
   final double widthPx;
   final double zoom;
+  final bool isOnlinePdok;
+  final VoidCallback onTapAttribution;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow.withValues(alpha: 0.92),
+    final sourceLabel = isOnlinePdok
+        ? '© Kadaster (PDOK) • © OSM-bijdragers'
+        : '© OpenStreetMap-bijdragers';
+
+    return Material(
+      color: scheme.surfaceContainerLow.withValues(alpha: 0.92),
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '$label • Zoom ${zoom.toStringAsFixed(1)} • © OpenStreetMap',
-            style: theme.textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+        onTap: onTapAttribution,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: scheme.outlineVariant),
           ),
-          const SizedBox(height: 4),
-          Container(
-            width: widthPx,
-            height: 4,
-            decoration: BoxDecoration(
-              color: scheme.primary,
-              borderRadius: BorderRadius.circular(2),
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '$label • Zoom ${zoom.toStringAsFixed(1)} • $sourceLabel',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Container(
+                width: widthPx,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: scheme.primary,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class ActiveRouteBottomCard extends StatelessWidget {
-  const ActiveRouteBottomCard({
+class DistanceEstimateBottomCard extends StatelessWidget {
+  const DistanceEstimateBottomCard({
     super.key,
-    required this.route,
-    required this.onSave,
+    required this.estimate,
+    required this.onClose,
   });
 
-  final ParaatRouteResult route;
-  final VoidCallback onSave;
+  final ParaatDistanceEstimate estimate;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -199,7 +214,7 @@ class ActiveRouteBottomCard extends StatelessWidget {
                 color: scheme.primary.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(route.mode.icon, color: scheme.primary),
+              child: Icon(estimate.mode.icon, color: scheme.primary),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -208,15 +223,15 @@ class ActiveRouteBottomCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    '${route.durationLabel}  •  ${route.distanceLabel}',
+                    '~${estimate.durationLabel}  •  ${estimate.directDistanceLabel} (${estimate.compassDirection})',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   Text(
-                    '${route.fromLabel} → ${route.toLabel}'
-                    '${route.isOfflineDirectEstimate ? ' • Offline schatting' : ' • OSM-route'}',
-                    maxLines: 1,
+                    '${estimate.fromLabel} → ${estimate.toLabel} • '
+                    'ca. ${estimate.estimatedRoadDistanceLabel} over de weg (${estimate.mode.label})',
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
@@ -225,11 +240,10 @@ class ActiveRouteBottomCard extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            FilledButton.icon(
-              onPressed: onSave,
-              icon: const Icon(Icons.bookmark_add_rounded, size: 18),
-              label: const Text('Opslaan'),
+            IconButton(
+              tooltip: 'Sluiten',
+              onPressed: onClose,
+              icon: const Icon(Icons.close_rounded),
             ),
           ],
         ),
@@ -297,12 +311,12 @@ class SelectedPlaceBottomCard extends StatelessWidget {
   const SelectedPlaceBottomCard({
     super.key,
     required this.place,
-    required this.onRoute,
+    required this.onCalculateDistance,
     required this.onClose,
   });
 
   final ParaatPlace place;
-  final VoidCallback onRoute;
+  final VoidCallback onCalculateDistance;
   final VoidCallback onClose;
 
   @override
@@ -323,9 +337,9 @@ class SelectedPlaceBottomCard extends StatelessWidget {
           spacing: 4,
           children: [
             FilledButton.icon(
-              onPressed: onRoute,
-              icon: const Icon(Icons.directions_rounded, size: 18),
-              label: const Text('Route'),
+              onPressed: onCalculateDistance,
+              icon: const Icon(Icons.straighten_rounded, size: 18),
+              label: const Text('Afstand'),
             ),
             IconButton(
               onPressed: onClose,

@@ -9,7 +9,6 @@ import '../core/data/nl_provinces.dart';
 import '../core/maps/map_download_service.dart';
 import '../core/models/noodplan_model.dart';
 import '../core/models/paraat_models.dart';
-import '../core/models/routing_models.dart';
 import '../core/services/live_gov_service.dart';
 import '../core/storage/demo_storage_source.dart';
 import '../core/storage/paraat_storage.dart';
@@ -24,7 +23,6 @@ class ParaatAppState extends ChangeNotifier {
   static const _prefChecklist = 'paraat_checklist_done';
   static const _prefNoodplan = 'paraat_noodplan_v1';
   static const _prefLiveCache = 'paraat_live_cache_v1';
-  static const _prefSavedRoutes = 'paraat_saved_routes_v1';
   static const _prefMapManifestUrl = 'paraat_map_manifest_url_v1';
   static const _prefDownloadedMapVersion = 'paraat_downloaded_map_version_v1';
 
@@ -45,7 +43,6 @@ class ParaatAppState extends ChangeNotifier {
 
   PersonalEmergencyPlan _noodplan = const PersonalEmergencyPlan();
   LiveGovSnapshot _liveSnapshot = const LiveGovSnapshot();
-  List<SavedOfflineRoute> _savedRoutes = const [];
   String _mapManifestUrl = defaultMapManifestUrl;
   String? _downloadedMapVersion;
   int _mapReloadRevision = 0;
@@ -72,7 +69,6 @@ class ParaatAppState extends ChangeNotifier {
   NlProvinceInfo get selectedProvinceInfo =>
       ParaatNetherlandsData.provinceByName(_noodplan.province);
   LiveGovSnapshot get liveSnapshot => _liveSnapshot;
-  List<SavedOfflineRoute> get savedRoutes => _savedRoutes;
   String get mapManifestUrl => _mapManifestUrl;
   String? get downloadedMapVersion => _downloadedMapVersion;
   int get mapReloadRevision => _mapReloadRevision;
@@ -117,16 +113,6 @@ class ParaatAppState extends ChangeNotifier {
           LiveGovSnapshot.fromJson,
         ) ??
         const LiveGovSnapshot();
-
-    final rawRoutes = prefs.getString(_prefSavedRoutes);
-    if (rawRoutes != null && rawRoutes.isNotEmpty) {
-      try {
-        final decoded = jsonDecode(rawRoutes) as List<dynamic>;
-        _savedRoutes = decoded
-            .map((e) => SavedOfflineRoute.fromJson(e as Map<String, dynamic>))
-            .toList();
-      } catch (_) {}
-    }
 
     _mapManifestUrl =
         prefs.getString(_prefMapManifestUrl) ?? defaultMapManifestUrl;
@@ -198,26 +184,6 @@ class ParaatAppState extends ChangeNotifier {
   Future<void> markKitCheckedToday() {
     return saveNoodplan(
       _noodplan.copyWith(lastKitCheckIso: DateTime.now().toIso8601String()),
-    );
-  }
-
-  Future<void> saveOfflineRoute(SavedOfflineRoute route) async {
-    _savedRoutes = [route, ..._savedRoutes.where((r) => r.id != route.id)];
-    notifyListeners();
-    await _persistSavedRoutes();
-  }
-
-  Future<void> deleteOfflineRoute(String id) async {
-    _savedRoutes = _savedRoutes.where((r) => r.id != id).toList();
-    notifyListeners();
-    await _persistSavedRoutes();
-  }
-
-  Future<void> _persistSavedRoutes() async {
-    final prefs = await _getPrefs();
-    await prefs.setString(
-      _prefSavedRoutes,
-      jsonEncode(_savedRoutes.map((e) => e.toJson()).toList()),
     );
   }
 

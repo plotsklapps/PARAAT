@@ -7,7 +7,7 @@ import 'package:paraat/core/maps/pmtiles_reader.dart';
 import 'package:paraat/core/models/noodplan_model.dart';
 import 'package:paraat/core/models/routing_models.dart';
 import 'package:paraat/core/services/live_gov_service.dart';
-import 'package:paraat/core/services/osm_routing_service.dart';
+import 'package:paraat/core/services/pdok_location_service.dart';
 import 'package:paraat/core/storage/demo_storage_source.dart';
 import 'package:paraat/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -187,90 +187,55 @@ void main() {
     expect(plan.filledStepsCount, 1);
   });
 
-  test(
-    'OSM A-naar-B routing, offline fallback, Nominatim en kaartmanifest werken',
-    () async {
-      const sampleOsrm = '''
+  test('PDOK Locatieserver, offline afstands-/tijdschatting en kaartmanifest werken', () {
+    final bikeEstimate = PdokLocationService.calculateOfflineEstimate(
+      from: const LatLng(52.0907, 5.1214),
+      to: const LatLng(52.3676, 4.9041),
+      mode: RouteTravelMode.bike,
+      fromLabel: 'Utrecht',
+      toLabel: 'Amsterdam',
+    );
+    expect(bikeEstimate.points.length, 2);
+    expect(bikeEstimate.directMeters, greaterThan(30000));
+    expect(bikeEstimate.estimatedRoadMeters, greaterThan(36000));
+    expect(bikeEstimate.durationSeconds, greaterThan(6000));
+    expect(bikeEstimate.compassDirection, 'NW');
+
+    const samplePdok = '''
 {
-  "code": "Ok",
-  "routes": [
-    {
-      "distance": 44197.9,
-      "duration": 2678.9,
-      "geometry": {
-        "coordinates": [[5.1214, 52.0907], [5.0500, 52.2000], [4.9041, 52.3676]]
+  "response": {
+    "numFound": 1,
+    "docs": [
+      {
+        "type": "weg",
+        "weergavenaam": "Damrak, Amsterdam",
+        "woonplaatsnaam": "Amsterdam",
+        "provincienaam": "Noord-Holland",
+        "centroide_ll": "POINT(4.89580599 52.37513402)"
       }
-    }
-  ]
+    ]
+  }
 }
 ''';
-      final carRoute = OsmRoutingService.parseOsrmGeoJson(
-        sampleOsrm,
-        mode: RouteTravelMode.car,
-        fromLabel: 'Utrecht',
-        toLabel: 'Amsterdam',
-      );
-      expect(carRoute, isNotNull);
-      expect(carRoute!.points.length, 3);
-      expect(carRoute.distanceLabel, '44,2 km');
-      expect(carRoute.durationLabel, '45 min');
-      expect(carRoute.isOfflineDirectEstimate, isFalse);
+    final places = PdokLocationService.parsePdokLocatieserverJson(samplePdok);
+    expect(places.length, 1);
+    expect(places.first.name, 'Damrak, Amsterdam');
+    expect(places.first.region, 'Amsterdam, Noord-Holland');
+    expect(places.first.country, 'Nederland');
+    expect(places.first.lat, closeTo(52.3751, 0.001));
+    expect(places.first.lng, closeTo(4.8958, 0.001));
 
-      final offlineBike = OsmRoutingService.buildOfflineDirectRoute(
-        from: const LatLng(52.0907, 5.1214),
-        to: const LatLng(52.3676, 4.9041),
-        mode: RouteTravelMode.bike,
-        fromLabel: 'Utrecht',
-        toLabel: 'Amsterdam',
-      );
-      expect(offlineBike.isOfflineDirectEstimate, isTrue);
-      expect(offlineBike.distanceMeters, greaterThan(30000));
-      expect(offlineBike.durationSeconds, greaterThan(6000));
-
-      const sampleNominatim = '''
-[
-  {
-    "name": "Damrak",
-    "display_name": "Damrak, Centrum, Amsterdam, Noord-Holland, Nederland",
-    "lat": "52.3761096",
-    "lon": "4.8980545",
-    "type": "road"
-  }
-]
-''';
-      final places = OsmRoutingService.parseNominatimJson(sampleNominatim);
-      expect(places.length, 1);
-      expect(places.first.name, 'Damrak');
-      expect(places.first.country, 'Nederland');
-
-      final manifest = MapReleaseManifest.fromJson({
-        'version': '2026.12.27',
-        'releasedAt': '2026-12-27',
-        'pmtilesUrl': 'https://github.com/user/PARAAT/releases/latest/download/nederland.pmtiles',
-        'sizeBytes': 62914560,
-        'minZoom': 6,
-        'maxZoom': 12,
-      });
-      expect(manifest.version, '2026.12.27');
-      expect(manifest.sizeLabel, '60.0 MB');
-
-      // Test opslaan en verwijderen van offline routes in AppState
-      final state = ParaatAppState(autoFetchLive: false);
-      await state.initialize();
-      await state.saveOfflineRoute(
-        SavedOfflineRoute(
-          id: 'route-1',
-          name: 'Utrecht → Amsterdam',
-          route: carRoute,
-        ),
-      );
-      expect(state.savedRoutes.length, 1);
-      expect(state.savedRoutes.first.name, 'Utrecht → Amsterdam');
-      await state.deleteOfflineRoute('route-1');
-      expect(state.savedRoutes, isEmpty);
-      state.dispose();
-    },
-  );
+    final manifest = MapReleaseManifest.fromJson({
+      'version': '2026.12.27',
+      'releasedAt': '2026-12-27',
+      'pmtilesUrl': 'https://github.com/plotsklapps/PARAAT/releases/latest/download/nederland.pmtiles',
+      'sizeBytes': 62914560,
+      'minZoom': 6,
+      'maxZoom': 12,
+    });
+    expect(manifest.version, '2026.12.27');
+    expect(manifest.sizeLabel, '60.0 MB');
+  });
 
   testWidgets('PARAAT Nederland start op en schakelt tussen schermen', (
     WidgetTester tester,

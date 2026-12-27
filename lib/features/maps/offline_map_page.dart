@@ -13,7 +13,7 @@ import '../../core/maps/pmtiles_reader.dart';
 import '../../core/maps/pmtiles_tile_provider.dart';
 import '../../core/models/paraat_models.dart';
 import '../../core/models/routing_models.dart';
-import '../../core/services/osm_routing_service.dart';
+import '../../core/services/pdok_location_service.dart';
 import '../../core/storage/paraat_storage.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/paraat_common_widgets.dart';
@@ -22,7 +22,6 @@ import 'widgets/map_legend_sheet.dart';
 import 'widgets/map_overlays.dart';
 import 'widgets/map_poi_detail_sheet.dart';
 import 'widgets/map_route_panel.dart';
-import 'widgets/map_saved_routes_sheet.dart';
 
 class OfflineMapPage extends StatefulWidget {
   const OfflineMapPage({super.key});
@@ -34,7 +33,7 @@ class OfflineMapPage extends StatefulWidget {
 class _OfflineMapPageState extends State<OfflineMapPage> {
   final MapController _mapController = MapController();
   final TextEditingController _searchController = TextEditingController();
-  final OsmRoutingService _routingService = OsmRoutingService();
+  final PdokLocationService _locationService = PdokLocationService();
   final MapDownloadService _mapDownloadService = MapDownloadService();
   final Distance _distanceCalc = const Distance();
 
@@ -46,7 +45,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
   bool _loadingMap = true;
   String? _mapError;
 
-  // Online OpenStreetMap straatniveau (standaard aan wanneer online) of Offline PMTiles
+  // Online PDOK BRT-Achtergrondkaart (Kadaster, gratis & officieel NL) of Offline PMTiles
   bool _forceOfflineMap = false;
   bool _dismissedBasicMapBanner = false;
 
@@ -57,7 +56,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
   );
   LatLngBounds? _visibleBounds;
 
-  // Zoeken (lokaal + live Nominatim NL)
+  // Zoeken (lokaal + live PDOK Locatieserver NL)
   String _placeQuery = '';
   List<ParaatPlace> _onlineSearchHits = const [];
   Timer? _searchDebounce;
@@ -65,22 +64,21 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
       .toSet();
   ParaatPlace? _selectedPlace;
 
-  // GPS
+  // GPS ("Waar ben ik nu?")
   LatLng? _gpsPosition;
   bool _locatingGps = false;
 
-  // A-naar-B Navigatie / Routeplanner
-  bool _routePanelOpen = false;
+  // A-naar-B Afstand & geschatte reistijd (100% offline berekend, geen navigatie)
+  bool _distancePanelOpen = false;
   RouteTravelMode _travelMode = RouteTravelMode.car;
-  LatLng? _routeFrom;
-  String _routeFromLabel = '';
-  LatLng? _routeTo;
-  String _routeToLabel = '';
+  LatLng? _pointFrom;
+  String _pointFromLabel = '';
+  LatLng? _pointTo;
+  String _pointToLabel = '';
   RoutePickTarget _pickTarget = RoutePickTarget.none;
-  bool _calculatingRoute = false;
-  ParaatRouteResult? _activeRoute;
+  ParaatDistanceEstimate? _activeEstimate;
 
-  // Afstand meten
+  // Vrij afstand meten over meerdere punten
   bool _measureMode = false;
   final List<LatLng> _measurePoints = [];
 
@@ -174,14 +172,14 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
   void dispose() {
     _searchDebounce?.cancel();
     unawaited(_reader?.close());
-    _routingService.dispose();
+    _locationService.dispose();
     _mapDownloadService.dispose();
     _searchController.dispose();
     _mapController.dispose();
     super.dispose();
   }
 
-  bool _isUsingOnlineOsm(ParaatAppState appState) {
+  bool _isUsingOnlinePdok(ParaatAppState appState) {
     return !_forceOfflineMap && appState.isOnline != false;
   }
 
@@ -192,8 +190,8 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
       setState(() => _onlineSearchHits = const []);
       return;
     }
-    _searchDebounce = Timer(const Duration(milliseconds: 450), () async {
-      final hits = await _routingService.searchNetherlandsOnline(value);
+    _searchDebounce = Timer(const Duration(milliseconds: 300), () async {
+      final hits = await _locationService.searchNetherlandsOnline(value);
       if (!mounted || _placeQuery.trim() != value.trim()) return;
       setState(() => _onlineSearchHits = hits);
     });
@@ -201,11 +199,13 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
 
   void _focusPlace(ParaatPlace place) {
     final appState = ParaatScope.of(context);
-    final onlineOsm = _isUsingOnlineOsm(appState);
-    final maxZ = onlineOsm ? 18.0 : (_reader?.header.maxZoom.toDouble() ?? 9.0);
+    final onlinePdok = _isUsingOnlinePdok(appState);
+    final maxZ = onlinePdok
+        ? 19.0
+        : (_reader?.header.maxZoom.toDouble() ?? 9.0);
     final targetZoom = math.min(
       maxZ,
-      math.max(_currentZoom, onlineOsm ? 13.0 : 8.5),
+      math.max(_currentZoom, onlinePdok ? 14.0 : 8.5),
     );
     final target = LatLng(place.lat, place.lng);
 
@@ -213,11 +213,11 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
       final isFrom = _pickTarget == RoutePickTarget.from;
       setState(() {
         if (isFrom) {
-          _routeFrom = target;
-          _routeFromLabel = place.name;
+          _pointFrom = target;
+          _pointFromLabel = place.name;
         } else {
-          _routeTo = target;
-          _routeToLabel = place.name;
+          _pointTo = target;
+          _pointToLabel = place.name;
         }
         _pickTarget = RoutePickTarget.none;
         _placeQuery = '';
@@ -225,7 +225,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
         _searchController.clear();
       });
       _mapController.move(target, targetZoom);
-      unawaited(_maybeCalculateRoute());
+      _updateEstimate();
       return;
     }
 
@@ -247,48 +247,47 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
         context,
         place: place,
         gpsPosition: _gpsPosition,
-        distanceCalc: _distanceCalc,
-        onStartRoute: (mode) {
+        onCalculateDistance: (mode) {
           setState(() => _travelMode = mode);
-          unawaited(_startRouteToPlace(place));
+          unawaited(_calculateDistanceToPlace(place));
         },
       ),
     );
   }
 
-  Future<void> _setRouteFromGps() async {
+  Future<void> _setFromGps() async {
     final pos = await _locateMe(moveCamera: false);
     if (pos == null || !mounted) return;
     setState(() {
-      _routeFrom = pos;
-      _routeFromLabel = 'Mijn GPS-locatie';
+      _pointFrom = pos;
+      _pointFromLabel = 'Mijn GPS-locatie';
       _pickTarget = RoutePickTarget.none;
     });
-    await _maybeCalculateRoute();
+    _updateEstimate();
   }
 
-  Future<void> _startRouteToPlace(ParaatPlace place) async {
+  Future<void> _calculateDistanceToPlace(ParaatPlace place) async {
     setState(() {
-      _routePanelOpen = true;
+      _distancePanelOpen = true;
       _measureMode = false;
       _measurePoints.clear();
       _selectedPlace = null;
-      _routeTo = LatLng(place.lat, place.lng);
-      _routeToLabel = place.name;
+      _pointTo = LatLng(place.lat, place.lng);
+      _pointToLabel = place.name;
     });
 
-    if (_routeFrom == null) {
+    if (_pointFrom == null) {
       if (_gpsPosition != null) {
         setState(() {
-          _routeFrom = _gpsPosition;
-          _routeFromLabel = 'Mijn GPS-locatie';
+          _pointFrom = _gpsPosition;
+          _pointFromLabel = 'Mijn GPS-locatie';
         });
       } else {
         final gps = await _locateMe(moveCamera: false, quiet: true);
         if (gps != null && mounted) {
           setState(() {
-            _routeFrom = gps;
-            _routeFromLabel = 'Mijn GPS-locatie';
+            _pointFrom = gps;
+            _pointFromLabel = 'Mijn GPS-locatie';
           });
         } else if (mounted) {
           setState(() => _pickTarget = RoutePickTarget.from);
@@ -300,38 +299,27 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
         }
       }
     }
-    await _maybeCalculateRoute();
+    _updateEstimate();
   }
 
-  Future<void> _maybeCalculateRoute() async {
-    final from = _routeFrom;
-    final to = _routeTo;
+  void _updateEstimate() {
+    final from = _pointFrom;
+    final to = _pointTo;
     if (from == null || to == null) return;
 
-    setState(() => _calculatingRoute = true);
-    try {
-      final result = await _routingService.calculateRoute(
-        from: from,
-        to: to,
-        mode: _travelMode,
-        fromLabel: _routeFromLabel.isEmpty ? 'Startpunt A' : _routeFromLabel,
-        toLabel: _routeToLabel.isEmpty ? 'Bestemming B' : _routeToLabel,
-      );
-      if (!mounted) return;
-      setState(() {
-        _activeRoute = result;
-        _calculatingRoute = false;
-      });
-      _fitRouteOnMap(result);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _calculatingRoute = false);
-    }
+    final estimate = PdokLocationService.calculateOfflineEstimate(
+      from: from,
+      to: to,
+      mode: _travelMode,
+      fromLabel: _pointFromLabel.isEmpty ? 'Startpunt A' : _pointFromLabel,
+      toLabel: _pointToLabel.isEmpty ? 'Bestemming B' : _pointToLabel,
+    );
+    setState(() => _activeEstimate = estimate);
+    _fitEstimateOnMap(estimate);
   }
 
-  void _fitRouteOnMap(ParaatRouteResult route) {
-    if (route.points.length < 2) return;
-    final bounds = LatLngBounds.fromPoints(route.points);
+  void _fitEstimateOnMap(ParaatDistanceEstimate estimate) {
+    final bounds = LatLngBounds.fromPoints(estimate.points);
     _mapController.fitCamera(
       CameraFit.bounds(
         bounds: bounds,
@@ -340,44 +328,15 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
     );
   }
 
-  Future<void> _promptSaveActiveRoute() async {
-    final route = _activeRoute;
-    if (route == null) return;
-
-    final savedName = await showSaveRouteNameDialog(context, route: route);
-    if (savedName == null || savedName.isEmpty || !mounted) return;
-
-    final saved = SavedOfflineRoute(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      name: savedName,
-      route: route,
-    );
-    await ParaatScope.of(context).saveOfflineRoute(saved);
-    if (!mounted) return;
-    showParaatSnackBar(
-      context,
-      'Route "$savedName" lokaal opgeslagen (ook offline beschikbaar).',
-    );
-  }
-
-  void _openSavedRoutesSheet() {
-    unawaited(
-      showSavedRoutesSheet(
-        context,
-        onSelectRoute: (route) {
-          setState(() {
-            _routePanelOpen = true;
-            _activeRoute = route;
-            _travelMode = route.mode;
-            _routeFrom = route.points.isNotEmpty ? route.points.first : null;
-            _routeTo = route.points.isNotEmpty ? route.points.last : null;
-            _routeFromLabel = route.fromLabel;
-            _routeToLabel = route.toLabel;
-          });
-          _fitRouteOnMap(route);
-        },
-      ),
-    );
+  void _clearEstimate() {
+    setState(() {
+      _pointFrom = null;
+      _pointTo = null;
+      _pointFromLabel = '';
+      _pointToLabel = '';
+      _activeEstimate = null;
+      _pickTarget = RoutePickTarget.none;
+    });
   }
 
   Future<LatLng?> _locateMe({
@@ -422,11 +381,11 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
       final point = LatLng(pos.latitude, pos.longitude);
       setState(() => _gpsPosition = point);
       if (moveCamera) {
-        final onlineOsm = _isUsingOnlineOsm(ParaatScope.of(context));
-        final maxZ = onlineOsm
-            ? 18.0
+        final onlinePdok = _isUsingOnlinePdok(ParaatScope.of(context));
+        final maxZ = onlinePdok
+            ? 19.0
             : (_reader?.header.maxZoom.toDouble() ?? 9.0);
-        _mapController.move(point, math.min(maxZ, onlineOsm ? 14.0 : 8.5));
+        _mapController.move(point, math.min(maxZ, onlinePdok ? 15.0 : 8.5));
       }
       if (!quiet) {
         showParaatSnackBar(
@@ -498,8 +457,6 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
         ? 350
         : (_currentZoom >= 9.5 ? 200 : 120);
 
-    // `emergencyPois` is al vooraf gesorteerd op `mapPriority` in ParaatAppState,
-    // dus we kunnen direct stoppen zodra `maxMarkersOnScreen` bereikt is.
     final displayedPois = <ParaatPlace>[];
     for (final place in emergencyPois) {
       final kind = place.emergencyKind;
@@ -555,25 +512,25 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
             ),
           ),
         ),
-      if (_routeFrom != null)
-        _buildRoutePinMarker(_routeFrom!, 'A', const Color(0xFF1B5E20)),
-      if (_routeTo != null)
-        _buildRoutePinMarker(_routeTo!, 'B', const Color(0xFF0D47A1)),
+      if (_pointFrom != null)
+        _buildPinMarker(_pointFrom!, 'A', const Color(0xFF1B5E20)),
+      if (_pointTo != null)
+        _buildPinMarker(_pointTo!, 'B', const Color(0xFF0D47A1)),
       if (_gpsPosition != null)
         Marker(
           point: _gpsPosition!,
-          width: 32,
-          height: 32,
+          width: 34,
+          height: 34,
           child: Container(
             decoration: BoxDecoration(
-              color: Colors.cyanAccent.withValues(alpha: 0.28),
+              color: Colors.cyanAccent.withValues(alpha: 0.30),
               shape: BoxShape.circle,
               border: Border.all(color: Colors.cyanAccent, width: 2.5),
             ),
             child: const Center(
               child: Icon(
                 Icons.my_location_rounded,
-                size: 16,
+                size: 17,
                 color: Colors.white,
               ),
             ),
@@ -605,7 +562,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
     ];
   }
 
-  Marker _buildRoutePinMarker(LatLng point, String letter, Color color) {
+  Marker _buildPinMarker(LatLng point, String letter, Color color) {
     return Marker(
       point: point,
       width: 36,
@@ -643,15 +600,15 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
       final isFrom = _pickTarget == RoutePickTarget.from;
       setState(() {
         if (isFrom) {
-          _routeFrom = latLng;
-          _routeFromLabel = coordLabel;
+          _pointFrom = latLng;
+          _pointFromLabel = coordLabel;
         } else {
-          _routeTo = latLng;
-          _routeToLabel = coordLabel;
+          _pointTo = latLng;
+          _pointToLabel = coordLabel;
         }
         _pickTarget = RoutePickTarget.none;
       });
-      unawaited(_maybeCalculateRoute());
+      _updateEstimate();
     } else if (_measureMode) {
       setState(() => _measurePoints.add(latLng));
     } else if (_selectedPlace != null) {
@@ -704,9 +661,9 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
       );
     }
 
-    final onlineOsm = _isUsingOnlineOsm(appState);
+    final onlinePdok = _isUsingOnlinePdok(appState);
     final minZoom = _reader!.header.minZoom.toDouble();
-    final maxZoom = onlineOsm ? 18.0 : _reader!.header.maxZoom.toDouble();
+    final maxZoom = onlinePdok ? 19.0 : _reader!.header.maxZoom.toDouble();
 
     final queryLower = _placeQuery.trim().toLowerCase();
     final localMatches = queryLower.isEmpty
@@ -727,7 +684,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
     final visibleMarkers = _buildMarkers(appState.emergencyPois, scheme);
     final scaleBar = _computeScaleBar();
     final hasBottomCard =
-        _selectedPlace != null || _measureMode || _activeRoute != null;
+        _selectedPlace != null || _measureMode || _activeEstimate != null;
 
     return Stack(
       children: [
@@ -749,6 +706,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
             onTap: (_, latLng) => _handleMapTap(latLng),
           ),
           children: [
+            // Basis: lokale offline PMTiles kaart van Nederland (altijd geladen als onderlaag)
             TileLayer(
               urlTemplate: 'pmtiles://{z}/{x}/{y}',
               tileProvider: _tileProvider!,
@@ -757,29 +715,26 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
               minNativeZoom: _reader!.header.minZoom,
               maxNativeZoom: _reader!.header.maxZoom,
             ),
-            if (onlineOsm)
+            // Wanneer online (en niet geforceerd offline): officiële Kadaster PDOK BRT-Achtergrondkaart
+            if (onlinePdok)
               TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'nl.paraat.paraat',
+                urlTemplate: ParaatConstants.pdokBrtTileUrl,
+                userAgentPackageName: ParaatConstants.packageName,
                 minZoom: minZoom,
-                maxZoom: 18,
+                maxZoom: 19,
               ),
-            if (_activeRoute != null && _activeRoute!.points.length >= 2)
+            if (_activeEstimate != null)
               PolylineLayer(
                 polylines: [
                   Polyline(
-                    points: _activeRoute!.points,
-                    color: _activeRoute!.isOfflineDirectEstimate
-                        ? const Color(0xFF4E1B00)
-                        : const Color(0xFF0A1D42),
-                    strokeWidth: 10,
+                    points: _activeEstimate!.points,
+                    color: const Color(0xFF4E1B00),
+                    strokeWidth: 9,
                   ),
                   Polyline(
-                    points: _activeRoute!.points,
-                    color: _activeRoute!.isOfflineDirectEstimate
-                        ? const Color(0xFFD84315)
-                        : const Color(0xFF1565C0),
-                    strokeWidth: 6,
+                    points: _activeEstimate!.points,
+                    color: const Color(0xFFD84315),
+                    strokeWidth: 5,
                   ),
                 ],
               ),
@@ -797,7 +752,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
           ],
         ),
 
-        // Bovenste zoekbalk, chips & A→B routeplanner
+        // Bovenste zoekbalk, filters & A→B afstands-/tijdberekening
         Positioned(
           top: 10,
           left: 12,
@@ -820,9 +775,9 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                             ? 'Zoek startpunt A (of tik op de kaart)...'
                             : (_pickTarget == RoutePickTarget.to
                                   ? 'Zoek bestemming B (of tik op de kaart)...'
-                                  : (onlineOsm
-                                        ? 'Zoek adres, stad of ziekenhuis in Nederland...'
-                                        : 'Zoek stad of ziekenhuis (offline)...')),
+                                  : (onlinePdok
+                                        ? 'Zoek adres, postcode, stad of ziekenhuis (PDOK)...'
+                                        : 'Zoek stad of noodlocatie (offline)...')),
                         prefixIcon: const Icon(Icons.search_rounded),
                         suffixIcon: _placeQuery.isNotEmpty
                             ? IconButton(
@@ -847,11 +802,11 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  _buildFilterChipBar(appState, onlineOsm),
-                  if (!onlineOsm &&
+                  _buildFilterChipBar(appState, onlinePdok),
+                  if (!onlinePdok &&
                       !_usingDownloadedPmtiles &&
                       !_dismissedBasicMapBanner &&
-                      !_routePanelOpen &&
+                      !_distancePanelOpen &&
                       combinedSearchHits.isEmpty) ...[
                     const SizedBox(height: 8),
                     BasicMapUpgradeBanner(
@@ -892,19 +847,18 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                       ),
                     ),
                   ],
-                  if (_routePanelOpen) ...[
+                  if (_distancePanelOpen) ...[
                     const SizedBox(height: 8),
                     MapRoutePanel(
                       pickTarget: _pickTarget,
-                      fromLabel: _routeFromLabel,
-                      toLabel: _routeToLabel,
+                      fromLabel: _pointFromLabel,
+                      toLabel: _pointToLabel,
                       travelMode: _travelMode,
                       locatingGps: _locatingGps,
-                      calculatingRoute: _calculatingRoute,
-                      hasClearableRoute:
-                          _activeRoute != null ||
-                          _routeFrom != null ||
-                          _routeTo != null,
+                      hasClearableSelection:
+                          _activeEstimate != null ||
+                          _pointFrom != null ||
+                          _pointTo != null,
                       onPickFrom: () {
                         setState(() => _pickTarget = RoutePickTarget.from);
                         showParaatSnackBar(
@@ -919,21 +873,12 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                           'Zoek bestemming B of tik op de kaart.',
                         );
                       },
-                      onUseGpsAsFrom: _setRouteFromGps,
+                      onUseGpsAsFrom: _setFromGps,
                       onModeChanged: (mode) {
                         setState(() => _travelMode = mode);
-                        unawaited(_maybeCalculateRoute());
+                        _updateEstimate();
                       },
-                      onClearRoute: () {
-                        setState(() {
-                          _routeFrom = null;
-                          _routeTo = null;
-                          _routeFromLabel = '';
-                          _routeToLabel = '';
-                          _activeRoute = null;
-                          _pickTarget = RoutePickTarget.none;
-                        });
-                      },
+                      onClear: _clearEstimate,
                     ),
                   ],
                 ],
@@ -942,7 +887,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
           ),
         ),
 
-        // Rechter kaartbediening (GPS, zoom, reset)
+        // Rechter kaartbediening (Waar ben ik nu / GPS, zoom, reset)
         Positioned(
           right: 12,
           bottom: hasBottomCard ? 132 : 24,
@@ -970,7 +915,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
           ),
         ),
 
-        // Schaalbalk & OSM-bronvermelding linksonder
+        // Schaalbalk & klikbare bronvermelding linksonder
         Positioned(
           left: 12,
           bottom: hasBottomCard ? 132 : 20,
@@ -978,18 +923,20 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
             label: scaleBar.label,
             widthPx: scaleBar.widthPx,
             zoom: _currentZoom,
+            isOnlinePdok: onlinePdok,
+            onTapAttribution: () => showMapLegendSheet(context),
           ),
         ),
 
-        // Onderste infokaart: Actieve A→B Route / Meten / Geselecteerde plaats
-        if (_activeRoute != null && !_measureMode)
+        // Onderste infokaart: Afstand & reistijd / Meten / Geselecteerde locatie
+        if (_activeEstimate != null && !_measureMode)
           Positioned(
             left: 12,
             right: 12,
             bottom: 14,
-            child: ActiveRouteBottomCard(
-              route: _activeRoute!,
-              onSave: _promptSaveActiveRoute,
+            child: DistanceEstimateBottomCard(
+              estimate: _activeEstimate!,
+              onClose: _clearEstimate,
             ),
           )
         else if (_measureMode)
@@ -1010,7 +957,8 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
             bottom: 14,
             child: SelectedPlaceBottomCard(
               place: _selectedPlace!,
-              onRoute: () => _startRouteToPlace(_selectedPlace!),
+              onCalculateDistance: () =>
+                  _calculateDistanceToPlace(_selectedPlace!),
               onClose: () => setState(() => _selectedPlace = null),
             ),
           ),
@@ -1018,18 +966,18 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
     );
   }
 
-  Widget _buildFilterChipBar(ParaatAppState appState, bool onlineOsm) {
+  Widget _buildFilterChipBar(ParaatAppState appState, bool onlinePdok) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
           FilterChip(
-            avatar: const Icon(Icons.directions_rounded, size: 16),
-            label: const Text('Route A→B'),
-            selected: _routePanelOpen,
+            avatar: const Icon(Icons.route_rounded, size: 16),
+            label: const Text('Afstand A→B'),
+            selected: _distancePanelOpen,
             onSelected: (v) {
               setState(() {
-                _routePanelOpen = v;
+                _distancePanelOpen = v;
                 if (v) {
                   _measureMode = false;
                   _measurePoints.clear();
@@ -1040,27 +988,21 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
             },
           ),
           const SizedBox(width: 6),
-          ActionChip(
-            avatar: const Icon(Icons.bookmark_rounded, size: 16),
-            label: Text('Routes (${appState.savedRoutes.length})'),
-            onPressed: _openSavedRoutesSheet,
-          ),
-          const SizedBox(width: 6),
           FilterChip(
             avatar: Icon(
-              onlineOsm ? Icons.public_rounded : Icons.offline_pin_rounded,
+              onlinePdok ? Icons.public_rounded : Icons.offline_pin_rounded,
               size: 16,
             ),
             label: Text(
-              onlineOsm
-                  ? 'OSM Online'
+              onlinePdok
+                  ? 'Kadaster Online'
                   : (_usingDownloadedPmtiles ? 'Offline NL' : 'Offline basis'),
             ),
-            selected: !onlineOsm,
+            selected: !onlinePdok,
             onSelected: (_) {
               setState(() {
                 _forceOfflineMap = !_forceOfflineMap;
-                if (!_isUsingOnlineOsm(appState) &&
+                if (!_isUsingOnlinePdok(appState) &&
                     _currentZoom > _reader!.header.maxZoom) {
                   _mapController.move(
                     _currentCenter,
@@ -1100,7 +1042,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
               setState(() {
                 _measureMode = v;
                 if (v) {
-                  _routePanelOpen = false;
+                  _distancePanelOpen = false;
                   _pickTarget = RoutePickTarget.none;
                 } else {
                   _measurePoints.clear();

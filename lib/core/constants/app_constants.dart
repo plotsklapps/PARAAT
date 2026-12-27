@@ -2,11 +2,20 @@ import 'package:material_ui/material_ui.dart';
 
 /// Centrale app-constanten zodat versie-, URL- en assetpaden maar op één plek staan.
 abstract final class ParaatConstants {
+  static const String packageName = 'dev.plotsklapps.paraat';
+
   static const String userAgent =
-      'PARAAT-Nederland/1.3 (offline emergency app)';
+      'PARAAT-Nederland/1.3 (dev.plotsklapps.paraat; offline emergency app)';
 
   static const String defaultMapManifestUrl =
       'https://github.com/plotsklapps/PARAAT/releases/latest/download/maps_manifest.json';
+
+  static const String pdokBrtTileUrl =
+      'https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png';
+
+  static const String pdokCopyrightUrl = 'https://www.pdok.nl';
+  static const String osmCopyrightUrl =
+      'https://www.openstreetmap.org/copyright';
 
   static const String demoAssetPrefix = 'assets/demo_stick/';
 

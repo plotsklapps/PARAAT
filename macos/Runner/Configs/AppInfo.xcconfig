@@ -8,7 +8,7 @@
 PRODUCT_NAME = paraat
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = nl.paraat.paraat
+PRODUCT_BUNDLE_IDENTIFIER = dev.plotsklapps.paraat
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 nl.paraat. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 dev.plotsklapps. All rights reserved.

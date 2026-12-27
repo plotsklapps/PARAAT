@@ -4,6 +4,7 @@ import '../../../core/models/routing_models.dart';
 
 enum RoutePickTarget { none, from, to }
 
+/// Paneel om 100% offline de afstand, windrichting en geschatte reistijd tussen A en B te berekenen.
 class MapRoutePanel extends StatelessWidget {
   const MapRoutePanel({
     super.key,
@@ -12,13 +13,12 @@ class MapRoutePanel extends StatelessWidget {
     required this.toLabel,
     required this.travelMode,
     required this.locatingGps,
-    required this.calculatingRoute,
-    required this.hasClearableRoute,
+    required this.hasClearableSelection,
     required this.onPickFrom,
     required this.onPickTo,
     required this.onUseGpsAsFrom,
     required this.onModeChanged,
-    required this.onClearRoute,
+    required this.onClear,
   });
 
   final RoutePickTarget pickTarget;
@@ -26,13 +26,12 @@ class MapRoutePanel extends StatelessWidget {
   final String toLabel;
   final RouteTravelMode travelMode;
   final bool locatingGps;
-  final bool calculatingRoute;
-  final bool hasClearableRoute;
+  final bool hasClearableSelection;
   final VoidCallback onPickFrom;
   final VoidCallback onPickTo;
   final VoidCallback onUseGpsAsFrom;
   final ValueChanged<RouteTravelMode> onModeChanged;
-  final VoidCallback onClearRoute;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +63,7 @@ class MapRoutePanel extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 IconButton.filledTonal(
-                  tooltip: 'Gebruik mijn GPS als A',
+                  tooltip: 'Gebruik mijn huidige GPS-locatie als A',
                   onPressed: locatingGps ? null : onUseGpsAsFrom,
                   icon: const Icon(Icons.my_location_rounded, size: 18),
                 ),
@@ -105,20 +104,16 @@ class MapRoutePanel extends StatelessWidget {
                     onSelectionChanged: (sel) => onModeChanged(sel.first),
                   ),
                 ),
-                if (hasClearableRoute) ...[
+                if (hasClearableSelection) ...[
                   const SizedBox(width: 6),
                   IconButton(
-                    tooltip: 'Route wissen',
-                    onPressed: onClearRoute,
+                    tooltip: 'Berekening wissen',
+                    onPressed: onClear,
                     icon: const Icon(Icons.clear_rounded),
                   ),
                 ],
               ],
             ),
-            if (calculatingRoute) ...[
-              const SizedBox(height: 8),
-              const LinearProgressIndicator(),
-            ],
           ],
         ),
       ),

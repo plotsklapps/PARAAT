@@ -3,31 +3,36 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/models/paraat_models.dart';
 import '../../../core/models/routing_models.dart';
+import '../../../core/services/pdok_location_service.dart';
 import '../../../core/utils/external_launcher.dart';
-import '../../../core/utils/formatters.dart';
 
 Future<void> showMapPoiDetailSheet(
   BuildContext context, {
   required ParaatPlace place,
   required LatLng? gpsPosition,
-  required Distance distanceCalc,
-  required ValueChanged<RouteTravelMode> onStartRoute,
+  required ValueChanged<RouteTravelMode> onCalculateDistance,
 }) {
+  final placePoint = LatLng(place.lat, place.lng);
+  final gpsEstimates = gpsPosition == null
+      ? null
+      : [
+          for (final mode in RouteTravelMode.values)
+            PdokLocationService.calculateOfflineEstimate(
+              from: gpsPosition,
+              to: placePoint,
+              mode: mode,
+              fromLabel: 'Mijn GPS-locatie',
+              toLabel: place.name,
+            ),
+        ];
+
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
     builder: (sheetCtx) {
       final theme = Theme.of(sheetCtx);
       final scheme = theme.colorScheme;
-      final gpsDist = gpsPosition != null
-          ? formatDistanceMeters(
-              distanceCalc.as(
-                LengthUnit.Meter,
-                gpsPosition,
-                LatLng(place.lat, place.lng),
-              ),
-            )
-          : null;
+      final firstEstimate = gpsEstimates?.first;
 
       return SafeArea(
         child: Padding(
@@ -122,7 +127,7 @@ Future<void> showMapPoiDetailSheet(
                                 const SizedBox(height: 2),
                                 Text(
                                   'Coördinaten: ${place.lat.toStringAsFixed(5)}, ${place.lng.toStringAsFixed(5)}'
-                                  '${gpsDist != null ? ' • $gpsDist hemelsbreed' : ''}',
+                                  '${firstEstimate != null ? ' • ${firstEstimate.directDistanceLabel} (${firstEstimate.compassDirection})' : ''}',
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: scheme.onSurfaceVariant,
                                   ),
@@ -132,6 +137,26 @@ Future<void> showMapPoiDetailSheet(
                           ),
                         ],
                       ),
+                      if (gpsEstimates != null) ...[
+                        const Divider(height: 18),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            for (final est in gpsEstimates)
+                              Chip(
+                                visualDensity: VisualDensity.compact,
+                                avatar: Icon(est.mode.icon, size: 16),
+                                label: Text(
+                                  '${est.mode.label}: ~${est.durationLabel}',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
                       if (place.notes != null && place.notes!.isNotEmpty) ...[
                         const Divider(height: 18),
                         Row(
@@ -216,7 +241,7 @@ Future<void> showMapPoiDetailSheet(
               ],
               const SizedBox(height: 16),
               Text(
-                'Wil je navigatie starten naar deze locatie?',
+                'Afstand & geschatte reistijd tonen op de kaart (offline):',
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
@@ -230,7 +255,7 @@ Future<void> showMapPoiDetailSheet(
                         onPressed: () {
                           final mode = RouteTravelMode.values[i];
                           Navigator.of(sheetCtx).pop();
-                          onStartRoute(mode);
+                          onCalculateDistance(mode);
                         },
                         icon: Icon(RouteTravelMode.values[i].icon, size: 18),
                         label: Text(RouteTravelMode.values[i].label),

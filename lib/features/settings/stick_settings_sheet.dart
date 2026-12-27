@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_state.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/data/nl_provinces.dart';
 import '../../core/utils/external_launcher.dart';
 
@@ -161,6 +162,38 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
                       if (i < ParaatNetherlandsData.officialLinks.length - 1)
                         const Divider(height: 1),
                     ],
+                    const Divider(height: 1),
+                    ListTile(
+                      dense: true,
+                      title: const Text(
+                        'Kadaster / PDOK (BRT-Achtergrondkaart & Locatieserver)',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: const Text(
+                        '${ParaatConstants.pdokCopyrightUrl} • CC-BY 4.0',
+                      ),
+                      trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                      onTap: () => launchExternalUrl(
+                        context,
+                        ParaatConstants.pdokCopyrightUrl,
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      dense: true,
+                      title: const Text(
+                        '© OpenStreetMap-bijdragers (offline kaart & noodlocaties)',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: const Text(
+                        '${ParaatConstants.osmCopyrightUrl} • ODbL 1.0',
+                      ),
+                      trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                      onTap: () => launchExternalUrl(
+                        context,
+                        ParaatConstants.osmCopyrightUrl,
+                      ),
+                    ),
                   ],
                 ),
               ),
