@@ -1,0 +1,301 @@
+{
+  "schemaVersion": 2,
+  "stickName": "PARAAT Nederland",
+  "contentVersion": "1.1.0",
+  "createdDate": "2026-12-27",
+  "map": {
+    "title": "Offline Kaart Nederland",
+    "pmtilesPath": "04_Kaarten/nederland_offline.pmtiles",
+    "placesIndexPath": "04_Kaarten/plaatsen_nederland.json",
+    "centerLat": 52.13,
+    "centerLng": 5.29,
+    "defaultZoom": 7.2,
+    "minZoom": 6.0,
+    "maxZoom": 9.0
+  },
+  "guides": [
+    {
+      "id": "ehbo-reanimatie",
+      "title": "Reanimatie & AED",
+      "summary": "Direct handelen bij bewusteloosheid zonder normale ademhaling.",
+      "category": "ehbo",
+      "path": "01_EHBO/reanimatie_en_aed.md",
+      "tags": ["reanimatie", "aed", "hartstilstand", "borstcompressies", "112"],
+      "urgent": true,
+      "readMinutes": 2,
+      "sourceName": "Nederlandse Reanimatie Raad / EHBO-richtlijnen",
+      "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/eerstelijnszorg"
+    },
+    {
+      "id": "ehbo-bloeding",
+      "title": "Ernstige bloeding stelpen",
+      "summary": "Directe druk, wonddrukverband en gebruik van een tourniquet.",
+      "category": "ehbo",
+      "path": "01_EHBO/ernstige_bloeding.md",
+      "tags": ["bloeding", "wond", "drukverband", "tourniquet", "shock"],
+      "urgent": true,
+      "readMinutes": 2,
+      "sourceName": "Algemene EHBO-richtlijnen (Nederland)",
+      "sourceUrl": "https://www.denkvooruit.nl"
+    },
+    {
+      "id": "ehbo-brandwonden",
+      "title": "Brandwonden koelen",
+      "summary": "Eerst water, de rest komt later: koelen en afdekken zonder infectie.",
+      "category": "ehbo",
+      "path": "01_EHBO/brandwonden.md",
+      "tags": ["brandwond", "verbranding", "koelen", "blaren"],
+      "urgent": true,
+      "readMinutes": 2,
+      "sourceName": "Algemene EHBO-richtlijnen (Nederland)",
+      "sourceUrl": "https://www.denkvooruit.nl"
+    },
+    {
+      "id": "ehbo-verslikking",
+      "title": "Verslikking & stabiele zijligging",
+      "summary": "Rugslagen, buikstoten (Heimlich) en veilig neerleggen bij bewusteloosheid.",
+      "category": "ehbo",
+      "path": "01_EHBO/verslikking_en_bewusteloosheid.md",
+      "tags": ["verslikking", "stikken", "heimlich", "stabiele zijligging", "ademweg"],
+      "urgent": true,
+      "readMinutes": 3,
+      "sourceName": "Algemene EHBO-richtlijnen (Nederland)",
+      "sourceUrl": "https://www.denkvooruit.nl"
+    },
+    {
+      "id": "ehbo-onderkoeling",
+      "title": "Onderkoeling & hitteberoerte",
+      "summary": "Herkennen en veilig opwarmen of koelen bij extreme temperaturen.",
+      "category": "ehbo",
+      "path": "01_EHBO/onderkoeling_en_hitteberoerte.md",
+      "tags": ["onderkoeling", "hypothermie", "hitteberoerte", "kou", "warmte"],
+      "urgent": false,
+      "readMinutes": 3,
+      "sourceName": "Rijksoverheid / RIVM Hitteplan (CC0 1.0)",
+      "sourceUrl": "https://www.rijksoverheid.nl"
+    },
+    {
+      "id": "nood-stroomuitval",
+      "title": "Langdurige stroomuitval",
+      "summary": "Eerste 72 uur zonder elektriciteit: voedsel, warmte, licht en communicatie.",
+      "category": "noodsituaties",
+      "path": "02_Noodsituaties/langdurige_stroomuitval.md",
+      "tags": ["stroomuitval", "blackout", "koelkast", "noodradio", "accu", "denk vooruit"],
+      "urgent": true,
+      "readMinutes": 4,
+      "sourceName": "Rijksoverheid — Denk vooruit (CC0 1.0)",
+      "sourceUrl": "https://www.denkvooruit.nl"
+    },
+    {
+      "id": "nood-cyberaanval",
+      "title": "Cyberaanval & digitale uitval",
+      "summary": "Uitval van pinnen, internet en mobiele netwerken: contant geld en noodcommunicatie.",
+      "category": "noodsituaties",
+      "path": "02_Noodsituaties/cyberaanval_en_digitale_uitval.md",
+      "tags": ["cyberaanval", "pinnen", "internet", "storing", "betalingsverkeer", "denk vooruit"],
+      "urgent": true,
+      "readMinutes": 3,
+      "sourceName": "Rijksoverheid — Denk vooruit (CC0 1.0)",
+      "sourceUrl": "https://www.denkvooruit.nl"
+    },
+    {
+      "id": "nood-drinkwater",
+      "title": "Uitval van drinkwater",
+      "summary": "Geen water uit de kraan of kookadvies: noodvoorraad, tappunten en veilig gebruik.",
+      "category": "noodsituaties",
+      "path": "02_Noodsituaties/uitval_drinkwater.md",
+      "tags": ["drinkwater", "kraanwater", "kookadvies", "waterbedrijf", "tappunt"],
+      "urgent": true,
+      "readMinutes": 3,
+      "sourceName": "Rijksoverheid — Denk vooruit (CC0 1.0)",
+      "sourceUrl": "https://www.denkvooruit.nl"
+    },
+    {
+      "id": "nood-brand",
+      "title": "Brand in huis of omgeving",
+      "summary": "Vluchtroute, rookontwikkeling, blussen en veilig verzamelpunt.",
+      "category": "noodsituaties",
+      "path": "02_Noodsituaties/brand_in_huis.md",
+      "tags": ["brand", "rook", "vluchten", "evacuatie", "koolmonoxide"],
+      "urgent": true,
+      "readMinutes": 2,
+      "sourceName": "Rijksoverheid / Brandweer Nederland (CC0 1.0)",
+      "sourceUrl": "https://www.rijksoverheid.nl"
+    },
+    {
+      "id": "nood-overstroming",
+      "title": "Overstroming & evacuatie",
+      "summary": "Wat te doen bij stijgend water, dijkdoorbraak of NL-Alert evacuatie.",
+      "category": "noodsituaties",
+      "path": "02_Noodsituaties/overstroming_en_evacuatie.md",
+      "tags": ["overstroming", "wateroverlast", "evacuatie", "dijk", "nl-alert", "overstroomik"],
+      "urgent": true,
+      "readMinutes": 4,
+      "sourceName": "Rijksoverheid — Denk vooruit / Overstroomik (CC0 1.0)",
+      "sourceUrl": "https://www.overstroomik.nl"
+    },
+    {
+      "id": "nood-extreem-weer",
+      "title": "Extreem weer & KNMI-codes",
+      "summary": "Code geel, oranje en rood: handelen bij storm, regenval, hitte en ijzel.",
+      "category": "noodsituaties",
+      "path": "02_Noodsituaties/extreem_weer_en_knmi.md",
+      "tags": ["knmi", "storm", "weerwaarschuwing", "code rood", "code oranje", "hitte", "ijzel"],
+      "urgent": false,
+      "readMinutes": 3,
+      "sourceName": "KNMI & Rijksoverheid — Denk vooruit (CC0 1.0)",
+      "sourceUrl": "https://www.knmi.nl/nederland-nu/weer/waarschuwingen"
+    },
+    {
+      "id": "nood-gevaarlijke-stoffen",
+      "title": "Gevaarlijke stoffen, gaslek & straling",
+      "summary": "Ramen en deuren sluiten, ventilatie uit, gaslucht en jodiumtabletten.",
+      "category": "noodsituaties",
+      "path": "02_Noodsituaties/gevaarlijke_stoffen_en_straling.md",
+      "tags": ["gaslek", "giftige rook", "ventilatie", "straling", "jodiumtabletten", "nl-alert"],
+      "urgent": true,
+      "readMinutes": 3,
+      "sourceName": "Rijksoverheid / Crisis.nl / RIVM (CC0 1.0)",
+      "sourceUrl": "https://www.crisis.nl"
+    },
+    {
+      "id": "nood-desinformatie",
+      "title": "Desinformatie & oplichting tijdens crises",
+      "summary": "Nepberichten en phishing rond gratis noodpakketten herkennen en controleren.",
+      "category": "noodsituaties",
+      "path": "02_Noodsituaties/desinformatie_en_oplichting.md",
+      "tags": ["desinformatie", "nepnieuws", "phishing", "oplichting", "denk vooruit"],
+      "urgent": false,
+      "readMinutes": 2,
+      "sourceName": "Rijksoverheid — Denk vooruit (CC0 1.0)",
+      "sourceUrl": "https://www.denkvooruit.nl"
+    },
+    {
+      "id": "nood-checklist",
+      "title": "Officiële 72-uurs noodpakket checklist",
+      "summary": "Afvinkbare Denk vooruit-lijst met drinkwater, voedsel, radio, EHBO en contant geld.",
+      "category": "noodsituaties",
+      "path": "02_Noodsituaties/noodpakket_checklist.md",
+      "tags": ["noodpakket", "checklist", "72 uur", "voorbereiding", "denk vooruit"],
+      "urgent": false,
+      "readMinutes": 3,
+      "sourceName": "Rijksoverheid — Denk vooruit (CC0 1.0)",
+      "sourceUrl": "https://www.denkvooruit.nl"
+    },
+    {
+      "id": "surv-drinkwater",
+      "title": "Veilig drinkwater verzamelen & zuiveren",
+      "summary": "Koken, filteren, chloordruppels en waterbronnen in en rond huis.",
+      "category": "survival",
+      "path": "03_Survival/veilig_drinkwater.md",
+      "tags": ["water", "drinkwater", "zuiveren", "koken", "filter"],
+      "urgent": true,
+      "readMinutes": 4,
+      "sourceName": "Rijksoverheid — Denk vooruit / Zelfredzaamheid",
+      "sourceUrl": "https://www.denkvooruit.nl"
+    },
+    {
+      "id": "surv-warmte",
+      "title": "Warmte & onderdak zonder verwarming",
+      "summary": "Eén kamer isoleren, laagjeskleding en veilig omgaan met kaarsen/kachels.",
+      "category": "survival",
+      "path": "03_Survival/warmte_en_onderdak.md",
+      "tags": ["warmte", "onderdak", "kou", "isolatie", "koolmonoxide"],
+      "urgent": false,
+      "readMinutes": 4,
+      "sourceName": "Rijksoverheid — Denk vooruit / Zelfredzaamheid",
+      "sourceUrl": "https://www.denkvooruit.nl"
+    },
+    {
+      "id": "surv-voedsel",
+      "title": "Voedsel & noodvoorraad beheren",
+      "summary": "Volgorde van opeten bij stroomuitval, houdbaarheid en koken zonder stroom.",
+      "category": "survival",
+      "path": "03_Survival/voedsel_en_noodvoorraad.md",
+      "tags": ["voedsel", "eten", "vriezer", "koelkast", "houdbaar"],
+      "urgent": false,
+      "readMinutes": 3,
+      "sourceName": "Rijksoverheid / Voedingscentrum richtlijnen",
+      "sourceUrl": "https://www.denkvooruit.nl"
+    },
+    {
+      "id": "surv-communicatie",
+      "title": "Communicatie zonder internet of mobiel netwerk",
+      "summary": "Noodradio, rampenzenders, afspraken met familie en batterijbesparing.",
+      "category": "survival",
+      "path": "03_Survival/communicatie_zonder_netwerk.md",
+      "tags": ["radio", "communicatie", "rampenzender", "batterij", "signaal"],
+      "urgent": false,
+      "readMinutes": 3,
+      "sourceName": "Rijksoverheid — Denk vooruit (CC0 1.0)",
+      "sourceUrl": "https://www.denkvooruit.nl"
+    },
+    {
+      "id": "kb-radio",
+      "title": "Regionale rampenzenders Nederland (FM)",
+      "summary": "Alle 12 provincies met officiële regionale omroepen en FM-frequenties.",
+      "category": "kennisbank",
+      "path": "05_Kennisbank/artikelen/radiofrequenties_nederland.md",
+      "tags": ["fm", "radio", "rampenzender", "frequentie", "omroep", "provincie"],
+      "urgent": false,
+      "readMinutes": 2,
+      "sourceName": "Rijksoverheid — Denk vooruit (CC0 1.0)",
+      "sourceUrl": "https://www.denkvooruit.nl"
+    },
+    {
+      "id": "kb-hygiene",
+      "title": "Hygiëne & sanitair zonder stromend water",
+      "summary": "Noodtoilet inrichten, handen ontsmetten en ziekte voorkomen.",
+      "category": "kennisbank",
+      "path": "05_Kennisbank/artikelen/hygienemaatregelen_nood.md",
+      "tags": ["hygiene", "toilet", "sanitair", "ontsmetten", "ziekte"],
+      "urgent": false,
+      "readMinutes": 3,
+      "sourceName": "RIVM / Zelfredzaamheid Nederland",
+      "sourceUrl": "https://www.rivm.nl"
+    },
+    {
+      "id": "kb-energie",
+      "title": "Stroom, accu’s & noodverlichting",
+      "summary": "Powerbanks optimaal benutten, telefoon in noodstand en veilig licht.",
+      "category": "kennisbank",
+      "path": "05_Kennisbank/artikelen/stroom_en_noodverlichting.md",
+      "tags": ["powerbank", "accu", "zaklamp", "batterij", "energie"],
+      "urgent": false,
+      "readMinutes": 3,
+      "sourceName": "Rijksoverheid — Denk vooruit (CC0 1.0)",
+      "sourceUrl": "https://www.denkvooruit.nl"
+    }
+  ],
+  "documents": [
+    {
+      "id": "doc-start-hier",
+      "title": "PARAAT Nederland Startgids (PDF)",
+      "summary": "De 3 stappen van Denk vooruit, noodnummers en offline overzicht.",
+      "category": "kennisbank",
+      "path": "START_HIER.pdf",
+      "pages": 2,
+      "tags": ["start", "handleiding", "overzicht", "denk vooruit"]
+    },
+    {
+      "id": "doc-ehbo-zakgids",
+      "title": "PARAAT EHBO Zakgids (PDF)",
+      "summary": "Beknopte afdrukbare naslaggids voor reanimatie, bloedingen en brandwonden.",
+      "category": "ehbo",
+      "path": "05_Kennisbank/handboeken/paraat_ehbo_zakgids.pdf",
+      "pages": 2,
+      "tags": ["ehbo", "zakgids", "pdf", "handboek"]
+    }
+  ],
+  "videos": [
+    {
+      "id": "vid-stabiele-zijligging",
+      "title": "Stabiele zijligging in 4 stappen",
+      "summary": "Korte offline instructievideo voor bewusteloze maar ademende slachtoffers.",
+      "category": "ehbo",
+      "path": "05_Kennisbank/videos/stabiele_zijligging_demo.mp4",
+      "duration": "0:08",
+      "tags": ["ehbo", "video", "stabiele zijligging", "ademweg"]
+    }
+  ]
+}

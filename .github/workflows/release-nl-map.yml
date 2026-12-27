@@ -1,0 +1,103 @@
+name: Build & Release Nederland Offline Kaart (OSM -> PMTiles)
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_zoom:
+        description: 'Maximale zoomlaag (11 = snel ~20 MB, 12 = aanrader ~60 MB, 13 = detail ~200 MB)'
+        required: true
+        default: '12'
+        type: choice
+        options:
+          - '11'
+          - '12'
+          - '13'
+  schedule:
+    # Draait automatisch 1x per kwartaal op de 1e van jan/apr/jul/okt om 03:00 UTC
+    - cron: '0 3 1 1,4,7,10 *'
+
+permissions:
+  contents: write
+
+jobs:
+  build-nl-pmtiles:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Stel versie en parameters in
+        id: vars
+        run: |
+          VERSION=$(date -u +"%Y.%m.%d")
+          MAX_ZOOM="${{ github.event.inputs.max_zoom || '12' }}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "max_zoom=$MAX_ZOOM" >> "$GITHUB_OUTPUT"
+          echo "tag=maps-$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Download Nederland OpenStreetMap data van Geofabrik
+        run: |
+          mkdir -p work/data work/tiles
+          curl -fSL --retry 3 \
+            -o work/data/netherlands-latest.osm.pbf \
+            https://download.geofabrik.de/europe/netherlands-latest.osm.pbf
+          ls -lh work/data/netherlands-latest.osm.pbf
+
+      - name: Genereer OpenMapTiles vector-database voor Nederland (Planetiler)
+        run: |
+          docker run --rm \
+            -e JAVA_TOOL_OPTIONS="-Xmx10g" \
+            -v "${{ github.workspace }}/work/data:/data" \
+            ghcr.io/onthegomap/planetiler:latest \
+            --osm-path=/data/netherlands-latest.osm.pbf \
+            --output=/data/nederland.mbtiles \
+            --bounds=3.3,50.7,7.3,53.6 \
+            --minzoom=6 \
+            --maxzoom=${{ steps.vars.outputs.max_zoom }} \
+            --download
+
+      - name: Start TileServer GL en render PNG rastertegels voor Nederland
+        run: |
+          docker run -d --name tileserver \
+            -p 8080:8080 \
+            -v "${{ github.workspace }}/work/data:/data" \
+            maptiler/tileserver-gl:latest \
+            --mbtiles /data/nederland.mbtiles
+
+          # Wacht tot TileServer GL gereed is
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8080/styles.json > /dev/null; then
+              echo "TileServer GL actief!"
+              break
+            fi
+            sleep 2
+          done
+
+          python3 scripts/pack_raster_pmtiles.py \
+            --tile-url-template "http://localhost:8080/styles/basic-preview/{z}/{x}/{y}.png" \
+            --min-zoom 6 \
+            --max-zoom ${{ steps.vars.outputs.max_zoom }} \
+            --version "${{ steps.vars.outputs.version }}" \
+            --repo "${{ github.repository }}" \
+            --output-dir "work/release"
+
+          docker stop tileserver || true
+          docker rm tileserver || true
+
+      - name: Publiceer GitHub Release met nederland.pmtiles & maps_manifest.json
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.vars.outputs.tag }}
+          name: "PARAAT Nederland Offline Kaart (${{ steps.vars.outputs.version }})"
+          make_latest: true
+          body: |
+            Automatisch gebouwde offline OpenStreetMap-kaart van **Nederland** voor PARAAT.
+            - **Bron:** Geofabrik OpenStreetMap (`netherlands-latest.osm.pbf`, © OpenStreetMap-bijdragers, ODbL)
+            - **Zoomniveaus:** 6 – ${{ steps.vars.outputs.max_zoom }}
+            - **Formaat:** PMTiles v3 (raster PNG)
+
+            Gebruik deze vaste URL in PARAAT → *Kaarten* → *Kaartupdate*:
+            `https://github.com/${{ github.repository }}/releases/latest/download/maps_manifest.json`
+          files: |
+            work/release/nederland.pmtiles
+            work/release/maps_manifest.json

@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 1,
+  "stickName": "PARAAT Noodstick Benelux (Demo)",
+  "contentVersion": "1.0.0",
+  "createdDate": "2026-12-27",
+  "map": {
+    "title": "Benelux Offline Kaart (Demo PMTiles)",
+    "pmtilesPath": "04_Kaarten/benelux_demo.pmtiles",
+    "placesIndexPath": "04_Kaarten/plaatsen_benelux.json",
+    "centerLat": 51.85,
+    "centerLng": 5.15,
+    "defaultZoom": 7.0,
+    "minZoom": 5.0,
+    "maxZoom": 8.0
+  },
+  "guides": [
+    {
+      "id": "ehbo-reanimatie",
+      "title": "Reanimatie & AED",
+      "summary": "Direct handelen bij bewusteloosheid zonder normale ademhaling.",
+      "category": "ehbo",
+      "path": "01_EHBO/reanimatie_en_aed.md",
+      "tags": ["reanimatie", "aed", "hartstilstand", "borstcompressies", "112"],
+      "urgent": true,
+      "readMinutes": 2
+    },
+    {
+      "id": "ehbo-bloeding",
+      "title": "Ernstige bloeding stelpen",
+      "summary": "Directe druk, wonddrukverband en gebruik van een tourniquet.",
+      "category": "ehbo",
+      "path": "01_EHBO/ernstige_bloeding.md",
+      "tags": ["bloeding", "wond", "drukverband", "tourniquet", "shock"],
+      "urgent": true,
+      "readMinutes": 2
+    },
+    {
+      "id": "ehbo-brandwonden",
+      "title": "Brandwonden koelen",
+      "summary": "Eerst water, de rest komt later: koelen en afdekken zonder infectie.",
+      "category": "ehbo",
+      "path": "01_EHBO/brandwonden.md",
+      "tags": ["brandwond", "verbranding", "koelen", "blaren"],
+      "urgent": true,
+      "readMinutes": 2
+    },
+    {
+      "id": "ehbo-verslikking",
+      "title": "Verslikking & stabiele zijligging",
+      "summary": "Rugslagen, buikstoten (Heimlich) en veilig neerleggen bij bewusteloosheid.",
+      "category": "ehbo",
+      "path": "01_EHBO/verslikking_en_bewusteloosheid.md",
+      "tags": ["verslikking", "stikken", "heimlich", "stabiele zijligging", "ademweg"],
+      "urgent": true,
+      "readMinutes": 3
+    },
+    {
+      "id": "ehbo-onderkoeling",
+      "title": "Onderkoeling & hitteberoerte",
+      "summary": "Herkennen en veilig opwarmen of koelen bij extreme temperaturen.",
+      "category": "ehbo",
+      "path": "01_EHBO/onderkoeling_en_hitteberoerte.md",
+      "tags": ["onderkoeling", "hypothermie", "hitteberoerte", "kou", "warmte"],
+      "urgent": false,
+      "readMinutes": 3
+    },
+    {
+      "id": "nood-stroomuitval",
+      "title": "Langdurige stroomuitval",
+      "summary": "Eerste 72 uur zonder elektriciteit: voedsel, warmte, licht en communicatie.",
+      "category": "noodsituaties",
+      "path": "02_Noodsituaties/langdurige_stroomuitval.md",
+      "tags": ["stroomuitval", "blackout", "koelkast", "noodradio", "accu"],
+      "urgent": true,
+      "readMinutes": 4
+    },
+    {
+      "id": "nood-brand",
+      "title": "Brand in huis of omgeving",
+      "summary": "Vluchtroute, rookontwikkeling, blussen en veilig verzamelpunt.",
+      "category": "noodsituaties",
+      "path": "02_Noodsituaties/brand_in_huis.md",
+      "tags": ["brand", "rook", "vluchten", "evacuatie", "koolmonoxide"],
+      "urgent": true,
+      "readMinutes": 2
+    },
+    {
+      "id": "nood-overstroming",
+      "title": "Overstroming & evacuatie",
+      "summary": "Wat te doen bij stijgend water, dijkdoorbraak of NL-Alert evacuatie.",
+      "category": "noodsituaties",
+      "path": "02_Noodsituaties/overstroming_en_evacuatie.md",
+      "tags": ["overstroming", "wateroverlast", "evacuatie", "dijk", "nl-alert"],
+      "urgent": false,
+      "readMinutes": 4
+    },
+    {
+      "id": "nood-checklist",
+      "title": "Noodpakket checklist (72 uur)",
+      "summary": "Afvinkbare lijst om direct te controleren wat je bij de hand hebt.",
+      "category": "noodsituaties",
+      "path": "02_Noodsituaties/noodpakket_checklist.md",
+      "tags": ["noodpakket", "checklist", "72 uur", "voorbereiding", "go-bag"],
+      "urgent": false,
+      "readMinutes": 3
+    },
+    {
+      "id": "surv-drinkwater",
+      "title": "Veilig drinkwater verzamelen & zuiveren",
+      "summary": "Koken, filteren, chloordruppels en waterbronnen in en rond huis.",
+      "category": "survival",
+      "path": "03_Survival/veilig_drinkwater.md",
+      "tags": ["water", "drinkwater", "zuiveren", "koken", "filter"],
+      "urgent": true,
+      "readMinutes": 4
+    },
+    {
+      "id": "surv-warmte",
+      "title": "Warmte & onderdak zonder verwarming",
+      "summary": "Eén kamer isoleren, laagjeskleding en veilig omgaan met kaarsen/kachels.",
+      "category": "survival",
+      "path": "03_Survival/warmte_en_onderdak.md",
+      "tags": ["warmte", "onderdak", "kou", "isolatie", "koolmonoxide"],
+      "urgent": false,
+      "readMinutes": 4
+    },
+    {
+      "id": "surv-voedsel",
+      "title": "Voedsel & noodvoorraad beheren",
+      "summary": "Volgorde van opeten bij stroomuitval, houdbaarheid en koken zonder stroom.",
+      "category": "survival",
+      "path": "03_Survival/voedsel_en_noodvoorraad.md",
+      "tags": ["voedsel", "eten", "vriezer", "koelkast", "houdbaar"],
+      "urgent": false,
+      "readMinutes": 3
+    },
+    {
+      "id": "surv-communicatie",
+      "title": "Communicatie zonder internet of mobiel netwerk",
+      "summary": "Noodradio, rampenzenders, afspraken met familie en batterijbesparing.",
+      "category": "survival",
+      "path": "03_Survival/communicatie_zonder_netwerk.md",
+      "tags": ["radio", "communicatie", "rampenzender", "batterij", "signaal"],
+      "urgent": false,
+      "readMinutes": 3
+    },
+    {
+      "id": "kb-radio",
+      "title": "Overzicht regionale rampenzenders (NL)",
+      "summary": "FM-frequenties van regionale omroepen per provincie voor noodradio.",
+      "category": "kennisbank",
+      "path": "05_Kennisbank/artikelen/radiofrequenties_nederland.md",
+      "tags": ["fm", "radio", "rampenzender", "frequentie", "omroep"],
+      "urgent": false,
+      "readMinutes": 2
+    },
+    {
+      "id": "kb-hygiene",
+      "title": "Hygiëne & sanitair zonder stromend water",
+      "summary": "Noodtoilet inrichten, handen ontsmetten en ziekte voorkomen.",
+      "category": "kennisbank",
+      "path": "05_Kennisbank/artikelen/hygienemaatregelen_nood.md",
+      "tags": ["hygiene", "toilet", "sanitair", "ontsmetten", "ziekte"],
+      "urgent": false,
+      "readMinutes": 3
+    },
+    {
+      "id": "kb-energie",
+      "title": "Stroom, accu’s & noodverlichting",
+      "summary": "Powerbanks optimaal benutten, telefoon in noodstand en veilig licht.",
+      "category": "kennisbank",
+      "path": "05_Kennisbank/artikelen/stroom_en_noodverlichting.md",
+      "tags": ["powerbank", "accu", "zaklamp", "batterij", "energie"],
+      "urgent": false,
+      "readMinutes": 3
+    }
+  ],
+  "documents": [
+    {
+      "id": "doc-start-hier",
+      "title": "PARAAT Startgids (START_HIER.pdf)",
+      "summary": "Overzicht van alle mappen op de USB-stick, ook zonder app direct leesbaar.",
+      "category": "kennisbank",
+      "path": "START_HIER.pdf",
+      "pages": 2,
+      "tags": ["start", "handleiding", "overzicht", "usb"]
+    },
+    {
+      "id": "doc-ehbo-zakgids",
+      "title": "PARAAT EHBO Zakgids (PDF)",
+      "summary": "Beknopte afdrukbare naslaggids voor reanimatie, bloedingen en brandwonden.",
+      "category": "ehbo",
+      "path": "05_Kennisbank/handboeken/paraat_ehbo_zakgids.pdf",
+      "pages": 2,
+      "tags": ["ehbo", "zakgids", "pdf", "handboek"]
+    }
+  ],
+  "videos": [
+    {
+      "id": "vid-stabiele-zijligging",
+      "title": "Stabiele zijligging in 4 stappen",
+      "summary": "Korte offline instructievideo voor bewusteloze maar ademende slachtoffers.",
+      "category": "ehbo",
+      "path": "05_Kennisbank/videos/stabiele_zijligging_demo.mp4",
+      "duration": "0:08",
+      "tags": ["ehbo", "video", "stabiele zijligging", "ademweg"]
+    }
+  ]
+}
