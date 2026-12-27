@@ -6,7 +6,7 @@ on:
       max_zoom:
         description: 'Maximale zoomlaag (11 = snel ~20 MB, 12 = aanrader ~60 MB, 13 = detail ~200 MB)'
         required: true
-        default: '12'
+        default: '13'
         type: choice
         options:
           - '11'
@@ -30,7 +30,7 @@ jobs:
         id: vars
         run: |
           VERSION=$(date -u +"%Y.%m.%d")
-          MAX_ZOOM="${{ github.event.inputs.max_zoom || '12' }}"
+          MAX_ZOOM="${{ github.event.inputs.max_zoom || '13' }}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "max_zoom=$MAX_ZOOM" >> "$GITHUB_OUTPUT"
           echo "tag=maps-$VERSION" >> "$GITHUB_OUTPUT"
