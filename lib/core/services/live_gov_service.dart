@@ -559,7 +559,7 @@ class LiveGovService {
           sourceLabel: 'NOS Binnenland (Publieke Omroep)',
         ),
       );
-      if (results.length >= 8) break;
+      if (results.length >= 25) break;
     }
     return results;
   }

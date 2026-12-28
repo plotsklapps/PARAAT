@@ -68,6 +68,7 @@ class _MapCompassSheetBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final successColor = paraatSuccessColor(scheme);
 
     return ValueListenableBuilder<ParaatCompassSnapshot>(
       valueListenable: stateListenable,
@@ -139,12 +140,10 @@ class _MapCompassSheetBody extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: onCourse
-                      ? const Color(0xFF43A047).withValues(alpha: 0.14)
+                      ? successColor.withValues(alpha: 0.14)
                       : scheme.surfaceContainerHigh,
                   border: Border.all(
-                    color: onCourse
-                        ? const Color(0xFF43A047)
-                        : scheme.outlineVariant,
+                    color: onCourse ? successColor : scheme.outlineVariant,
                     width: onCourse ? 4 : 2,
                   ),
                 ),
@@ -160,7 +159,9 @@ class _MapCompassSheetBody extends StatelessWidget {
                       ringColor: scheme.outline,
                       tickColor: scheme.onSurfaceVariant,
                       labelColor: scheme.onSurface,
-                      accentColor: scheme.primary,
+                      northColor: scheme.error,
+                      accentColor: scheme.secondary,
+                      markerBorderColor: scheme.surface,
                     ),
                   ),
                 ),
@@ -193,17 +194,8 @@ class _MapCompassSheetBody extends StatelessWidget {
               if (hasTarget)
                 Card(
                   color: onCourse
-                      ? const Color(0xFF2E7D32).withValues(alpha: 0.22)
+                      ? successColor.withValues(alpha: 0.18)
                       : scheme.surfaceContainerHigh,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(
-                      color: onCourse
-                          ? const Color(0xFF43A047)
-                          : scheme.primary.withValues(alpha: 0.5),
-                      width: onCourse ? 2 : 1,
-                    ),
-                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Row(
@@ -211,11 +203,8 @@ class _MapCompassSheetBody extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color:
-                                (onCourse
-                                        ? const Color(0xFF43A047)
-                                        : scheme.primary)
-                                    .withValues(alpha: 0.2),
+                            color: (onCourse ? successColor : scheme.secondary)
+                                .withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
@@ -224,9 +213,7 @@ class _MapCompassSheetBody extends StatelessWidget {
                                 : (turnDelta != null && turnDelta > 0
                                       ? Icons.turn_right_rounded
                                       : Icons.turn_left_rounded),
-                            color: onCourse
-                                ? const Color(0xFF66BB6A)
-                                : scheme.primary,
+                            color: onCourse ? successColor : scheme.secondary,
                             size: 26,
                           ),
                         ),
@@ -245,9 +232,7 @@ class _MapCompassSheetBody extends StatelessWidget {
                                           : 'Richting ${compassDirectionFullDutch(targetBearing)}'),
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w800,
-                                  color: onCourse
-                                      ? const Color(0xFF66BB6A)
-                                      : null,
+                                  color: onCourse ? successColor : null,
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -350,7 +335,9 @@ class _FullCompassDialPainter extends CustomPainter {
     required this.ringColor,
     required this.tickColor,
     required this.labelColor,
+    required this.northColor,
     required this.accentColor,
+    required this.markerBorderColor,
   });
 
   final double northAngleRad;
@@ -358,7 +345,9 @@ class _FullCompassDialPainter extends CustomPainter {
   final Color ringColor;
   final Color tickColor;
   final Color labelColor;
+  final Color northColor;
   final Color accentColor;
+  final Color markerBorderColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -400,7 +389,7 @@ class _FullCompassDialPainter extends CustomPainter {
         Offset(dx * radius, dy * radius),
         Paint()
           ..color = deg == 0
-              ? const Color(0xFFE53935)
+              ? northColor
               : tickColor.withValues(alpha: isMajor ? 0.85 : 0.35)
           ..strokeWidth = isCardinal ? 2.4 : (isMajor ? 1.6 : 1.0),
       );
@@ -426,7 +415,7 @@ class _FullCompassDialPainter extends CustomPainter {
           text: text,
           style: TextStyle(
             color: deg == 0
-                ? const Color(0xFFE53935)
+                ? northColor
                 : (isCardinal ? labelColor : tickColor),
             fontSize: isCardinal ? 16 : 11,
             fontWeight: isCardinal ? FontWeight.w900 : FontWeight.w700,
@@ -446,7 +435,7 @@ class _FullCompassDialPainter extends CustomPainter {
       ..lineTo(-9, 0)
       ..lineTo(9, 0)
       ..close();
-    canvas.drawPath(northNeedle, Paint()..color = const Color(0xFFE53935));
+    canvas.drawPath(northNeedle, Paint()..color = northColor);
 
     // Grijze Zuid-naald
     final southNeedle = Path()
@@ -471,7 +460,7 @@ class _FullCompassDialPainter extends CustomPainter {
         pos,
         9.5,
         Paint()
-          ..color = Colors.white
+          ..color = markerBorderColor
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.4,
       );

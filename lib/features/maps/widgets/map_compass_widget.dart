@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/services/compass_service.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/paraat_common_widgets.dart';
 
 /// Kompasroos-overlay op de kaart.
 /// - Toont altijd het ware Noorden (houdt rekening met zowel telefoon-kompas als kaartrotatie).
@@ -66,6 +67,7 @@ class MapCompassOverlay extends StatelessWidget {
 
     final hasTarget =
         targetBearingDegrees != null && targetDistanceMeters != null;
+    final successColor = paraatSuccessColor(scheme);
 
     return Material(
       color: scheme.surfaceContainerLow.withValues(alpha: 0.95),
@@ -80,8 +82,8 @@ class MapCompassOverlay extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: onCourse
-                  ? const Color(0xFF43A047)
-                  : (hasTarget ? scheme.primary : scheme.outlineVariant),
+                  ? successColor
+                  : (hasTarget ? scheme.secondary : scheme.outlineVariant),
               width: (onCourse || hasTarget) ? 1.8 : 1,
             ),
           ),
@@ -100,7 +102,9 @@ class MapCompassOverlay extends StatelessWidget {
                     ringColor: scheme.outline,
                     southNeedleColor: scheme.onSurfaceVariant,
                     labelColor: scheme.onSurface,
-                    accentColor: scheme.primary,
+                    northColor: scheme.error,
+                    accentColor: scheme.secondary,
+                    markerBorderColor: scheme.surface,
                   ),
                 ),
               ),
@@ -122,9 +126,7 @@ class MapCompassOverlay extends StatelessWidget {
                           ? 'Op koers • ${formatDistanceMeters(targetDistanceMeters!)}'
                           : 'Doel: ${formatDistanceMeters(targetDistanceMeters!)} ${compassDirectionDutch(targetBearingDegrees!)}',
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: onCourse
-                            ? const Color(0xFF66BB6A)
-                            : scheme.primary,
+                        color: onCourse ? successColor : scheme.secondary,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -162,7 +164,9 @@ class _CompassDialPainter extends CustomPainter {
     required this.ringColor,
     required this.southNeedleColor,
     required this.labelColor,
+    required this.northColor,
     required this.accentColor,
+    required this.markerBorderColor,
   });
 
   final double northAngleRad;
@@ -170,7 +174,9 @@ class _CompassDialPainter extends CustomPainter {
   final Color ringColor;
   final Color southNeedleColor;
   final Color labelColor;
+  final Color northColor;
   final Color accentColor;
+  final Color markerBorderColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -208,7 +214,7 @@ class _CompassDialPainter extends CustomPainter {
       ..lineTo(-4.5, 0)
       ..lineTo(4.5, 0)
       ..close();
-    canvas.drawPath(northPath, Paint()..color = const Color(0xFFE53935));
+    canvas.drawPath(northPath, Paint()..color = northColor);
 
     // Grijze Zuid-helft van de kompasnaald
     final southPath = Path()
@@ -237,10 +243,10 @@ class _CompassDialPainter extends CustomPainter {
 
     // Letter 'N' bij Noord
     final textPainter = TextPainter(
-      text: const TextSpan(
+      text: TextSpan(
         text: 'N',
         style: TextStyle(
-          color: Color(0xFFE53935),
+          color: northColor,
           fontSize: 9,
           fontWeight: FontWeight.w900,
         ),
@@ -264,7 +270,7 @@ class _CompassDialPainter extends CustomPainter {
         Offset(center.dx + dx, center.dy + dy),
         4.2,
         Paint()
-          ..color = Colors.white
+          ..color = markerBorderColor
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.2,
       );
@@ -292,6 +298,7 @@ class LiveGpsMarkerWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       width: 56,
       height: 56,
@@ -303,21 +310,21 @@ class LiveGpsMarkerWidget extends StatelessWidget {
               angle: headingDegrees! * math.pi / 180.0,
               child: CustomPaint(
                 size: const Size(56, 56),
-                painter: _HeadingConePainter(),
+                painter: _HeadingConePainter(color: scheme.tertiary),
               ),
             ),
           Container(
             width: 22,
             height: 22,
             decoration: BoxDecoration(
-              color: const Color(0xFF00B0FF),
+              color: scheme.tertiary,
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 3),
-              boxShadow: const [
+              border: Border.all(color: scheme.surface, width: 3),
+              boxShadow: [
                 BoxShadow(
-                  color: Colors.black54,
+                  color: scheme.shadow.withValues(alpha: 0.54),
                   blurRadius: 5,
-                  offset: Offset(0, 2),
+                  offset: const Offset(0, 2),
                 ),
               ],
             ),
@@ -329,16 +336,17 @@ class LiveGpsMarkerWidget extends StatelessWidget {
 }
 
 class _HeadingConePainter extends CustomPainter {
+  const _HeadingConePainter({required this.color});
+
+  final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final rect = Rect.fromCircle(center: center, radius: size.width / 2);
     final paint = Paint()
       ..shader = RadialGradient(
-        colors: [
-          const Color(0xFF00E5FF).withValues(alpha: 0.72),
-          const Color(0xFF00E5FF).withValues(alpha: 0.0),
-        ],
+        colors: [color.withValues(alpha: 0.72), color.withValues(alpha: 0.0)],
       ).createShader(rect);
 
     // Kegel naar boven (0° = Noord = -pi/2 in Canvas)
@@ -346,5 +354,6 @@ class _HeadingConePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _HeadingConePainter oldDelegate) =>
+      oldDelegate.color != color;
 }

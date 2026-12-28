@@ -27,12 +27,21 @@ class LiveCommandCard extends StatelessWidget {
   final ParaatAppState appState;
   final int guideCount;
 
-  Color _colorForAlertLevel(KnmiAlertLevel level) {
+  Color _colorForAlertLevel(KnmiAlertLevel level, ColorScheme scheme) {
     return switch (level) {
-      KnmiAlertLevel.green => const Color(0xFF2E7D32),
-      KnmiAlertLevel.yellow => const Color(0xFFF9A825),
-      KnmiAlertLevel.orange => const Color(0xFFEF6C00),
-      KnmiAlertLevel.red => const Color(0xFFC62828),
+      KnmiAlertLevel.green => paraatSuccessColor(scheme),
+      KnmiAlertLevel.yellow => scheme.secondary,
+      KnmiAlertLevel.orange => scheme.secondary,
+      KnmiAlertLevel.red => scheme.error,
+    };
+  }
+
+  Color _onColorForAlertLevel(KnmiAlertLevel level, ColorScheme scheme) {
+    return switch (level) {
+      KnmiAlertLevel.green => scheme.onPrimary,
+      KnmiAlertLevel.yellow => scheme.onSecondary,
+      KnmiAlertLevel.orange => scheme.onSecondary,
+      KnmiAlertLevel.red => scheme.onError,
     };
   }
 
@@ -76,7 +85,7 @@ class LiveCommandCard extends StatelessWidget {
                                   ),
                                   decoration: BoxDecoration(
                                     color: active
-                                        ? const Color(0xFFC62828)
+                                        ? scheme.error
                                         : scheme.surfaceContainerHighest,
                                     borderRadius: BorderRadius.circular(999),
                                   ),
@@ -85,7 +94,7 @@ class LiveCommandCard extends StatelessWidget {
                                     style: theme.textTheme.labelSmall?.copyWith(
                                       fontWeight: FontWeight.w800,
                                       color: active
-                                          ? Colors.white
+                                          ? scheme.onError
                                           : scheme.onSurfaceVariant,
                                       fontSize: 10,
                                     ),
@@ -209,8 +218,11 @@ class LiveCommandCard extends StatelessWidget {
             : appState.liveSnapshot.highestLevel;
 
         final accentColor = hasActiveNlAlert
-            ? const Color(0xFFB71C1C)
-            : _colorForAlertLevel(highestKnmi);
+            ? scheme.error
+            : _colorForAlertLevel(highestKnmi, scheme);
+        final onAccentColor = hasActiveNlAlert
+            ? scheme.onError
+            : _onColorForAlertLevel(highestKnmi, scheme);
 
         final isOnline = appState.isOnline;
         final gpsRegion = appState.detectedGpsRegion;
@@ -232,16 +244,7 @@ class LiveCommandCard extends StatelessWidget {
         ];
 
         return Card(
-          color: accentColor.withValues(alpha: hasActiveNlAlert ? 0.22 : 0.14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(
-              color: accentColor.withValues(
-                alpha: hasActiveNlAlert ? 0.85 : 0.55,
-              ),
-              width: hasActiveNlAlert ? 1.8 : 1.0,
-            ),
-          ),
+          color: accentColor.withValues(alpha: hasActiveNlAlert ? 0.2 : 0.12),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -270,7 +273,7 @@ class LiveCommandCard extends StatelessWidget {
                                 ? Icons.campaign_rounded
                                 : Icons.thunderstorm_rounded,
                             size: 16,
-                            color: Colors.white,
+                            color: onAccentColor,
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -280,7 +283,7 @@ class LiveCommandCard extends StatelessWidget {
                                       : 'NL-ALERT ACTIEF')
                                 : 'KNMI ${highestKnmi.label.toUpperCase()}',
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: Colors.white,
+                              color: onAccentColor,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.5,
                             ),
@@ -329,8 +332,8 @@ class LiveCommandCard extends StatelessWidget {
                     const SizedBox(height: 10),
                     FilledButton.icon(
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFB71C1C),
-                        foregroundColor: Colors.white,
+                        backgroundColor: scheme.error,
+                        foregroundColor: scheme.onError,
                       ),
                       onPressed: () =>
                           appState.openNlAlertOnMap(primaryNlAlert),
@@ -382,12 +385,16 @@ class LiveCommandCard extends StatelessWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: _colorForAlertLevel(alert.level)
-                                .withValues(alpha: 0.22),
+                            color: _colorForAlertLevel(
+                              alert.level,
+                              scheme,
+                            ).withValues(alpha: 0.22),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: _colorForAlertLevel(alert.level)
-                                  .withValues(alpha: 0.55),
+                              color: _colorForAlertLevel(
+                                alert.level,
+                                scheme,
+                              ).withValues(alpha: 0.55),
                             ),
                           ),
                           child: Text(
@@ -682,22 +689,23 @@ class _SystemCheckTile extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
+    final successColor = paraatSuccessColor(scheme);
     final Color badgeColor;
     final Widget badgeWidget;
     switch (state) {
       case _CheckTileState.ok:
-        badgeColor = const Color(0xFF2E7D32);
-        badgeWidget = const Icon(
+        badgeColor = successColor;
+        badgeWidget = Icon(
           Icons.check_circle_rounded,
           size: 16,
-          color: Color(0xFF2E7D32),
+          color: successColor,
         );
       case _CheckTileState.warning:
-        badgeColor = const Color(0xFFEF6C00);
-        badgeWidget = const Icon(
+        badgeColor = scheme.secondary;
+        badgeWidget = Icon(
           Icons.warning_amber_rounded,
           size: 16,
-          color: Color(0xFFEF6C00),
+          color: scheme.secondary,
         );
       case _CheckTileState.error:
         badgeColor = scheme.error;
@@ -742,7 +750,7 @@ class _SystemCheckTile extends StatelessWidget {
                       leadingIcon,
                       size: 16,
                       color: state == _CheckTileState.ok
-                          ? const Color(0xFF2E7D32)
+                          ? successColor
                           : (state == _CheckTileState.error
                                 ? scheme.error
                                 : scheme.primary),

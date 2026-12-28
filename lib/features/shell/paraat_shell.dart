@@ -1,17 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_state.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/models/paraat_models.dart';
 import '../../core/widgets/paraat_common_widgets.dart';
 import '../guides/category_guides_page.dart';
 import '../home/home_page.dart';
 import '../knowledge/knowledge_base_page.dart';
 import '../maps/offline_map_page.dart';
+import '../news/news_page.dart';
 import '../noodplan/noodplan_page.dart';
+import '../radio/emergency_radio_page.dart';
 import '../radio/widgets/appbar_radio_button.dart';
-import '../search/global_search_page.dart';
-import '../settings/stick_settings_sheet.dart';
-import '../updates/update_center_sheet.dart';
+import 'paraat_drawer.dart';
 
 class ParaatShell extends StatefulWidget {
   const ParaatShell({super.key});
@@ -20,17 +21,69 @@ class ParaatShell extends StatefulWidget {
   State<ParaatShell> createState() => _ParaatShellState();
 }
 
-class _ParaatShellState extends State<ParaatShell> {
+class _ParaatShellState extends State<ParaatShell>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
   bool _mapTabVisited = false;
+  ParaatAppState? _attachedState;
 
-  static const _destinations = <({String label, IconData icon})>[
-    (label: 'Start', icon: Icons.shield_rounded),
-    (label: 'Noodplan', icon: Icons.assignment_turned_in_rounded),
-    (label: 'EHBO', icon: Icons.medical_services_rounded),
-    (label: 'Nood', icon: Icons.warning_amber_rounded),
-    (label: 'Kaarten', icon: Icons.map_rounded),
-    (label: 'Kennis', icon: Icons.menu_book_rounded),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(
+      length: ParaatTab.values.length,
+      vsync: this,
+    );
+    _tabController.addListener(_handleTabControllerChange);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final appState = ParaatScope.of(context);
+    if (!identical(_attachedState, appState)) {
+      _attachedState?.removeListener(_syncTabFromAppState);
+      _attachedState = appState;
+      appState.addListener(_syncTabFromAppState);
+      _syncTabFromAppState();
+    }
+  }
+
+  void _handleTabControllerChange() {
+    final appState = _attachedState;
+    if (appState == null) return;
+    final idx = _tabController.index;
+    if (idx == ParaatTab.kaarten.index && !_mapTabVisited) {
+      setState(() => _mapTabVisited = true);
+    }
+    if (appState.selectedNavIndex != idx) {
+      appState.selectNavIndex(idx);
+    }
+  }
+
+  void _syncTabFromAppState() {
+    final appState = _attachedState;
+    if (appState == null) return;
+    final target = appState.selectedNavIndex.clamp(
+      0,
+      ParaatTab.values.length - 1,
+    );
+    if (target == ParaatTab.kaarten.index && !_mapTabVisited) {
+      _mapTabVisited = true;
+    }
+    if (_tabController.index != target) {
+      _tabController.animateTo(target);
+    }
+  }
+
+  @override
+  void dispose() {
+    _attachedState?.removeListener(_syncTabFromAppState);
+    _tabController
+      ..removeListener(_handleTabControllerChange)
+      ..dispose();
+    super.dispose();
+  }
 
   Widget _buildBody(ParaatAppState appState, ThemeData theme) {
     if (appState.isLoading) {
@@ -67,22 +120,36 @@ class _ParaatShellState extends State<ParaatShell> {
       );
     }
 
-    if (appState.selectedNavIndex == 4) {
+    if (appState.selectedNavIndex == ParaatTab.kaarten.index) {
       _mapTabVisited = true;
     }
 
-    return IndexedStack(
-      index: appState.selectedNavIndex,
+    final onMapTab = appState.selectedNavIndex == ParaatTab.kaarten.index;
+
+    return TabBarView(
+      controller: _tabController,
+      // Op Kaarten staat horizontaal swipen uit zodat pannen op de kaart niet botst met tab-swipen.
+      physics: onMapTab ? const NeverScrollableScrollPhysics() : null,
       children: [
-        const HomePage(),
-        const NoodplanPage(),
-        const CategoryGuidesPage(category: ParaatCategory.ehbo),
-        const CategoryGuidesPage(
-          category: ParaatCategory.noodsituaties,
-          secondaryCategory: ParaatCategory.survival,
+        const _KeepAliveTab(child: HomePage()),
+        const _KeepAliveTab(child: NewsPage()),
+        const _KeepAliveTab(child: NoodplanPage()),
+        const _KeepAliveTab(
+          child: CategoryGuidesPage(category: ParaatCategory.ehbo),
         ),
-        _mapTabVisited ? const OfflineMapPage() : const SizedBox.shrink(),
-        const KnowledgeBasePage(),
+        const _KeepAliveTab(
+          child: CategoryGuidesPage(category: ParaatCategory.noodsituaties),
+        ),
+        const _KeepAliveTab(
+          child: CategoryGuidesPage(category: ParaatCategory.survival),
+        ),
+        _KeepAliveTab(
+          child: _mapTabVisited
+              ? const OfflineMapPage()
+              : const SizedBox.shrink(),
+        ),
+        const _KeepAliveTab(child: EmergencyRadioPage()),
+        const _KeepAliveTab(child: KnowledgeBasePage()),
       ],
     );
   }
@@ -91,133 +158,66 @@ class _ParaatShellState extends State<ParaatShell> {
   Widget build(BuildContext context) {
     final appState = ParaatScope.of(context);
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final isWide = MediaQuery.sizeOf(context).width >= 840;
-    final isOnline = appState.isOnline;
 
     return Scaffold(
+      drawer: const ParaatDrawer(),
       appBar: AppBar(
-        titleSpacing: 12,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: scheme.primary,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                Icons.shield_rounded,
-                color: scheme.onPrimary,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Flexible(
-              child: Text('PARAAT', overflow: TextOverflow.ellipsis),
-            ),
-            if (isWide) ...[
-              const SizedBox(width: 12),
-              OnlineStatusBadge(
-                isOnline: isOnline,
-                isLoading: appState.isRefreshingLive,
-                label: appState.isRefreshingLive
-                    ? 'Verversen...'
-                    : (isOnline == false
-                          ? 'Nederland • Offline'
-                          : 'Nederland • Live'),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-              ),
-            ],
-          ],
-        ),
-        actions: [
-          const AppBarRadioButton(),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            padding: const EdgeInsets.all(6),
-            tooltip: 'Updates controleren & bijwerken',
-            onPressed: () => showParaatUpdateCenterSheet(context),
+        centerTitle: true,
+        leading: Builder(
+          builder: (drawerCtx) => IconButton(
+            tooltip: 'Menu openen',
+            onPressed: () => Scaffold.of(drawerCtx).openDrawer(),
             icon: Badge(
               isLabelVisible: appState.hasPendingUpdates,
               smallSize: 8,
-              child: const Icon(Icons.system_update_alt_rounded),
+              child: const Icon(Icons.menu_rounded),
             ),
           ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            padding: const EdgeInsets.all(6),
-            tooltip: 'Zoeken (online & offline)',
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const GlobalSearchPage(),
-                ),
-              );
-            },
-            icon: const Icon(Icons.search_rounded),
-          ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            padding: const EdgeInsets.all(6),
-            tooltip: 'Bronvermelding, disclaimer & instellingen',
-            onPressed: () => showStickSettingsSheet(context),
-            icon: const Icon(Icons.info_outline_rounded),
-          ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            padding: const EdgeInsets.all(6),
-            tooltip: appState.themeMode == ThemeMode.dark
-                ? 'Licht thema (zonlicht)'
-                : 'Donker thema (batterijbesparing)',
-            onPressed: appState.toggleThemeMode,
-            icon: Icon(
-              appState.themeMode == ThemeMode.dark
-                  ? Icons.light_mode_rounded
-                  : Icons.dark_mode_rounded,
-            ),
-          ),
-          const SizedBox(width: 2),
-        ],
-      ),
-      body: isWide
-          ? Row(
-              children: [
-                NavigationRail(
-                  selectedIndex: appState.selectedNavIndex,
-                  onDestinationSelected: appState.selectNavIndex,
-                  labelType: NavigationRailLabelType.all,
-                  destinations: [
-                    for (final d in _destinations)
-                      NavigationRailDestination(
-                        icon: Icon(d.icon),
-                        label: Text(d.label),
-                      ),
+        ),
+        title: const ParaatAppBarTitle(),
+        actions: const [ParaatHomeActionButton(), SizedBox(width: 4)],
+        bottom: TabBar(
+          controller: _tabController,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          indicatorWeight: 3,
+          tabs: [
+            for (final tab in ParaatTab.values)
+              Tab(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(tab.icon, size: 18),
+                    const SizedBox(width: 6),
+                    Text(tab.label),
                   ],
                 ),
-                const VerticalDivider(width: 1),
-                Expanded(child: _buildBody(appState, theme)),
-              ],
-            )
-          : _buildBody(appState, theme),
-      bottomNavigationBar: isWide
-          ? null
-          : NavigationBar(
-              selectedIndex: appState.selectedNavIndex,
-              onDestinationSelected: appState.selectNavIndex,
-              destinations: [
-                for (final d in _destinations)
-                  NavigationDestination(icon: Icon(d.icon), label: d.label),
-              ],
-            ),
+              ),
+          ],
+        ),
+      ),
+      body: _buildBody(appState, theme),
     );
+  }
+}
+
+class _KeepAliveTab extends StatefulWidget {
+  const _KeepAliveTab({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeepAliveTab> createState() => _KeepAliveTabState();
+}
+
+class _KeepAliveTabState extends State<_KeepAliveTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }

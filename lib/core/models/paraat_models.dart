@@ -9,35 +9,30 @@ enum ParaatCategory {
     label: 'EHBO',
     subtitle: 'Directe medische hulp & stappenplannen',
     icon: Icons.medical_services_rounded,
-    accentColor: Color(0xFFE53935),
   ),
   noodsituaties(
     id: 'noodsituaties',
     label: 'Noodsituaties',
     subtitle: 'Stroomuitval, brand, overstroming',
     icon: Icons.warning_amber_rounded,
-    accentColor: Color(0xFFFB8C00),
   ),
   survival(
     id: 'survival',
     label: 'Survival',
     subtitle: 'Water, voedsel, warmte & onderdak',
     icon: Icons.forest_rounded,
-    accentColor: Color(0xFF43A047),
   ),
   kaarten(
     id: 'kaarten',
     label: 'Kaarten',
     subtitle: 'Offline kaart van Nederland & GPS',
     icon: Icons.map_rounded,
-    accentColor: Color(0xFF1E88E5),
   ),
   kennisbank(
     id: 'kennisbank',
     label: 'Kennisbank',
     subtitle: 'Handboeken, artikelen & video’s',
     icon: Icons.menu_book_rounded,
-    accentColor: Color(0xFF00897B),
   );
 
   const ParaatCategory({
@@ -45,14 +40,23 @@ enum ParaatCategory {
     required this.label,
     required this.subtitle,
     required this.icon,
-    required this.accentColor,
   });
 
   final String id;
   final String label;
   final String subtitle;
   final IconData icon;
-  final Color accentColor;
+
+  /// Thema-gekoppelde accentkleur uit het actieve [ColorScheme] (`flexscheme.dart`).
+  Color colorFor(ColorScheme scheme) {
+    return switch (this) {
+      ParaatCategory.ehbo => scheme.error,
+      ParaatCategory.noodsituaties => scheme.secondary,
+      ParaatCategory.survival => scheme.tertiary,
+      ParaatCategory.kaarten => scheme.primary,
+      ParaatCategory.kennisbank => scheme.primary,
+    };
+  }
 
   static ParaatCategory fromId(String id) {
     return ParaatCategory.values.firstWhere(
@@ -70,7 +74,6 @@ enum EmergencyPoiKind {
     filterLabel: 'Ziekenhuizen',
     legendLabel: 'Ziekenhuizen & Spoedeisende Hulp',
     icon: Icons.local_hospital_rounded,
-    color: Color(0xFFD32F2F),
     mapPriority: 0,
     minOverviewZoom: 0.0,
   ),
@@ -80,7 +83,6 @@ enum EmergencyPoiKind {
     filterLabel: 'Huisartsenpost',
     legendLabel: 'Huisartsenposten (HAP / Spoedpost)',
     icon: Icons.medical_services_rounded,
-    color: Color(0xFFC2185B),
     mapPriority: 1,
     minOverviewZoom: 0.0,
   ),
@@ -90,7 +92,6 @@ enum EmergencyPoiKind {
     filterLabel: 'Politie',
     legendLabel: 'Politiebureaus',
     icon: Icons.local_police_rounded,
-    color: Color(0xFF1565C0),
     mapPriority: 2,
     minOverviewZoom: 9.0,
   ),
@@ -100,7 +101,6 @@ enum EmergencyPoiKind {
     filterLabel: 'Brandweer',
     legendLabel: 'Brandweerkazernes',
     icon: Icons.local_fire_department_rounded,
-    color: Color(0xFFE65100),
     mapPriority: 3,
     minOverviewZoom: 9.0,
   ),
@@ -110,7 +110,6 @@ enum EmergencyPoiKind {
     filterLabel: 'AED',
     legendLabel: 'Openbare AED’s (zichtbaar bij inzoomen)',
     icon: Icons.monitor_heart_rounded,
-    color: Color(0xFF00897B),
     mapPriority: 6,
     minOverviewZoom: 11.5,
   ),
@@ -120,7 +119,6 @@ enum EmergencyPoiKind {
     filterLabel: 'Apotheken',
     legendLabel: 'Apotheken (zichtbaar bij inzoomen)',
     icon: Icons.local_pharmacy_rounded,
-    color: Color(0xFF2E7D32),
     mapPriority: 5,
     minOverviewZoom: 11.5,
   ),
@@ -130,7 +128,6 @@ enum EmergencyPoiKind {
     filterLabel: 'Drinkwater',
     legendLabel: 'Openbare drinkwatertappunten (zichtbaar bij inzoomen)',
     icon: Icons.water_drop_rounded,
-    color: Color(0xFF0288D1),
     mapPriority: 7,
     minOverviewZoom: 11.5,
   ),
@@ -140,7 +137,6 @@ enum EmergencyPoiKind {
     filterLabel: 'Gemeentehuis',
     legendLabel: 'Gemeentehuizen (nood-/informatiepunt)',
     icon: Icons.account_balance_rounded,
-    color: Color(0xFF6D4C41),
     mapPriority: 4,
     minOverviewZoom: 9.0,
   );
@@ -151,7 +147,6 @@ enum EmergencyPoiKind {
     required this.filterLabel,
     required this.legendLabel,
     required this.icon,
-    required this.color,
     required this.mapPriority,
     required this.minOverviewZoom,
   });
@@ -161,9 +156,22 @@ enum EmergencyPoiKind {
   final String filterLabel;
   final String legendLabel;
   final IconData icon;
-  final Color color;
   final int mapPriority;
   final double minOverviewZoom;
+
+  /// Thema-gekoppelde marker-/filterkleur uit het actieve [ColorScheme].
+  Color colorFor(ColorScheme scheme) {
+    return switch (this) {
+      EmergencyPoiKind.ziekenhuis => scheme.error,
+      EmergencyPoiKind.huisartsenpost => scheme.error,
+      EmergencyPoiKind.politie => scheme.primary,
+      EmergencyPoiKind.brandweer => scheme.secondary,
+      EmergencyPoiKind.aed => scheme.tertiary,
+      EmergencyPoiKind.apotheek => scheme.tertiary,
+      EmergencyPoiKind.drinkwater => scheme.primary,
+      EmergencyPoiKind.gemeentehuis => scheme.onSurfaceVariant,
+    };
+  }
 
   static final Map<String, EmergencyPoiKind> _byId = {
     for (final kind in values) kind.id: kind,
@@ -438,9 +446,9 @@ class ParaatPlace {
       emergencyKind?.icon ??
       (kind == 'stad' ? Icons.location_city_rounded : Icons.place_rounded);
 
-  Color get kindColor =>
-      emergencyKind?.color ??
-      (kind == 'stad' ? const Color(0xFF37474F) : const Color(0xFF1E88E5));
+  Color kindColorFor(ColorScheme scheme) =>
+      emergencyKind?.colorFor(scheme) ??
+      (kind == 'stad' ? scheme.onSurfaceVariant : scheme.primary);
 
   int get mapPriority => emergencyKind?.mapPriority ?? 8;
 

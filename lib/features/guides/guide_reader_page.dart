@@ -90,6 +90,8 @@ class _GuideReaderPageState extends State<GuideReaderPage> {
                 : null,
             icon: const Icon(Icons.text_increase_rounded),
           ),
+          const ParaatHomeActionButton(),
+          const SizedBox(width: 4),
         ],
       ),
       body: FutureBuilder<String>(
@@ -166,7 +168,7 @@ class _GuideReaderPageState extends State<GuideReaderPage> {
                         avatar: Icon(
                           cat.icon,
                           size: 18,
-                          color: cat.accentColor,
+                          color: cat.colorFor(scheme),
                         ),
                         label: Text(cat.label),
                       ),

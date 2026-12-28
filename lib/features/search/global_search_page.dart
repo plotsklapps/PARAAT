@@ -104,6 +104,8 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
               },
               icon: const Icon(Icons.close_rounded),
             ),
+          const ParaatHomeActionButton(),
+          const SizedBox(width: 4),
         ],
       ),
       body: ParaatPageContainer(
@@ -167,7 +169,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
                     child: ListTile(
                       leading: Icon(
                         _iconForHit(hit),
-                        color: hit.category.accentColor,
+                        color: hit.category.colorFor(scheme),
                       ),
                       title: Text(
                         hit.title,

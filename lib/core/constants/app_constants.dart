@@ -33,14 +33,17 @@ abstract final class ParaatConstants {
   static const double defaultMapZoom = 7.2;
 }
 
-/// Hoofdtabbladen in de navigatiebalk / NavigationRail.
+/// Hoofdtabbladen in de scrollbare TabBar onder de AppBar.
 enum ParaatTab {
   start(label: 'Start', icon: Icons.shield_rounded),
+  nieuws(label: 'Nieuws', icon: Icons.newspaper_rounded),
   noodplan(label: 'Noodplan', icon: Icons.assignment_turned_in_rounded),
   ehbo(label: 'EHBO', icon: Icons.medical_services_rounded),
-  nood(label: 'Nood', icon: Icons.warning_amber_rounded),
+  noodsituaties(label: 'Noodsituaties', icon: Icons.warning_amber_rounded),
+  survival(label: 'Survival', icon: Icons.forest_rounded),
   kaarten(label: 'Kaarten', icon: Icons.map_rounded),
-  kennis(label: 'Kennis', icon: Icons.menu_book_rounded);
+  noodradio(label: 'Noodradio', icon: Icons.radio_rounded),
+  kennisbank(label: 'Kennisbank', icon: Icons.menu_book_rounded);
 
   const ParaatTab({required this.label, required this.icon});
 

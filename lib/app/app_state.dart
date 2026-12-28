@@ -797,9 +797,12 @@ class ParaatScope extends InheritedNotifier<ParaatAppState> {
     required super.child,
   }) : super(notifier: state);
 
+  static ParaatAppState? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ParaatScope>()?.notifier;
+
   static ParaatAppState of(BuildContext context) {
-    final scope = context.dependOnInheritedWidgetOfExactType<ParaatScope>();
-    assert(scope != null, 'ParaatScope niet gevonden in widget tree');
-    return scope!.notifier!;
+    final notifier = maybeOf(context);
+    assert(notifier != null, 'ParaatScope niet gevonden in widget tree');
+    return notifier!;
   }
 }

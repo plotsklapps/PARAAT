@@ -61,7 +61,7 @@ class _CategoryGuidesPageState extends State<CategoryGuidesPage> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
           ParaatHeroCard(
-            accentColor: primaryCat.accentColor,
+            accentColor: primaryCat.colorFor(scheme),
             icon: primaryCat.icon,
             title: secondaryCat == null
                 ? primaryCat.label
@@ -179,11 +179,13 @@ class _GuideListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final badgeColor = guide.urgent ? scheme.error : guide.category.accentColor;
+    final badgeColor = guide.urgent
+        ? scheme.error
+        : guide.category.colorFor(scheme);
 
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
         onTap: () =>
             pushParaatPage<void>(context, GuideReaderPage(guide: guide)),
         child: Padding(

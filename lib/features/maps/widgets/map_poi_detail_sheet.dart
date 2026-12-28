@@ -32,6 +32,7 @@ Future<void> showMapPoiDetailSheet(
     builder: (sheetCtx) {
       final theme = Theme.of(sheetCtx);
       final scheme = theme.colorScheme;
+      final placeColor = place.kindColorFor(scheme);
       final firstEstimate = gpsEstimates?.first;
 
       return ParaatBottomSheetFrame(
@@ -41,13 +42,11 @@ Future<void> showMapPoiDetailSheet(
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: place.kindColor.withValues(alpha: 0.18),
+                color: placeColor.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: place.kindColor.withValues(alpha: 0.55),
-                ),
+                border: Border.all(color: placeColor.withValues(alpha: 0.55)),
               ),
-              child: Icon(place.kindIcon, color: place.kindColor, size: 28),
+              child: Icon(place.kindIcon, color: placeColor, size: 28),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -60,13 +59,13 @@ Future<void> showMapPoiDetailSheet(
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: place.kindColor,
+                      color: placeColor,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       place.kindLabel.toUpperCase(),
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: Colors.white,
+                        color: scheme.onPrimary,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.4,
                       ),

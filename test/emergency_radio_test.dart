@@ -147,7 +147,7 @@ void main() {
   });
 
   testWidgets(
-    'AppBarRadioButton toont compacte live pill zonder overflow op 360px scherm',
+    'ParaatAppBarTitle wisselt gecentreerd tussen PARAAT en live radio-pill',
     (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       await tester.binding.setSurfaceSize(const Size(360, 640));
@@ -166,50 +166,10 @@ void main() {
           child: MaterialApp(
             home: Scaffold(
               appBar: AppBar(
-                title: const Text('PARAAT'),
-                actions: [
-                  const AppBarRadioButton(),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints(
-                      minWidth: 36,
-                      minHeight: 36,
-                    ),
-                    padding: const EdgeInsets.all(6),
-                    onPressed: () {},
-                    icon: const Icon(Icons.system_update_alt_rounded),
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints(
-                      minWidth: 36,
-                      minHeight: 36,
-                    ),
-                    padding: const EdgeInsets.all(6),
-                    onPressed: () {},
-                    icon: const Icon(Icons.search_rounded),
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints(
-                      minWidth: 36,
-                      minHeight: 36,
-                    ),
-                    padding: const EdgeInsets.all(6),
-                    onPressed: () {},
-                    icon: const Icon(Icons.info_outline_rounded),
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints(
-                      minWidth: 36,
-                      minHeight: 36,
-                    ),
-                    padding: const EdgeInsets.all(6),
-                    onPressed: () {},
-                    icon: const Icon(Icons.light_mode_rounded),
-                  ),
-                ],
+                centerTitle: true,
+                leading: const Icon(Icons.menu_rounded),
+                title: const ParaatAppBarTitle(),
+                actions: const [Icon(Icons.home_rounded)],
               ),
               body: const SizedBox.shrink(),
             ),
@@ -217,16 +177,18 @@ void main() {
         ),
       );
 
-      // Inactief: gewoon radio-icoon
-      expect(find.byTooltip('Noodradio'), findsOneWidget);
+      // Inactief: toont PARAAT in het midden
+      expect(find.text('PARAAT'), findsOneWidget);
+      expect(find.byTooltip('Pauzeer radio'), findsNothing);
 
-      // Start radio: wordt een pill met zendernaam + pauzeknop
+      // Start radio: PARAAT wordt vervangen door de pill met zendernaam + pauzeknop
       await appState.radio.playStation(
         ParaatRadioStations.byId('rtv_utrecht')!,
         isOffline: false,
       );
       await tester.pumpAndSettle();
 
+      expect(find.text('PARAAT'), findsNothing);
       expect(find.text('RTV Utrecht'), findsOneWidget);
       expect(find.byTooltip('Pauzeer radio'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -236,6 +198,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(appState.radio.isPaused, isTrue);
       expect(find.byTooltip('Hervat radio'), findsOneWidget);
+
+      // Stop radio: PARAAT komt direct weer terug in het midden
+      await appState.radio.stop();
+      await tester.pumpAndSettle();
+      expect(find.text('PARAAT'), findsOneWidget);
     },
   );
 
@@ -253,12 +220,11 @@ void main() {
       await tester.pumpWidget(
         ParaatScope(
           state: appState,
-          child: const MaterialApp(home: EmergencyRadioPage()),
+          child: const MaterialApp(home: Scaffold(body: EmergencyRadioPage())),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Noodradio'), findsOneWidget);
       // Standaardzender is altijd NPO Radio 1.
       expect(appState.radio.currentStation?.id, 'npo_radio_1');
 
@@ -292,7 +258,12 @@ void main() {
         findsOneWidget,
       );
 
-      // Tik op info-icoon voor uitleg over losse FM-noodradio
+      // Scroll terug naar boven en tik op de infobalk voor uitleg over losse FM-noodradio
+      await tester.scrollUntilVisible(
+        find.byTooltip('Belangrijk: offline radio & noodpakket'),
+        -200,
+        scrollable: scrollable,
+      );
       await tester.tap(
         find.byTooltip('Belangrijk: offline radio & noodpakket'),
       );

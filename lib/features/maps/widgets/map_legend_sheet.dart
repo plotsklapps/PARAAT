@@ -19,13 +19,13 @@ Future<void> showMapLegendSheet(BuildContext context) {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final kind in EmergencyPoiKind.values)
-              _LegendRow(color: kind.color, label: kind.legendLabel),
-            const _LegendRow(
-              color: Color(0xFF1565C0),
+              _LegendRow(color: kind.colorFor(scheme), label: kind.legendLabel),
+            _LegendRow(
+              color: scheme.primary,
               label: 'Berekende route over wegen/fietspaden (online)',
             ),
-            const _LegendRow(
-              color: Color(0xFFD84315),
+            _LegendRow(
+              color: scheme.secondary,
               label: 'Directe koers & afstand (offline schatting)',
             ),
             const SizedBox(height: 14),
@@ -83,6 +83,7 @@ class _LegendRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
@@ -93,7 +94,7 @@ class _LegendRow extends StatelessWidget {
             decoration: BoxDecoration(
               color: color,
               borderRadius: BorderRadius.circular(5),
-              border: Border.all(color: Colors.white24),
+              border: Border.all(color: scheme.outlineVariant),
             ),
           ),
           const SizedBox(width: 12),

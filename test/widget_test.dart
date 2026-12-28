@@ -310,26 +310,52 @@ void main() {
 
     expect(find.text('PARAAT'), findsOneWidget);
     expect(find.text('KNMI CODE GROEN'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Officiële overheidswebsites (NL)'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Officiële overheidswebsites (NL)'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(TabBar), findsOneWidget);
 
-    // Ga naar Mijn Noodplan-tab
+    // Open de Drawer via het menu-icoon linksboven
+    await tester.tap(find.byTooltip('Menu openen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Updates'), findsOneWidget);
+    expect(find.text('Zoeken'), findsOneWidget);
+    expect(find.text('Donker thema'), findsOneWidget);
+    expect(find.text('Bronnen, disclaimer & opslag'), findsOneWidget);
+    expect(find.text('Instellingen (binnenkort)'), findsOneWidget);
+
+    // Sluit de Drawer
+    await tester.tapAt(const Offset(1100, 400));
+    await tester.pumpAndSettle();
+
+    // Ga naar het eigen Nieuws-tabblad (NOS Binnenland)
+    await tester.tap(find.text('Nieuws').first);
+    await tester.pumpAndSettle();
+    expect(find.text('NOS Nieuws (Binnenland)'), findsOneWidget);
+
+    // Ga naar Mijn Noodplan-tab via de scrollbare TabBar
     await tester.tap(find.text('Noodplan').first);
     await tester.pumpAndSettle();
     expect(find.text('Mijn Noodplan (Denk vooruit)'), findsOneWidget);
     expect(find.text('RTV Utrecht'), findsOneWidget);
 
-    // Ga naar Nood-tab (bevat ook Cyberaanval)
-    await tester.tap(find.text('Nood').first);
+    // Ga naar Noodsituaties-tab (bevat ook Cyberaanval)
+    await tester.tap(find.text('Noodsituaties').first);
     await tester.pumpAndSettle();
     expect(find.text('Cyberaanval & digitale uitval'), findsWidgets);
 
-    // Ga naar Kennis-tab
-    await tester.tap(find.text('Kennis').first);
+    // Ga naar het eigen Noodradio-tabblad
+    await tester.tap(find.text('Noodradio').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Directe noodzenders'), findsOneWidget);
+
+    // Home-knop rechtsboven gaat direct terug naar Start
+    await tester.tap(find.byTooltip('Naar Start'));
+    await tester.pumpAndSettle();
+    expect(find.text('KNMI CODE GROEN'), findsOneWidget);
+
+    // Ga naar Kennisbank-tab (scrollbare TabBar)
+    await tester.ensureVisible(find.text('Kennisbank').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kennisbank').first);
     await tester.pumpAndSettle();
     expect(find.text('PARAAT Nederland Startgids (PDF)'), findsOneWidget);
   });

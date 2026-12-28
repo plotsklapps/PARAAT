@@ -199,15 +199,16 @@ void main() {
       await tester.tap(find.text('Open Updates'));
       await tester.pumpAndSettle();
 
-      // 3 onderdelen hebben updates nodig (KNMI, Noodlocaties, Radio); kaart is al Actueel!
+      // 4 onderdelen hebben updates nodig (NL-Alert/KNMI, NOS Nieuws, Noodlocaties, Radio); kaart is al Actueel!
       expect(find.text('Updates voor PARAAT'), findsOneWidget);
+      expect(find.text('NOS Nieuwsberichten'), findsOneWidget);
       expect(find.text('Actueel'), findsOneWidget);
-      expect(find.text('Werk updates bij (3)'), findsOneWidget);
+      expect(find.text('Werk updates bij (4)'), findsOneWidget);
 
-      await tester.tap(find.text('Werk updates bij (3)'));
+      await tester.tap(find.text('Werk updates bij (4)'));
       await tester.pumpAndSettle();
 
-      // Kaart werd overgeslagen, de overige 3 zijn bijgewerkt!
+      // Kaart werd overgeslagen, de overige 4 onderdelen zijn bijgewerkt!
       expect(fakeMap.mapDownloadCalls, 0);
       expect(fakeLive.fetchCount, 1);
       expect(fakeMap.placesDownloadCalls, 1);
@@ -217,7 +218,7 @@ void main() {
         find.text('Alle updates zijn succesvol bijgewerkt!'),
         findsOneWidget,
       );
-      expect(find.byIcon(Icons.check_circle_rounded), findsAtLeastNWidgets(4));
+      expect(find.byIcon(Icons.check_circle_rounded), findsAtLeastNWidgets(5));
       expect(find.text('Opnieuw controleren'), findsOneWidget);
       expect(appState.hasPendingUpdates, isFalse);
       expect(tester.takeException(), isNull);

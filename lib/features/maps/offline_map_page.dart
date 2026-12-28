@@ -717,14 +717,14 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
               message: '${place.name} (${place.kindLabel})',
               child: Container(
                 decoration: BoxDecoration(
-                  color: place.kindColor,
+                  color: place.kindColorFor(scheme),
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
-                  boxShadow: const [
+                  border: Border.all(color: scheme.surface, width: 2),
+                  boxShadow: [
                     BoxShadow(
-                      color: Colors.black45,
+                      color: scheme.shadow.withValues(alpha: 0.45),
                       blurRadius: 4,
-                      offset: Offset(0, 2),
+                      offset: const Offset(0, 2),
                     ),
                   ],
                 ),
@@ -733,16 +733,16 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                   size: _selectedPlace == place
                       ? 22
                       : (_currentZoom >= 11 ? 18 : 14),
-                  color: Colors.white,
+                  color: scheme.onPrimary,
                 ),
               ),
             ),
           ),
         ),
       if (_pointFrom != null)
-        _buildPinMarker(_pointFrom!, 'A', const Color(0xFF1B5E20)),
+        _buildPinMarker(_pointFrom!, 'A', paraatSuccessColor(scheme), scheme),
       if (_pointTo != null)
-        _buildPinMarker(_pointTo!, 'B', const Color(0xFF0D47A1)),
+        _buildPinMarker(_pointTo!, 'B', scheme.primary, scheme),
       if (_gpsPosition != null)
         Marker(
           point: _gpsPosition!,
@@ -759,13 +759,13 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
             decoration: BoxDecoration(
               color: scheme.primary,
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 2),
+              border: Border.all(color: scheme.surface, width: 2),
             ),
             child: Center(
               child: Text(
                 '${i + 1}',
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: scheme.onPrimary,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                 ),
@@ -776,7 +776,12 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
     ];
   }
 
-  Marker _buildPinMarker(LatLng point, String letter, Color color) {
+  Marker _buildPinMarker(
+    LatLng point,
+    String letter,
+    Color color,
+    ColorScheme scheme,
+  ) {
     return Marker(
       point: point,
       width: 36,
@@ -785,20 +790,20 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
         decoration: BoxDecoration(
           color: color,
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 2.5),
-          boxShadow: const [
+          border: Border.all(color: scheme.surface, width: 2.5),
+          boxShadow: [
             BoxShadow(
-              color: Colors.black54,
+              color: scheme.shadow.withValues(alpha: 0.54),
               blurRadius: 4,
-              offset: Offset(0, 2),
+              offset: const Offset(0, 2),
             ),
           ],
         ),
         child: Center(
           child: Text(
             letter,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: scheme.onPrimary,
               fontWeight: FontWeight.w900,
             ),
           ),
@@ -892,8 +897,8 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
         if (alert.polygon.length >= 3)
           Polygon(
             points: alert.polygon,
-            color: const Color(0xFFC62828).withValues(alpha: 0.24),
-            borderColor: const Color(0xFFC62828),
+            color: scheme.error.withValues(alpha: 0.24),
+            borderColor: scheme.error,
             borderStrokeWidth: 2.5,
           ),
     ];
@@ -925,7 +930,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
             initialZoom: _currentZoom,
             minZoom: minZoom,
             maxZoom: maxZoom,
-            backgroundColor: const Color(0xFF14263A),
+            backgroundColor: scheme.surfaceContainerLowest,
             onPositionChanged: (camera, hasGesture) {
               setState(() {
                 _currentZoom = camera.zoom;
@@ -967,9 +972,8 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                     point: _gpsPosition!,
                     radius: _gpsAccuracyMeters!.clamp(6.0, 250.0),
                     useRadiusInMeter: true,
-                    color: const Color(0xFF00B0FF).withValues(alpha: 0.16),
-                    borderColor: const Color(0xFF00B0FF)
-                        .withValues(alpha: 0.45),
+                    color: scheme.tertiary.withValues(alpha: 0.16),
+                    borderColor: scheme.tertiary.withValues(alpha: 0.45),
                     borderStrokeWidth: 1.5,
                   ),
                 ],
@@ -980,15 +984,15 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                   Polyline(
                     points: _activeEstimate!.points,
                     color: _activeEstimate!.isOfflineFallback
-                        ? const Color(0xFF4E1B00)
-                        : const Color(0xFF0A1D42),
+                        ? scheme.onSecondaryContainer
+                        : scheme.onPrimaryContainer,
                     strokeWidth: 9,
                   ),
                   Polyline(
                     points: _activeEstimate!.points,
                     color: _activeEstimate!.isOfflineFallback
-                        ? const Color(0xFFD84315)
-                        : const Color(0xFF1565C0),
+                        ? scheme.secondary
+                        : scheme.primary,
                     strokeWidth: 5,
                   ),
                 ],
@@ -998,7 +1002,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                 polylines: [
                   Polyline(
                     points: _measurePoints,
-                    color: Colors.cyanAccent,
+                    color: scheme.tertiary,
                     strokeWidth: 4,
                   ),
                 ],
@@ -1068,18 +1072,18 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                     const SizedBox(height: 8),
                     Card(
                       elevation: 4,
-                      color: const Color(0xFFB71C1C),
+                      color: scheme.error,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Padding(
-                              padding: EdgeInsets.only(top: 2),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
                               child: Icon(
                                 Icons.campaign_rounded,
                                 size: 18,
-                                color: Colors.white,
+                                color: scheme.onError,
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -1089,7 +1093,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                                 maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: Colors.white,
+                                  color: scheme.onError,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -1099,10 +1103,10 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                               tooltip: 'Sluit NL-Alert melding',
                               onPressed: () =>
                                   setState(() => _highlightedNlAlert = null),
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.close_rounded,
                                 size: 18,
-                                color: Colors.white,
+                                color: scheme.onError,
                               ),
                             ),
                           ],
@@ -1149,7 +1153,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                             dense: true,
                             leading: Icon(
                               place.kindIcon,
-                              color: place.kindColor,
+                              color: place.kindColorFor(scheme),
                             ),
                             title: Text(
                               place.name,
@@ -1312,6 +1316,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
   }
 
   Widget _buildFilterChipBar(ParaatAppState appState, bool onlinePdok) {
+    final scheme = Theme.of(context).colorScheme;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -1378,7 +1383,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
           for (final kind in EmergencyPoiKind.values) ...[
             const SizedBox(width: 6),
             FilterChip(
-              avatar: Icon(kind.icon, size: 16, color: kind.color),
+              avatar: Icon(kind.icon, size: 16, color: kind.colorFor(scheme)),
               label: Text(kind.filterLabel),
               selected: _enabledPoiKinds.contains(kind),
               onSelected: (selected) => setState(() {

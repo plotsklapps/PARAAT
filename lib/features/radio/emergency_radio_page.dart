@@ -12,7 +12,11 @@ import 'widgets/fm_tuner_dial.dart';
 /// Volledige Noodradio-pagina met tastbare FM-tuner, directe publieke
 /// noodzenders, favorieten-dropdown (max. 6) en regionale rampenzenders.
 class EmergencyRadioPage extends StatefulWidget {
-  const EmergencyRadioPage({super.key});
+  const EmergencyRadioPage({super.key, this.embedded = true});
+
+  /// Wanneer `true` wordt de pagina zonder eigen Scaffold/AppBar gerenderd
+  /// zodat hij direct in de hoofd-TabBarView past.
+  final bool embedded;
 
   @override
   State<EmergencyRadioPage> createState() => _EmergencyRadioPageState();
@@ -171,19 +175,8 @@ class _EmergencyRadioPageState extends State<EmergencyRadioPage> {
     // Standaardzender is altijd NPO Radio 1.
     radio.ensureDefaultStation(ParaatRadioStations.npoRadio1);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Noodradio'),
-        actions: [
-          IconButton(
-            tooltip: 'Belangrijk: offline radio & noodpakket',
-            onPressed: () => _showOfflineRadioInfoSheet(context),
-            icon: const Icon(Icons.info_outline_rounded),
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: ListenableBuilder(
+    final content = ParaatPageContainer(
+      child: ListenableBuilder(
         listenable: Listenable.merge([appState, radio]),
         builder: (context, _) {
           final current = radio.currentStation ?? ParaatRadioStations.npoRadio1;
@@ -199,83 +192,95 @@ class _EmergencyRadioPageState extends State<EmergencyRadioPage> {
             children: [
               // Wanneer offline: altijd prominent tonen. Online: subtiel + info-icoon.
               if (isOffline) ...[
-                Card(
-                  color: scheme.errorContainer.withValues(alpha: 0.55),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.wifi_off_rounded,
-                          color: scheme.onErrorContainer,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Geen internet — live radio niet beschikbaar',
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  color: scheme.onErrorContainer,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Zonder internet kan een telefoon geen radio afspelen. '
-                                'Gebruik een losse (standalone) FM-noodradio en stem af '
-                                'op de frequenties hieronder.',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: scheme.onErrorContainer,
-                                  height: 1.4,
-                                ),
-                              ),
-                            ],
+                InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => _showOfflineRadioInfoSheet(context),
+                  child: Card(
+                    color: scheme.errorContainer.withValues(alpha: 0.55),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.wifi_off_rounded,
+                            color: scheme.onErrorContainer,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Geen internet — live radio niet beschikbaar',
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    color: scheme.onErrorContainer,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Zonder internet kan een telefoon geen radio afspelen. '
+                                  'Gebruik een losse (standalone) FM-noodradio en stem af '
+                                  'op de frequenties hieronder.',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: scheme.onErrorContainer,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            Icons.info_outline_rounded,
+                            size: 18,
+                            color: scheme.onErrorContainer,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 12),
               ] else ...[
-                InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => _showOfflineRadioInfoSheet(context),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: scheme.outlineVariant),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.info_outline_rounded,
-                          size: 18,
-                          color: scheme.primary,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Live luisteren vereist internet. Zonder internet is een losse FM-noodradio nodig.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
+                Tooltip(
+                  message: 'Belangrijk: offline radio & noodpakket',
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => _showOfflineRadioInfoSheet(context),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: scheme.outlineVariant),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.info_outline_rounded,
+                            size: 18,
+                            color: scheme.primary,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Live luisteren vereist internet. Zonder internet is een losse FM-noodradio nodig.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
-                        ),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          size: 18,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ],
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -661,7 +666,7 @@ class _EmergencyRadioPageState extends State<EmergencyRadioPage> {
                                 ? Icons.star_rounded
                                 : Icons.star_outline_rounded,
                             color: radio.isFavorite(s.id)
-                                ? const Color(0xFFE6A100)
+                                ? scheme.secondary
                                 : scheme.onSurfaceVariant,
                           ),
                         ),
@@ -676,6 +681,24 @@ class _EmergencyRadioPageState extends State<EmergencyRadioPage> {
           );
         },
       ),
+    );
+
+    if (widget.embedded) return content;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Noodradio'),
+        actions: [
+          IconButton(
+            tooltip: 'Belangrijk: offline radio & noodpakket',
+            onPressed: () => _showOfflineRadioInfoSheet(context),
+            icon: const Icon(Icons.info_outline_rounded),
+          ),
+          const ParaatHomeActionButton(),
+          const SizedBox(width: 4),
+        ],
+      ),
+      body: content,
     );
   }
 }
@@ -789,7 +812,7 @@ class _PresetStationCard extends StatelessWidget {
                         : Icons.star_outline_rounded,
                     size: 18,
                     color: isFavorite
-                        ? const Color(0xFFE6A100)
+                        ? scheme.secondary
                         : fgColor.withValues(alpha: 0.65),
                   ),
                 ),

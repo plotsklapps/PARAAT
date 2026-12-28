@@ -4,7 +4,6 @@ import '../../app/app_state.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/data/nl_provinces.dart';
 import '../../core/models/paraat_models.dart';
-import '../../core/services/live_gov_service.dart';
 import '../../core/utils/external_launcher.dart';
 import '../../core/widgets/paraat_common_widgets.dart';
 import '../guides/guide_reader_page.dart';
@@ -58,15 +57,6 @@ class HomePage extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           const _OfficialLinksGrid(),
-          if (appState.liveSnapshot.govNews.isNotEmpty) ...[
-            const SizedBox(height: 26),
-            const ParaatSectionHeader(
-              icon: Icons.newspaper_rounded,
-              title: 'Actueel in Nederland (NOS Binnenland)',
-            ),
-            const SizedBox(height: 10),
-            _RecentNewsList(items: appState.liveSnapshot.govNews),
-          ],
           const SizedBox(height: 20),
           const _DisclaimerCard(),
         ],
@@ -140,7 +130,7 @@ class _PreparednessSection extends StatelessWidget {
         );
 
         final checklistCard = _QuickActionCard(
-          accentColor: const Color(0xFF43A047),
+          accentColor: scheme.tertiary,
           icon: Icons.checklist_rounded,
           title: '72-uurs Noodpakket (Denk vooruit)',
           subtitle:
@@ -271,9 +261,10 @@ class _UrgentGuidesGrid extends StatelessWidget {
           ),
           itemBuilder: (context, index) {
             final guide = guides[index];
+            final catColor = guide.category.colorFor(scheme);
             return Card(
+              clipBehavior: Clip.antiAlias,
               child: InkWell(
-                borderRadius: BorderRadius.circular(16),
                 onTap: () => pushParaatPage<void>(
                   context,
                   GuideReaderPage(guide: guide),
@@ -286,15 +277,10 @@ class _UrgentGuidesGrid extends StatelessWidget {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: guide.category.accentColor.withValues(
-                            alpha: 0.18,
-                          ),
+                          color: catColor.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Icon(
-                          guide.category.icon,
-                          color: guide.category.accentColor,
-                        ),
+                        child: Icon(guide.category.icon, color: catColor),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -400,42 +386,6 @@ class _OfficialLinksGrid extends StatelessWidget {
           },
         );
       },
-    );
-  }
-}
-
-class _RecentNewsList extends StatelessWidget {
-  const _RecentNewsList({required this.items});
-
-  final List<GovNewsItem> items;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        for (final item in items.take(4)) ...[
-          Card(
-            child: ListTile(
-              title: Text(
-                item.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: item.summary.isNotEmpty
-                  ? Text(
-                      item.summary,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    )
-                  : null,
-              trailing: const Icon(Icons.open_in_new_rounded, size: 18),
-              onTap: () => launchExternalUrl(context, item.url),
-            ),
-          ),
-          const SizedBox(height: 8),
-        ],
-      ],
     );
   }
 }

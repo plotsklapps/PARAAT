@@ -46,6 +46,8 @@ dependencies:
   http: ^1.7.0
   xml: ^7.4.0
   wakelock_plus: ^1.8.0
+  flex_color_scheme: ^9.0.0
+  cupertino_ui: ^1.1.8
 
 dev_dependencies:
   flutter_test:
@@ -72,6 +74,11 @@ flutter:
     - assets/demo_stick/05_Kennisbank/artikelen/
     - assets/demo_stick/05_Kennisbank/handboeken/
     - assets/demo_stick/05_Kennisbank/videos/
+
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/inter.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

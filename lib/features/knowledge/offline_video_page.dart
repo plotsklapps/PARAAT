@@ -79,7 +79,10 @@ class _OfflineVideoPageState extends State<OfflineVideoPage> {
     final controller = _controller;
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.video.title)),
+      appBar: AppBar(
+        title: Text(widget.video.title),
+        actions: const [ParaatHomeActionButton(), SizedBox(width: 4)],
+      ),
       body: ParaatPageContainer(
         maxWidth: 860,
         child: ListView(
@@ -88,14 +91,16 @@ class _OfflineVideoPageState extends State<OfflineVideoPage> {
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
               child: Container(
-                color: Colors.black,
+                color: scheme.inverseSurface,
                 constraints: const BoxConstraints(minHeight: 220),
                 child: _loading
-                    ? const AspectRatio(
+                    ? AspectRatio(
                         aspectRatio: 16 / 9,
                         child: ParaatLoadingView(
                           message: 'Instructievideo laden...',
-                          textColor: Colors.white70,
+                          textColor: scheme.onInverseSurface.withValues(
+                            alpha: 0.78,
+                          ),
                         ),
                       )
                     : _error != null || controller == null
@@ -114,7 +119,7 @@ class _OfflineVideoPageState extends State<OfflineVideoPage> {
                               _error ?? 'Kon video niet laden.',
                               textAlign: TextAlign.center,
                               style: theme.textTheme.bodyMedium?.copyWith(
-                                color: Colors.white,
+                                color: scheme.onInverseSurface,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -122,7 +127,9 @@ class _OfflineVideoPageState extends State<OfflineVideoPage> {
                               'Tip: op desktop kun je het bestand ook direct openen vanaf de USB-stick: ${widget.video.relativePath}',
                               textAlign: TextAlign.center,
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: Colors.white70,
+                                color: scheme.onInverseSurface.withValues(
+                                  alpha: 0.78,
+                                ),
                               ),
                             ),
                           ],

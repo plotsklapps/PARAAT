@@ -86,10 +86,11 @@ class _FmTunerPanelState extends State<FmTunerPanel> {
       widget.frequencyMhz,
     );
 
+    final successColor = paraatSuccessColor(scheme);
     final statusColor = widget.isOffline
         ? scheme.error
         : (isPlaying
-              ? const Color(0xFF2E7D32)
+              ? successColor
               : (isConnecting ? scheme.primary : scheme.outline));
     final statusLabel = widget.isOffline
         ? 'OFFLINE'
@@ -116,7 +117,7 @@ class _FmTunerPanelState extends State<FmTunerPanel> {
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: isPlaying
-                      ? const Color(0xFF2E7D32).withValues(alpha: 0.6)
+                      ? successColor.withValues(alpha: 0.6)
                       : scheme.outlineVariant,
                 ),
               ),
@@ -182,7 +183,7 @@ class _FmTunerPanelState extends State<FmTunerPanel> {
                               ? Icons.star_rounded
                               : Icons.star_outline_rounded,
                           color: widget.isFavorite
-                              ? const Color(0xFFE6A100)
+                              ? scheme.secondary
                               : scheme.onSurfaceVariant,
                         ),
                       ),
@@ -260,7 +261,7 @@ class _FmTunerPanelState extends State<FmTunerPanel> {
                             frequencyMhz: widget.frequencyMhz,
                             stations: ParaatRadioStations.fmTunerStations,
                             tickColor: scheme.onSurfaceVariant,
-                            markerColor: const Color(0xFF2E7D32),
+                            markerColor: successColor,
                             needleColor: scheme.error,
                             labelStyle:
                                 theme.textTheme.labelSmall?.copyWith(

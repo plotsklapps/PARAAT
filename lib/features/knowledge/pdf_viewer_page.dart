@@ -72,6 +72,8 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
             },
             icon: const Icon(Icons.zoom_in_rounded),
           ),
+          const ParaatHomeActionButton(),
+          const SizedBox(width: 4),
         ],
       ),
       body: FutureBuilder<Uint8List>(

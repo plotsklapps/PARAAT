@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'app/app_state.dart';
-import 'app/theme.dart';
 import 'features/shell/paraat_shell.dart';
+import 'flexscheme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -71,8 +71,8 @@ class _ParaatAppState extends State<ParaatApp> with WidgetsBindingObserver {
           return MaterialApp(
             title: 'PARAAT',
             debugShowCheckedModeBanner: false,
-            theme: ParaatTheme.light(),
-            darkTheme: ParaatTheme.dark(),
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
             themeMode: _appState.themeMode,
             home: const ParaatShell(),
           );

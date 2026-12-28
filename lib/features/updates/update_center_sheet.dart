@@ -97,16 +97,16 @@ class _ParaatUpdateCenterSheetState extends State<_ParaatUpdateCenterSheet> {
   bool _initialized = false;
   bool _checking = true;
   bool _updatingAll = false;
-  bool _removingMap = false;
   String? _bannerMessage;
   bool _bannerIsError = false;
 
-  DownloadedMapStatus _localMapStatus = const DownloadedMapStatus(
-    exists: false,
-  );
   MapReleaseManifest? _remoteManifest;
 
   _UpdateItemState _liveGovState = const _UpdateItemState(
+    status: _UpdateItemStatus.checking,
+    subtitle: 'Status controleren...',
+  );
+  _UpdateItemState _newsState = const _UpdateItemState(
     status: _UpdateItemStatus.checking,
     subtitle: 'Status controleren...',
   );
@@ -150,6 +150,7 @@ class _ParaatUpdateCenterSheetState extends State<_ParaatUpdateCenterSheet> {
 
   List<_UpdateItemState> get _allItems => [
     _liveGovState,
+    _newsState,
     _mapState,
     _placesState,
     _radioState,
@@ -159,7 +160,8 @@ class _ParaatUpdateCenterSheetState extends State<_ParaatUpdateCenterSheet> {
 
   String? _buildPendingSummary() {
     final names = <String>[
-      if (_liveGovState.needsUpdate) 'KNMI & NL-Alert',
+      if (_liveGovState.needsUpdate) 'NL-Alert & KNMI',
+      if (_newsState.needsUpdate) 'NOS nieuws',
       if (_mapState.needsUpdate) 'offline kaart',
       if (_placesState.needsUpdate) 'noodlocaties',
       if (_radioState.needsUpdate) 'noodradio-zenders',
@@ -194,6 +196,10 @@ class _ParaatUpdateCenterSheetState extends State<_ParaatUpdateCenterSheet> {
         status: _UpdateItemStatus.checking,
         subtitle: 'Controleren...',
       );
+      _newsState = const _UpdateItemState(
+        status: _UpdateItemStatus.checking,
+        subtitle: 'Controleren...',
+      );
       _mapState = const _UpdateItemState(
         status: _UpdateItemStatus.checking,
         subtitle: 'Controleren...',
@@ -224,20 +230,33 @@ class _ParaatUpdateCenterSheetState extends State<_ParaatUpdateCenterSheet> {
 
     final now = DateTime.now();
 
-    // 1. KNMI & Rijksoverheid
+    // 1. NL-Alert & KNMI-meldingen
     final lastLive = appState.liveSnapshot.lastSyncedAt;
-    final liveStale =
+    final alertsStale =
         appState.isOnline != true ||
         lastLive == null ||
         now.difference(lastLive) > const Duration(minutes: 15);
     final liveState = _UpdateItemState(
-      status: liveStale
+      status: alertsStale
           ? _UpdateItemStatus.updateAvailable
           : _UpdateItemStatus.upToDate,
       subtitle: lastLive != null
-          ? 'Laatste verversing: ${formatDutchDateTimeShort(lastLive)}'
-          : 'Nog niet ververst',
-      detail: liveStale ? 'Nieuwe meldingen ophalen' : null,
+          ? 'Weer- & noodmeldingen • Ververst: ${formatDutchDateTimeShort(lastLive)}'
+          : 'Nog niet opgehaald',
+      detail: alertsStale ? 'Actuele NL-Alerts & KNMI-meldingen ophalen' : null,
+    );
+
+    // 2. NOS Nieuwsberichten (Binnenland)
+    final newsCount = appState.liveSnapshot.govNews.length;
+    final newsStale = alertsStale || newsCount == 0;
+    final newsState = _UpdateItemState(
+      status: newsStale
+          ? _UpdateItemStatus.updateAvailable
+          : _UpdateItemStatus.upToDate,
+      subtitle: lastLive != null && newsCount > 0
+          ? '$newsCount NOS-berichten • Ververst: ${formatDutchDateTimeShort(lastLive)}'
+          : 'Nog geen berichten gesynchroniseerd',
+      detail: newsStale ? 'Laatste NOS Binnenland-berichten ophalen' : null,
     );
 
     // 2. Offline kaart van Nederland (1× per kwartaal)
@@ -340,9 +359,9 @@ class _ParaatUpdateCenterSheetState extends State<_ParaatUpdateCenterSheet> {
     );
 
     setState(() {
-      _localMapStatus = localStatus;
       _remoteManifest = remote;
       _liveGovState = liveState;
+      _newsState = newsState;
       _mapState = mapState;
       _placesState = placesState;
       _radioState = radioState;
@@ -372,34 +391,65 @@ class _ParaatUpdateCenterSheetState extends State<_ParaatUpdateCenterSheet> {
 
     var failures = 0;
 
-    // 1. KNMI & Rijksoverheid verversen (alleen als update nodig is)
-    if (_liveGovState.needsUpdate) {
+    // 1 & 2. NL-Alert, KNMI & NOS Nieuwsberichten verversen (alleen als update nodig is)
+    if (_liveGovState.needsUpdate || _newsState.needsUpdate) {
+      final updateAlerts = _liveGovState.needsUpdate;
+      final updateNews = _newsState.needsUpdate;
       setState(() {
-        _liveGovState = _liveGovState.copyWith(
-          status: _UpdateItemStatus.updating,
-          detail: 'KNMI-waarschuwingen & Rijksoverheid ophalen...',
-          clearProgress: true,
-        );
+        if (updateAlerts) {
+          _liveGovState = _liveGovState.copyWith(
+            status: _UpdateItemStatus.updating,
+            detail: 'NL-Alert & KNMI-meldingen ophalen...',
+            clearProgress: true,
+          );
+        }
+        if (updateNews) {
+          _newsState = _newsState.copyWith(
+            status: _UpdateItemStatus.updating,
+            detail: 'Laatste NOS-nieuwsberichten synchroniseren...',
+            clearProgress: true,
+          );
+        }
       });
       await appState.refreshLiveData();
       if (!mounted) return;
       if (appState.isOnline == true) {
         final ts = appState.liveSnapshot.lastSyncedAt;
+        final fetchedNews = appState.liveSnapshot.govNews.length;
         setState(() {
-          _liveGovState = _UpdateItemState(
-            status: _UpdateItemStatus.done,
-            subtitle: ts != null
-                ? 'Bijgewerkt op ${formatDutchDateTimeShort(ts)}'
-                : 'Zojuist bijgewerkt',
-          );
+          if (updateAlerts) {
+            _liveGovState = _UpdateItemState(
+              status: _UpdateItemStatus.done,
+              subtitle: ts != null
+                  ? 'Weer- & noodmeldingen • Bijgewerkt op ${formatDutchDateTimeShort(ts)}'
+                  : 'Zojuist bijgewerkt',
+            );
+          }
+          if (updateNews) {
+            _newsState = _UpdateItemState(
+              status: _UpdateItemStatus.done,
+              subtitle: ts != null
+                  ? '$fetchedNews NOS-berichten • Gesynchroniseerd om ${formatHourMinute(ts)}'
+                  : '$fetchedNews NOS-berichten gesynchroniseerd',
+            );
+          }
         });
       } else {
         failures++;
         setState(() {
-          _liveGovState = _liveGovState.copyWith(
-            status: _UpdateItemStatus.error,
-            detail: 'Geen internetverbinding om meldingen op te halen.',
-          );
+          if (updateAlerts) {
+            _liveGovState = _liveGovState.copyWith(
+              status: _UpdateItemStatus.error,
+              detail: 'Geen internetverbinding om meldingen op te halen.',
+            );
+          }
+          if (updateNews) {
+            _newsState = _newsState.copyWith(
+              status: _UpdateItemStatus.error,
+              detail:
+                  'Geen internetverbinding om NOS-berichten te synchroniseren.',
+            );
+          }
         });
       }
     }
@@ -437,7 +487,6 @@ class _ParaatUpdateCenterSheetState extends State<_ParaatUpdateCenterSheet> {
         );
         if (!mounted) return;
         setState(() {
-          _localMapStatus = status;
           _mapState = _UpdateItemState(
             status: _UpdateItemStatus.done,
             subtitle:
@@ -580,23 +629,6 @@ class _ParaatUpdateCenterSheetState extends State<_ParaatUpdateCenterSheet> {
     );
   }
 
-  Future<void> _removeDownloadedMap() async {
-    final appState = ParaatScope.of(context);
-    setState(() => _removingMap = true);
-    try {
-      await _mapService.deleteDownloadedMap();
-      await appState.setDownloadedMapVersion(null);
-      await _checkAllUpdates();
-      if (!mounted) return;
-      setState(() {
-        _bannerMessage = 'Gedownloade kaart verwijderd. De compacte basiskaart van Nederland is weer actief.';
-        _bannerIsError = false;
-      });
-    } finally {
-      if (mounted) setState(() => _removingMap = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -612,7 +644,7 @@ class _ParaatUpdateCenterSheetState extends State<_ParaatUpdateCenterSheet> {
           if (pending > 0 || _updatingAll)
             Expanded(
               child: FilledButton.icon(
-                onPressed: (_checking || _updatingAll || _removingMap)
+                onPressed: (_checking || _updatingAll)
                     ? null
                     : _updateAllPending,
                 icon: _updatingAll
@@ -628,7 +660,7 @@ class _ParaatUpdateCenterSheetState extends State<_ParaatUpdateCenterSheet> {
           else
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: (_checking || _updatingAll || _removingMap)
+                onPressed: (_checking || _updatingAll)
                     ? null
                     : _checkAllUpdates,
                 icon: _checking
@@ -652,14 +684,14 @@ class _ParaatUpdateCenterSheetState extends State<_ParaatUpdateCenterSheet> {
             const SizedBox(height: 12),
           ] else if (_allUpToDate && _bannerMessage == null) ...[
             Card(
-              color: const Color(0xFF1B5E20).withValues(alpha: 0.16),
+              color: paraatSuccessColor(scheme).withValues(alpha: 0.14),
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.check_circle_rounded,
-                      color: Color(0xFF2E7D32),
+                      color: paraatSuccessColor(scheme),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -678,30 +710,21 @@ class _ParaatUpdateCenterSheetState extends State<_ParaatUpdateCenterSheet> {
           ],
 
           _UpdateRowCard(
-            icon: Icons.wb_cloudy_rounded,
-            title: 'KNMI & Rijksoverheid',
+            icon: Icons.campaign_rounded,
+            title: 'NL-Alert & KNMI-meldingen',
             state: _liveGovState,
+          ),
+          const SizedBox(height: 8),
+          _UpdateRowCard(
+            icon: Icons.newspaper_rounded,
+            title: 'NOS Nieuwsberichten',
+            state: _newsState,
           ),
           const SizedBox(height: 8),
           _UpdateRowCard(
             icon: Icons.map_rounded,
             title: 'Offline kaart van Nederland',
             state: _mapState,
-            trailingAction:
-                (_localMapStatus.exists && !_updatingAll && !_checking)
-                ? IconButton(
-                    visualDensity: VisualDensity.compact,
-                    tooltip: 'Verwijder gedownloade kaart',
-                    onPressed: _removingMap ? null : _removeDownloadedMap,
-                    icon: _removingMap
-                        ? const ParaatButtonSpinner(size: 16)
-                        : Icon(
-                            Icons.delete_outline_rounded,
-                            size: 20,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                  )
-                : null,
           ),
           const SizedBox(height: 8),
           _UpdateRowCard(
@@ -755,13 +778,11 @@ class _UpdateRowCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.state,
-    this.trailingAction,
   });
 
   final IconData icon;
   final String title;
   final _UpdateItemState state;
-  final Widget? trailingAction;
 
   @override
   Widget build(BuildContext context) {
@@ -783,15 +804,16 @@ class _UpdateRowCard extends StatelessWidget {
         tagColor = scheme.primary;
       case _UpdateItemStatus.upToDate:
       case _UpdateItemStatus.done:
-        statusLeading = const Icon(
+        final okColor = paraatSuccessColor(scheme);
+        statusLeading = Icon(
           Icons.check_circle_rounded,
-          color: Color(0xFF2E7D32),
+          color: okColor,
           size: 22,
         );
         statusTag = state.status == _UpdateItemStatus.done
             ? 'Bijgewerkt'
             : 'Actueel';
-        tagColor = const Color(0xFF2E7D32);
+        tagColor = okColor;
       case _UpdateItemStatus.updateAvailable:
         statusLeading = Icon(
           Icons.arrow_circle_down_rounded,
@@ -851,7 +873,6 @@ class _UpdateRowCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                ?trailingAction,
                 const SizedBox(width: 6),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,

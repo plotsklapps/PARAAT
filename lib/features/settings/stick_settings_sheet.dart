@@ -70,11 +70,7 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Card(
-            color: scheme.errorContainer.withValues(alpha: 0.28),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: scheme.error.withValues(alpha: 0.5)),
-            ),
+            color: scheme.errorContainer.withValues(alpha: 0.35),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(

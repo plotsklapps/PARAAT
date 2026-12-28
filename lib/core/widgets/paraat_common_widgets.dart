@@ -1,10 +1,39 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/app_state.dart';
+import '../constants/app_constants.dart';
+
+/// Centrale, thema-aangepaste statuskleur voor expliciet groene "OK / Code Groen /
+/// Op koers"-indicatoren (met hoog contrast in zowel licht als donker thema).
+Color paraatSuccessColor(ColorScheme scheme) =>
+    scheme.brightness == Brightness.dark
+    ? const Color(0xFF4CAF50)
+    : const Color(0xFF2E7D32);
+
 /// Toont een korte melding en vervangt een eventuele vorige SnackBar.
 void showParaatSnackBar(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
+}
+
+/// Vaste Home-knop rechtsboven in de AppBar (hoofdscherm én subpagina's) die
+/// met één tik vanuit de hele app teruggaat naar de Startpagina.
+class ParaatHomeActionButton extends StatelessWidget {
+  const ParaatHomeActionButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: 'Naar Start',
+      onPressed: () {
+        final scope = ParaatScope.maybeOf(context);
+        scope?.selectNavIndex(ParaatTab.start.index);
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      },
+      icon: const Icon(Icons.home_rounded),
+    );
+  }
 }
 
 /// Opent een nieuwe pagina met standaard `MaterialPageRoute`.
@@ -73,13 +102,13 @@ class ParaatSectionHeader extends StatelessWidget {
 class ParaatHeroCard extends StatelessWidget {
   const ParaatHeroCard({
     super.key,
-    required this.accentColor,
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.accentColor,
   });
 
-  final Color accentColor;
+  final Color? accentColor;
   final IconData icon;
   final String title;
   final String subtitle;
@@ -87,12 +116,10 @@ class ParaatHeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final color = accentColor ?? scheme.primary;
     return Card(
-      color: accentColor.withValues(alpha: 0.14),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: accentColor.withValues(alpha: 0.45)),
-      ),
+      color: color.withValues(alpha: 0.12),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Row(
@@ -100,10 +127,10 @@ class ParaatHeroCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: accentColor.withValues(alpha: 0.2),
+                color: color.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(icon, size: 30, color: accentColor),
+              child: Icon(icon, size: 30, color: color),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -120,7 +147,7 @@ class ParaatHeroCard extends StatelessWidget {
                   Text(
                     subtitle,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -264,7 +291,7 @@ class OnlineStatusBadge extends StatelessWidget {
             Icon(
               offline ? Icons.cloud_off_rounded : Icons.cloud_done_rounded,
               size: 14,
-              color: offline ? scheme.error : Colors.greenAccent,
+              color: offline ? scheme.error : paraatSuccessColor(scheme),
             ),
           const SizedBox(width: 6),
           Text(

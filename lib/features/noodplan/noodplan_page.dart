@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_state.dart';
 import '../../core/data/nl_provinces.dart';
 import '../../core/models/paraat_models.dart';
+import '../../core/widgets/paraat_common_widgets.dart';
 import '../guides/guide_reader_page.dart';
 
 class NoodplanPage extends StatefulWidget {
@@ -105,46 +106,12 @@ class _NoodplanPageState extends State<NoodplanPage> {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
           children: [
             // Header
-            Card(
-              color: scheme.primary.withValues(alpha: 0.14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-                side: BorderSide(color: scheme.primary.withValues(alpha: 0.45)),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.assignment_turned_in_rounded,
-                          size: 30,
-                          color: scheme.primary,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'Mijn Noodplan (Denk vooruit)',
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Leg vooraf jouw provincie, noodpakket, verzamelpunten en afspraken vast. '
-                      'Alles wordt veilig lokaal op dit toestel opgeslagen en is altijd offline raadpleegbaar.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            const ParaatHeroCard(
+              icon: Icons.assignment_turned_in_rounded,
+              title: 'Mijn Noodplan (Denk vooruit)',
+              subtitle:
+                  'Leg vooraf jouw provincie, noodpakket, verzamelpunten en afspraken vast. '
+                  'Alles wordt veilig lokaal op dit toestel opgeslagen en is altijd offline raadpleegbaar.',
             ),
 
             const SizedBox(height: 16),
@@ -298,7 +265,8 @@ class _NoodplanPageState extends State<NoodplanPage> {
                       decoration: BoxDecoration(
                         color: plan.isKitCheckOverdue
                             ? scheme.errorContainer.withValues(alpha: 0.35)
-                            : Colors.green.withValues(alpha: 0.16),
+                            : paraatSuccessColor(scheme)
+                                  .withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
@@ -309,7 +277,7 @@ class _NoodplanPageState extends State<NoodplanPage> {
                                 : Icons.verified_rounded,
                             color: plan.isKitCheckOverdue
                                 ? scheme.error
-                                : Colors.greenAccent,
+                                : paraatSuccessColor(scheme),
                           ),
                           const SizedBox(width: 10),
                           Expanded(

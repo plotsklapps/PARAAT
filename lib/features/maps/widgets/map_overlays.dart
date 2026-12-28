@@ -24,10 +24,6 @@ class BasicMapUpgradeBanner extends StatelessWidget {
     return Card(
       elevation: 4,
       color: scheme.surfaceContainerHigh,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: scheme.primary.withValues(alpha: 0.55)),
-      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
         child: Row(
@@ -470,10 +466,15 @@ class SelectedPlaceBottomCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Card(
       elevation: 4,
       child: ListTile(
-        leading: Icon(place.kindIcon, color: place.kindColor, size: 30),
+        leading: Icon(
+          place.kindIcon,
+          color: place.kindColorFor(scheme),
+          size: 30,
+        ),
         title: Text(
           place.name,
           style: const TextStyle(fontWeight: FontWeight.w700),
