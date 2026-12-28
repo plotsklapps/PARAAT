@@ -204,6 +204,13 @@ def main():
         with open(places_path, "r", encoding="utf-8") as pf:
             places_count = len(json.load(pf))
 
+    radio_path = os.path.join(args.output_dir, "radio_streams.json")
+    radio_count = 0
+    if os.path.exists(radio_path):
+        with open(radio_path, "r", encoding="utf-8") as rf:
+            radio_data = json.load(rf)
+            radio_count = len(radio_data.get("streams", {}))
+
     manifest = {
         "version": args.version,
         "releasedAt": datetime.datetime.utcnow().strftime("%Y-%m-%d"),
@@ -214,7 +221,9 @@ def main():
         "placesUrl": f"https://github.com/{args.repo}/releases/latest/download/plaatsen_nederland.json" if places_size > 0 else "",
         "placesSizeBytes": places_size,
         "placesCount": places_count,
-        "notes": f"OpenStreetMap Nederland (Geofabrik) • zoom {args.min_zoom}–{args.max_zoom} • {places_count} actuele noodlocaties • © OpenStreetMap-bijdragers",
+        "radioStreamsUrl": f"https://github.com/{args.repo}/releases/latest/download/radio_streams.json" if radio_count > 0 else "",
+        "radioStreamsCount": radio_count,
+        "notes": f"OpenStreetMap Nederland (Geofabrik) • zoom {args.min_zoom}–{args.max_zoom} • {places_count} actuele noodlocaties • {radio_count} rampenzenders • © OpenStreetMap-bijdragers",
     }
     manifest_path = os.path.join(args.output_dir, "maps_manifest.json")
     with open(manifest_path, "w", encoding="utf-8") as f:

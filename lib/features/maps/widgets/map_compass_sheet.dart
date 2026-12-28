@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/services/compass_service.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/paraat_bottom_sheet.dart';
+import '../../../core/widgets/paraat_common_widgets.dart';
 
 /// Live momentopname van het kompas, GPS en eventuele bestemming B voor het grote kompasscherm.
 class ParaatCompassSnapshot {
@@ -14,7 +16,9 @@ class ParaatCompassSnapshot {
     this.mapRotationDegrees = 0,
     this.gpsPosition,
     this.gpsAccuracyMeters,
+    this.locatingGps = false,
     this.trackingGps = false,
+    this.gpsStatusMessage,
     this.targetLabel,
     this.targetBearingDegrees,
     this.targetDistanceMeters,
@@ -24,7 +28,9 @@ class ParaatCompassSnapshot {
   final double mapRotationDegrees;
   final LatLng? gpsPosition;
   final double? gpsAccuracyMeters;
+  final bool locatingGps;
   final bool trackingGps;
+  final String? gpsStatusMessage;
   final String? targetLabel;
   final double? targetBearingDegrees;
   final double? targetDistanceMeters;
@@ -37,11 +43,8 @@ Future<void> showMapCompassSheet(
   required VoidCallback onStartGps,
   required VoidCallback onResetMapNorth,
 }) {
-  return showModalBottomSheet<void>(
+  return showParaatModalBottomSheet<void>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    useSafeArea: true,
     builder: (sheetCtx) => _MapCompassSheetBody(
       stateListenable: stateListenable,
       onStartGps: onStartGps,
@@ -91,222 +94,31 @@ class _MapCompassSheetBody extends StatelessWidget {
                   : targetBearing + state.mapRotationDegrees)
             : null;
 
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Kopregel met sluitknop
-                Row(
-                  children: [
-                    Icon(
-                      Icons.explore_rounded,
-                      color: scheme.primary,
-                      size: 26,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Noodkompas',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          Text(
-                            'Bovenkant telefoon = jouw kijkrichting',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Sluiten',
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
+        final showFooter =
+            !state.trackingGps || state.mapRotationDegrees.abs() > 0.5;
 
-                // Grote kompasroos met groene rand bij "Op koers" en oranje doelbolletje
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: onCourse
-                        ? const Color(0xFF43A047).withValues(alpha: 0.14)
-                        : scheme.surfaceContainerHigh,
-                    border: Border.all(
-                      color: onCourse
-                          ? const Color(0xFF43A047)
-                          : scheme.outlineVariant,
-                      width: onCourse ? 4 : 2,
-                    ),
-                  ),
-                  child: SizedBox(
-                    width: 236,
-                    height: 236,
-                    child: CustomPaint(
-                      painter: _FullCompassDialPainter(
-                        northAngleRad: northAngleDeg * math.pi / 180.0,
-                        targetAngleRad: targetRelativeDeg == null
-                            ? null
-                            : targetRelativeDeg * math.pi / 180.0,
-                        ringColor: scheme.outline,
-                        tickColor: scheme.onSurfaceVariant,
-                        labelColor: scheme.onSurface,
-                        accentColor: scheme.primary,
-                      ),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // Grote leesbare graden & windrichting
-                Text(
-                  heading != null
-                      ? '${heading.round().toString().padLeft(3, '0')}° ${compassDirectionDutch(heading)}'
-                      : 'Noord (0°)',
-                  style: theme.textTheme.displaySmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.0,
-                  ),
-                ),
-                Text(
-                  heading != null ? compassDirectionFullDutch(heading) : 'Rode naald = Noord • Beweeg op een toestel met kompassensor',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // Doel-koerskaart (wanneer bestemming B actief is)
-                if (hasTarget)
-                  Card(
-                    color: onCourse
-                        ? const Color(0xFF2E7D32).withValues(alpha: 0.22)
-                        : scheme.surfaceContainerHigh,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      side: BorderSide(
-                        color: onCourse
-                            ? const Color(0xFF43A047)
-                            : scheme.primary.withValues(alpha: 0.5),
-                        width: onCourse ? 2 : 1,
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color:
-                                  (onCourse
-                                          ? const Color(0xFF43A047)
-                                          : scheme.primary)
-                                      .withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Icon(
-                              onCourse
-                                  ? Icons.check_circle_rounded
-                                  : (turnDelta != null && turnDelta > 0
-                                        ? Icons.turn_right_rounded
-                                        : Icons.turn_left_rounded),
-                              color: onCourse
-                                  ? const Color(0xFF66BB6A)
-                                  : scheme.primary,
-                              size: 26,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  onCourse
-                                      ? 'OP KOERS — Loop rechtdoor'
-                                      : (turnDelta != null
-                                            ? (turnDelta > 0
-                                                  ? 'Draai ${turnDelta.round()}° naar rechts'
-                                                  : 'Draai ${turnDelta.abs().round()}° naar links')
-                                            : 'Richting ${compassDirectionFullDutch(targetBearing)}'),
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                    color: onCourse
-                                        ? const Color(0xFF66BB6A)
-                                        : null,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '${state.targetLabel ?? 'Bestemming B'} • '
-                                  '${formatDistanceMeters(targetDistance)} '
-                                  '(${targetBearing.round()}° ${compassDirectionDutch(targetBearing)})',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                else
-                  Card(
-                    color: scheme.surfaceContainerHigh,
-                    child: ListTile(
-                      leading: Icon(
-                        state.gpsPosition != null
-                            ? Icons.gps_fixed_rounded
-                            : Icons.location_searching_rounded,
-                        color: scheme.primary,
-                      ),
-                      title: Text(
-                        state.gpsPosition != null
-                            ? '${state.gpsPosition!.latitude.toStringAsFixed(5)}° N, '
-                                  '${state.gpsPosition!.longitude.toStringAsFixed(5)}° O'
-                            : 'Geen actieve GPS-positie',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: Text(
-                        state.gpsPosition != null
-                            ? 'Kies een noodlocatie of bestemming B op de kaart om het oranje doelbolletje te tonen.'
-                                  '${state.gpsAccuracyMeters != null ? ' (±${state.gpsAccuracyMeters!.round()} m)' : ''}'
-                            : 'Zet live GPS aan om je coördinaten en richting naar noodlocaties te zien.',
-                      ),
-                    ),
-                  ),
-
-                const SizedBox(height: 12),
-
-                // Actieknoppen
-                Wrap(
+        return ParaatBottomSheetFrame(
+          icon: Icons.explore_rounded,
+          title: 'Noodkompas',
+          subtitle:
+              'Telefoon in de hand • Volg de groene rand (batterijzuinig)',
+          footer: showFooter
+              ? Wrap(
                   spacing: 10,
                   runSpacing: 8,
                   alignment: WrapAlignment.center,
                   children: [
                     if (!state.trackingGps)
                       FilledButton.icon(
-                        onPressed: onStartGps,
-                        icon: const Icon(Icons.my_location_rounded, size: 18),
-                        label: const Text('Waar ben ik nu? (GPS aan)'),
+                        onPressed: state.locatingGps ? null : onStartGps,
+                        icon: state.locatingGps
+                            ? const ParaatButtonSpinner(size: 18)
+                            : const Icon(Icons.my_location_rounded, size: 18),
+                        label: Text(
+                          state.locatingGps
+                              ? 'GPS-locatie ophalen...'
+                              : 'Waar ben ik nu? (GPS aan)',
+                        ),
                       ),
                     if (state.mapRotationDegrees.abs() > 0.5)
                       OutlinedButton.icon(
@@ -315,18 +127,215 @@ class _MapCompassSheetBody extends StatelessWidget {
                         label: const Text('Kaart op Noord zetten'),
                       ),
                   ],
+                )
+              : null,
+          body: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Grote kompasroos met groene rand bij "Op koers" en oranje doelbolletje
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: onCourse
+                      ? const Color(0xFF43A047).withValues(alpha: 0.14)
+                      : scheme.surfaceContainerHigh,
+                  border: Border.all(
+                    color: onCourse
+                        ? const Color(0xFF43A047)
+                        : scheme.outlineVariant,
+                    width: onCourse ? 4 : 2,
+                  ),
+                ),
+                child: SizedBox(
+                  width: 236,
+                  height: 236,
+                  child: CustomPaint(
+                    painter: _FullCompassDialPainter(
+                      northAngleRad: northAngleDeg * math.pi / 180.0,
+                      targetAngleRad: targetRelativeDeg == null
+                          ? null
+                          : targetRelativeDeg * math.pi / 180.0,
+                      ringColor: scheme.outline,
+                      tickColor: scheme.onSurfaceVariant,
+                      labelColor: scheme.onSurface,
+                      accentColor: scheme.primary,
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // Grote leesbare graden & windrichting
+              Text(
+                heading != null
+                    ? '${heading.round().toString().padLeft(3, '0')}° ${compassDirectionDutch(heading)}'
+                    : 'Noord (0°)',
+                style: theme.textTheme.displaySmall?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.0,
+                ),
+              ),
+              Text(
+                heading != null ? compassDirectionFullDutch(heading) : 'Rode naald = Noord • Beweeg op een toestel met kompassensor',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // Doel-koerskaart (wanneer bestemming B actief is)
+              if (hasTarget)
+                Card(
+                  color: onCourse
+                      ? const Color(0xFF2E7D32).withValues(alpha: 0.22)
+                      : scheme.surfaceContainerHigh,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(
+                      color: onCourse
+                          ? const Color(0xFF43A047)
+                          : scheme.primary.withValues(alpha: 0.5),
+                      width: onCourse ? 2 : 1,
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color:
+                                (onCourse
+                                        ? const Color(0xFF43A047)
+                                        : scheme.primary)
+                                    .withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            onCourse
+                                ? Icons.check_circle_rounded
+                                : (turnDelta != null && turnDelta > 0
+                                      ? Icons.turn_right_rounded
+                                      : Icons.turn_left_rounded),
+                            color: onCourse
+                                ? const Color(0xFF66BB6A)
+                                : scheme.primary,
+                            size: 26,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                onCourse
+                                    ? 'OP KOERS — Loop rechtdoor'
+                                    : (turnDelta != null
+                                          ? (turnDelta > 0
+                                                ? 'Draai ${turnDelta.round()}° naar rechts'
+                                                : 'Draai ${turnDelta.abs().round()}° naar links')
+                                          : 'Richting ${compassDirectionFullDutch(targetBearing)}'),
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: onCourse
+                                      ? const Color(0xFF66BB6A)
+                                      : null,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${state.targetLabel ?? 'Bestemming B'} • '
+                                '${formatDistanceMeters(targetDistance)} '
+                                '(${targetBearing.round()}° ${compassDirectionDutch(targetBearing)})',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                Card(
+                  color: scheme.surfaceContainerHigh,
+                  child: ListTile(
+                    leading: state.locatingGps
+                        ? ParaatButtonSpinner(size: 22, color: scheme.primary)
+                        : Icon(
+                            state.gpsPosition != null
+                                ? Icons.gps_fixed_rounded
+                                : Icons.location_searching_rounded,
+                            color: scheme.primary,
+                          ),
+                    title: Text(
+                      state.locatingGps
+                          ? 'GPS-locatie ophalen...'
+                          : (state.gpsPosition != null
+                                ? '${state.gpsPosition!.latitude.toStringAsFixed(5)}° N, '
+                                      '${state.gpsPosition!.longitude.toStringAsFixed(5)}° O'
+                                : 'Geen actieve GPS-positie'),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      state.locatingGps
+                          ? 'Even geduld, we zoeken je huidige positie via GPS...'
+                          : (state.gpsPosition != null
+                                ? 'Kies een noodlocatie of bestemming B op de kaart om het oranje doelbolletje te tonen.'
+                                      '${state.gpsAccuracyMeters != null ? ' (±${state.gpsAccuracyMeters!.round()} m)' : ''}'
+                                : 'Zet live GPS aan om je coördinaten en richting naar noodlocaties te zien.'),
+                    ),
+                  ),
                 ),
 
-                const SizedBox(height: 12),
-                Text(
-                  'Tip: beweeg je telefoon in een liggende 8-vorm om het magnetisch kompas te kalibreren.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
+              if (state.gpsStatusMessage != null && !state.locatingGps) ...[
+                const SizedBox(height: 10),
+                Card(
+                  color: scheme.errorContainer.withValues(alpha: 0.45),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 18,
+                          color: scheme.onErrorContainer,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            state.gpsStatusMessage!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onErrorContainer,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
-            ),
+
+              const SizedBox(height: 12),
+              Text(
+                'Tip: beweeg je telefoon in een liggende 8-vorm om het magnetisch kompas te kalibreren.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
         );
       },

@@ -133,18 +133,112 @@ class ParaatHeroCard extends StatelessWidget {
   }
 }
 
+/// Compacte Material 3 spinner voor in knoppen, chips en icon-buttons.
+class ParaatButtonSpinner extends StatelessWidget {
+  const ParaatButtonSpinner({
+    super.key,
+    this.size = 18,
+    this.strokeWidth = 2.2,
+    this.color,
+  });
+
+  final double size;
+  final double strokeWidth;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CircularProgressIndicator(strokeWidth: strokeWidth, color: color),
+    );
+  }
+}
+
+/// Gecentreerde Material 3 laadstatus met duidelijke toelichting.
+class ParaatLoadingView extends StatelessWidget {
+  const ParaatLoadingView({super.key, required this.message, this.textColor});
+
+  final String message;
+  final Color? textColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 14),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: textColor ?? theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Inline Material 3 laadstrook met spinner en contextuele melding.
+class ParaatInlineLoadingBanner extends StatelessWidget {
+  const ParaatInlineLoadingBanner({super.key, required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ParaatButtonSpinner(size: 16, color: scheme.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurface,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Statuspill voor live / offline verbindingsstatus in de AppBar en op het startscherm.
 class OnlineStatusBadge extends StatelessWidget {
   const OnlineStatusBadge({
     super.key,
     required this.isOnline,
     required this.label,
+    this.isLoading = false,
     this.onTap,
     this.padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
   });
 
   final bool? isOnline;
   final String label;
+  final bool isLoading;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
 
@@ -164,11 +258,14 @@ class OnlineStatusBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            offline ? Icons.cloud_off_rounded : Icons.cloud_done_rounded,
-            size: 14,
-            color: offline ? scheme.error : Colors.greenAccent,
-          ),
+          if (isLoading)
+            ParaatButtonSpinner(size: 13, strokeWidth: 2, color: scheme.primary)
+          else
+            Icon(
+              offline ? Icons.cloud_off_rounded : Icons.cloud_done_rounded,
+              size: 14,
+              color: offline ? scheme.error : Colors.greenAccent,
+            ),
           const SizedBox(width: 6),
           Text(
             label,

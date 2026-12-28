@@ -5,6 +5,7 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../../app/app_state.dart';
 import '../../core/models/paraat_models.dart';
+import '../../core/widgets/paraat_common_widgets.dart';
 
 class PdfViewerPage extends StatefulWidget {
   const PdfViewerPage({super.key, required this.document});
@@ -77,7 +78,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
         future: _bytesFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const ParaatLoadingView(message: 'PDF-handboek openen...');
           }
           if (snapshot.hasError || !snapshot.hasData) {
             return Center(

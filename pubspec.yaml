@@ -45,6 +45,7 @@ dependencies:
   url_launcher: ^6.3.3
   http: ^1.7.0
   xml: ^7.4.0
+  wakelock_plus: ^1.8.0
 
 dev_dependencies:
   flutter_test:

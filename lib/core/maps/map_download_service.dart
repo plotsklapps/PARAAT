@@ -53,7 +53,9 @@ class MapDownloadService {
   Future<MapReleaseManifest> fetchManifest(String manifestUrl) async {
     final uri = Uri.tryParse(manifestUrl.trim());
     if (uri == null || !uri.hasScheme) {
-      throw const FormatException('Ongeldige manifest-URL.');
+      throw const FormatException(
+        'De kaartserver kon op dit moment niet worden bereikt.',
+      );
     }
     final resp = await _client
         .get(
@@ -67,19 +69,21 @@ class MapDownloadService {
 
     if (resp.statusCode != 200) {
       throw StateError(
-        'Kon kaartmanifest niet ophalen (HTTP ${resp.statusCode}). '
-        'Controleer of je GitHub Release openbaar is en maps_manifest.json bevat.',
+        'De kaartupdate kon nu niet worden gecontroleerd (code ${resp.statusCode}). '
+        'Controleer je internetverbinding en probeer het later opnieuw.',
       );
     }
 
     final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
     if (decoded is! Map<String, dynamic>) {
-      throw const FormatException('Ongeldige JSON in maps_manifest.json.');
+      throw const FormatException(
+        'De kaartinformatie kon niet worden gelezen. Probeer het later opnieuw.',
+      );
     }
     final manifest = MapReleaseManifest.fromJson(decoded);
     if (manifest.pmtilesUrl.isEmpty) {
       throw const FormatException(
-        'pmtilesUrl ontbreekt in maps_manifest.json.',
+        'Er is op dit moment geen downloadbare kaart beschikbaar.',
       );
     }
     return manifest;

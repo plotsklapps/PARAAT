@@ -198,7 +198,27 @@ void main() {
         "summary": {
           "distance": 44197.9,
           "duration": 2678.9
-        }
+        },
+        "segments": [
+          {
+            "steps": [
+              {
+                "distance": 225.8,
+                "duration": 64.8,
+                "instruction": "Sla linksaf naar Domstraat",
+                "name": "Domstraat",
+                "type": 0
+              },
+              {
+                "distance": 559.2,
+                "duration": 134.2,
+                "instruction": "Sla rechtsaf naar Janskerkhof",
+                "name": "Janskerkhof",
+                "type": 1
+              }
+            ]
+          }
+        ]
       },
       "geometry": {
         "type": "LineString",
@@ -221,6 +241,9 @@ void main() {
     expect(carRoute.points.length, 3);
     expect(carRoute.estimatedRoadDistanceLabel, '44,2 km');
     expect(carRoute.durationLabel, '45 min');
+    expect(carRoute.steps.length, 2);
+    expect(carRoute.steps.first.instruction, 'Sla linksaf naar Domstraat');
+    expect(carRoute.steps.first.distanceLabel, '226 m');
 
     final bikeEstimate = PdokLocationService.calculateOfflineEstimate(
       from: const LatLng(52.0907, 5.1214),

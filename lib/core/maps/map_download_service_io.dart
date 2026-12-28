@@ -167,7 +167,7 @@ Future<DownloadedMapStatus> downloadMap(
     if (!_hasValidPmtilesV3Header(headerPreview)) {
       await tempFile.delete();
       throw const FormatException(
-        'Het gedownloade bestand is geen geldig PMTiles v3 kaartbestand.',
+        'Het gedownloade kaartbestand is beschadigd of ongeldig.',
       );
     }
 

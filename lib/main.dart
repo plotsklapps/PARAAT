@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'app/app_state.dart';
 import 'app/theme.dart';
@@ -20,13 +21,15 @@ class ParaatApp extends StatefulWidget {
   State<ParaatApp> createState() => _ParaatAppState();
 }
 
-class _ParaatAppState extends State<ParaatApp> {
+class _ParaatAppState extends State<ParaatApp> with WidgetsBindingObserver {
   late final ParaatAppState _appState;
   late final bool _ownsState;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_enableWakelock());
     _ownsState = widget.state == null;
     _appState = widget.state ?? ParaatAppState();
     if (_appState.manifest == null) {
@@ -35,7 +38,23 @@ class _ParaatAppState extends State<ParaatApp> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_enableWakelock());
+    }
+  }
+
+  Future<void> _enableWakelock() async {
+    try {
+      await WakelockPlus.enable();
+    } catch (_) {
+      // In test- of niet-ondersteunde omgevingen veilig negeren.
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     if (_ownsState) {
       _appState.dispose();
     }

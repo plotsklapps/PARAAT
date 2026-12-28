@@ -6,11 +6,11 @@ import '../../core/data/nl_provinces.dart';
 import '../../core/models/paraat_models.dart';
 import '../../core/services/live_gov_service.dart';
 import '../../core/utils/external_launcher.dart';
-import '../../core/utils/formatters.dart';
 import '../../core/widgets/paraat_common_widgets.dart';
 import '../guides/guide_reader_page.dart';
 import '../search/global_search_page.dart';
 import '../settings/stick_settings_sheet.dart';
+import 'widgets/live_command_card.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -32,7 +32,7 @@ class HomePage extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
         children: [
-          _KnmiStatusCard(
+          LiveCommandCard(
             appState: appState,
             guideCount: manifest.guides.length,
           ),
@@ -70,191 +70,6 @@ class HomePage extends StatelessWidget {
           const SizedBox(height: 20),
           const _DisclaimerCard(),
         ],
-      ),
-    );
-  }
-}
-
-Color _colorForAlertLevel(KnmiAlertLevel level) {
-  return switch (level) {
-    KnmiAlertLevel.green => const Color(0xFF2E7D32),
-    KnmiAlertLevel.yellow => const Color(0xFFF9A825),
-    KnmiAlertLevel.orange => const Color(0xFFEF6C00),
-    KnmiAlertLevel.red => const Color(0xFFC62828),
-  };
-}
-
-class _KnmiStatusCard extends StatelessWidget {
-  const _KnmiStatusCard({required this.appState, required this.guideCount});
-
-  final ParaatAppState appState;
-  final int guideCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final province = appState.selectedProvinceInfo;
-    final provinceAlerts = appState.alertsForSelectedProvince;
-    final allAlerts = appState.liveSnapshot.knmiAlerts;
-    final highestLevel = provinceAlerts.isNotEmpty
-        ? provinceAlerts.first.level
-        : appState.liveSnapshot.highestLevel;
-    final levelColor = _colorForAlertLevel(highestLevel);
-    final isOnline = appState.isOnline;
-
-    final syncText = appState.liveSnapshot.lastSyncedAt == null
-        ? 'Nog niet gesynchroniseerd'
-        : 'Bijgewerkt om ${formatHourMinute(appState.liveSnapshot.lastSyncedAt)}';
-
-    return Card(
-      color: levelColor.withValues(alpha: 0.14),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: levelColor.withValues(alpha: 0.55)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: levelColor,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.thunderstorm_rounded,
-                        size: 16,
-                        color: Colors.white,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'KNMI ${highestLevel.label.toUpperCase()}',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                OnlineStatusBadge(
-                  isOnline: isOnline,
-                  label: isOnline == false
-                      ? 'Offline modus'
-                      : (isOnline == true ? 'Online • Live' : 'Verbinden...'),
-                ),
-                const Spacer(),
-                IconButton(
-                  tooltip: 'KNMI & Rijksoverheid verversen',
-                  onPressed: appState.isRefreshingLive
-                      ? null
-                      : appState.refreshLiveData,
-                  icon: appState.isRefreshingLive
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.refresh_rounded),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              provinceAlerts.isEmpty && allAlerts.isEmpty
-                  ? 'Geen actieve KNMI-weerwaarschuwingen in Nederland'
-                  : (provinceAlerts.isNotEmpty
-                        ? '${provinceAlerts.first.title} (${province.name})'
-                        : 'Elders in Nederland: ${allAlerts.first.title}'),
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-                height: 1.25,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              provinceAlerts.isNotEmpty
-                  ? provinceAlerts.first.summary
-                  : (allAlerts.isNotEmpty
-                        ? 'In ${province.name} geldt geen waarschuwing. '
-                              'Actief in ${allAlerts.length} gebied(en): '
-                              '${allAlerts.take(5).map((a) => a.area).join(', ')}'
-                              '${allAlerts.length > 5 ? ' e.a.' : ''}.'
-                        : 'Alle $guideCount Nederlandse noodgidsen, jouw noodplan en de offline kaart van Nederland staan lokaal klaar op dit toestel.'),
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-            if (allAlerts.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final alert in allAlerts.take(6))
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _colorForAlertLevel(alert.level)
-                            .withValues(alpha: 0.22),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: _colorForAlertLevel(alert.level)
-                              .withValues(alpha: 0.55),
-                        ),
-                      ),
-                      child: Text(
-                        '${alert.area} • ${alert.level.label}',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 12,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  '${appState.liveSnapshot.knmiSourceName} • $syncText',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                if (appState.liveStatusNote != null)
-                  Text(
-                    appState.liveStatusNote!,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: scheme.error,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
       ),
     );
   }

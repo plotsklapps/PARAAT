@@ -52,6 +52,7 @@ class PdokLocationService {
         fromLabel: fromLabel,
         toLabel: toLabel,
         isOfflineFallback: cached.isOfflineFallback,
+        steps: cached.steps,
       );
     }
 
@@ -74,7 +75,8 @@ class PdokLocationService {
                   [from.longitude, from.latitude],
                   [to.longitude, to.latitude],
                 ],
-                'instructions': false,
+                'instructions': true,
+                'language': 'nl',
               }),
             )
             .timeout(_timeout);
@@ -147,6 +149,33 @@ class PdokLocationService {
         ? properties['summary'] as Map<String, dynamic>?
         : null;
 
+    final steps = <ParaatRouteStep>[];
+    if (properties is Map<String, dynamic>) {
+      final segments = properties['segments'];
+      if (segments is List) {
+        for (final seg in segments) {
+          if (seg is! Map<String, dynamic>) continue;
+          final rawSteps = seg['steps'];
+          if (rawSteps is! List) continue;
+          for (final raw in rawSteps) {
+            if (raw is! Map<String, dynamic>) continue;
+            final instruction = (raw['instruction'] as String? ?? '').trim();
+            if (instruction.isEmpty) continue;
+            final roadName = (raw['name'] as String? ?? '').trim();
+            steps.add(
+              ParaatRouteStep(
+                instruction: instruction,
+                roadName: roadName == '-' ? '' : roadName,
+                distanceMeters: (raw['distance'] as num?)?.toDouble() ?? 0,
+                durationSeconds: (raw['duration'] as num?)?.toDouble() ?? 0,
+                type: (raw['type'] as num?)?.toInt() ?? 6,
+              ),
+            );
+          }
+        }
+      }
+    }
+
     final directMeters = _geodesic.as(LengthUnit.Meter, from, to);
     final roadMeters =
         (summary?['distance'] as num?)?.toDouble() ?? (directMeters * 1.2);
@@ -165,6 +194,7 @@ class PdokLocationService {
       fromLabel: fromLabel,
       toLabel: toLabel,
       isOfflineFallback: false,
+      steps: steps,
     );
   }
 

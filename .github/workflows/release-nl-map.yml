@@ -63,6 +63,12 @@ jobs:
             --output work/release/plaatsen_nederland.json || \
             cp assets/demo_stick/04_Kaarten/plaatsen_nederland.json work/release/plaatsen_nederland.json
 
+      - name: Controleer en genereer Nederlandse Noodradio stream-URL's (radio_streams.json)
+        run: |
+          python3 scripts/generate_nl_radio_streams.py \
+            --version "${{ steps.vars.outputs.version }}" \
+            --output work/release/radio_streams.json
+
       - name: Start TileServer GL en render PNG rastertegels voor Nederland
         run: |
           docker run -d --name tileserver \
@@ -108,4 +114,5 @@ jobs:
           files: |
             work/release/nederland.pmtiles
             work/release/plaatsen_nederland.json
+            work/release/radio_streams.json
             work/release/maps_manifest.json

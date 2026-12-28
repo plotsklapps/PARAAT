@@ -2,13 +2,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_state.dart';
 import '../../core/models/paraat_models.dart';
+import '../../core/widgets/paraat_common_widgets.dart';
 import '../guides/category_guides_page.dart';
 import '../home/home_page.dart';
 import '../knowledge/knowledge_base_page.dart';
 import '../maps/offline_map_page.dart';
 import '../noodplan/noodplan_page.dart';
+import '../radio/widgets/appbar_radio_button.dart';
 import '../search/global_search_page.dart';
 import '../settings/stick_settings_sheet.dart';
+import '../updates/update_center_sheet.dart';
 
 class ParaatShell extends StatefulWidget {
   const ParaatShell({super.key});
@@ -31,16 +34,7 @@ class _ParaatShellState extends State<ParaatShell> {
 
   Widget _buildBody(ParaatAppState appState, ThemeData theme) {
     if (appState.isLoading) {
-      return const Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 14),
-            Text('PARAAT Nederland laden...'),
-          ],
-        ),
-      );
+      return const ParaatLoadingView(message: 'PARAAT Nederland laden...');
     }
 
     if (appState.errorMessage != null) {
@@ -103,6 +97,7 @@ class _ParaatShellState extends State<ParaatShell> {
 
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: 12,
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -118,56 +113,46 @@ class _ParaatShellState extends State<ParaatShell> {
                 size: 20,
               ),
             ),
-            const SizedBox(width: 10),
-            const Text('PARAAT'),
+            const SizedBox(width: 8),
+            const Flexible(
+              child: Text('PARAAT', overflow: TextOverflow.ellipsis),
+            ),
             if (isWide) ...[
               const SizedBox(width: 12),
-              InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: appState.isRefreshingLive
-                    ? null
-                    : appState.refreshLiveData,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: scheme.outlineVariant),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        isOnline == false
-                            ? Icons.cloud_off_rounded
-                            : Icons.cloud_done_rounded,
-                        size: 14,
-                        color: isOnline == false
-                            ? scheme.error
-                            : Colors.greenAccent,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        isOnline == false
-                            ? 'Nederland • Offline'
-                            : 'Nederland • Live',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
+              OnlineStatusBadge(
+                isOnline: isOnline,
+                isLoading: appState.isRefreshingLive,
+                label: appState.isRefreshingLive
+                    ? 'Verversen...'
+                    : (isOnline == false
+                          ? 'Nederland • Offline'
+                          : 'Nederland • Live'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
                 ),
               ),
             ],
           ],
         ),
         actions: [
+          const AppBarRadioButton(),
           IconButton(
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: const EdgeInsets.all(6),
+            tooltip: 'Updates controleren & bijwerken',
+            onPressed: () => showParaatUpdateCenterSheet(context),
+            icon: Badge(
+              isLabelVisible: appState.hasPendingUpdates,
+              smallSize: 8,
+              child: const Icon(Icons.system_update_alt_rounded),
+            ),
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: const EdgeInsets.all(6),
             tooltip: 'Zoeken (online & offline)',
             onPressed: () {
               Navigator.of(context).push(
@@ -179,11 +164,17 @@ class _ParaatShellState extends State<ParaatShell> {
             icon: const Icon(Icons.search_rounded),
           ),
           IconButton(
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: const EdgeInsets.all(6),
             tooltip: 'Bronvermelding, disclaimer & instellingen',
             onPressed: () => showStickSettingsSheet(context),
             icon: const Icon(Icons.info_outline_rounded),
           ),
           IconButton(
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: const EdgeInsets.all(6),
             tooltip: appState.themeMode == ThemeMode.dark
                 ? 'Licht thema (zonlicht)'
                 : 'Donker thema (batterijbesparing)',
@@ -194,7 +185,7 @@ class _ParaatShellState extends State<ParaatShell> {
                   : Icons.dark_mode_rounded,
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 2),
         ],
       ),
       body: isWide

@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/app_state.dart';
 import '../../core/models/paraat_models.dart';
+import '../../core/widgets/paraat_common_widgets.dart';
 
 class GuideReaderPage extends StatefulWidget {
   const GuideReaderPage({super.key, required this.guide});
@@ -95,7 +96,7 @@ class _GuideReaderPageState extends State<GuideReaderPage> {
         future: _markdownFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const ParaatLoadingView(message: 'Noodgids laden...');
           }
           if (snapshot.hasError) {
             return Center(

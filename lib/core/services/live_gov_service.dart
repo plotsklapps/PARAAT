@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
+import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:xml/xml.dart';
 
 enum KnmiAlertLevel {
@@ -98,21 +100,138 @@ class GovNewsItem {
   }
 }
 
+class NlAlertItem {
+  const NlAlertItem({
+    required this.id,
+    required this.message,
+    required this.type,
+    this.startAtIso,
+    this.stopAtIso,
+    this.polygon = const [],
+  });
+
+  final String id;
+  final String message;
+  final String type;
+  final String? startAtIso;
+  final String? stopAtIso;
+  final List<LatLng> polygon;
+
+  DateTime? get startAt =>
+      startAtIso == null ? null : DateTime.tryParse(startAtIso!);
+
+  DateTime? get stopAt =>
+      stopAtIso == null ? null : DateTime.tryParse(stopAtIso!);
+
+  /// Retourneert het Nederlandse gedeelte van het NL-Alert bericht (vóór `***`).
+  String get dutchMessage {
+    final idx = message.indexOf('***');
+    final raw = idx > 0 ? message.substring(0, idx) : message;
+    return raw.replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
+  bool get isTestMessage {
+    final lower = message.toLowerCase();
+    return type.toLowerCase() == 'test' ||
+        lower.contains('controlebericht') ||
+        lower.contains('testbericht');
+  }
+
+  /// Geeft aan of het NL-Alert op [now] actief is.
+  bool isActiveAt(DateTime now) {
+    final start = startAt?.toUtc();
+    final stop = stopAt?.toUtc();
+    final utcNow = now.toUtc();
+    if (start == null) return false;
+    if (utcNow.isBefore(start.subtract(const Duration(minutes: 2)))) {
+      return false;
+    }
+    if (stop != null) {
+      return utcNow.isBefore(stop);
+    }
+    return utcNow.difference(start) < const Duration(hours: 6);
+  }
+
+  LatLng? get centerPoint {
+    if (polygon.isEmpty) return null;
+    var sumLat = 0.0;
+    var sumLng = 0.0;
+    for (final p in polygon) {
+      sumLat += p.latitude;
+      sumLng += p.longitude;
+    }
+    return LatLng(sumLat / polygon.length, sumLng / polygon.length);
+  }
+
+  /// Controleert of een GPS-positie binnen of dichtbij (standaard 25 km) het
+  /// NL-Alert gevarengebied valt.
+  bool isNearPoint(double lat, double lng, {double radiusKm = 25}) {
+    if (polygon.isEmpty) return false;
+    final cosLat = math.cos(lat * math.pi / 180.0);
+    for (final p in polygon) {
+      final dLatKm = (p.latitude - lat) * 111.32;
+      final dLngKm = (p.longitude - lng) * 111.32 * cosLat;
+      if (dLatKm * dLatKm + dLngKm * dLngKm <= radiusKm * radiusKm) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'message': message,
+    'type': type,
+    'startAtIso': startAtIso,
+    'stopAtIso': stopAtIso,
+    'polygon': [
+      for (final p in polygon) [p.latitude, p.longitude],
+    ],
+  };
+
+  factory NlAlertItem.fromJson(Map<String, dynamic> json) {
+    final rawPoly = json['polygon'] as List<dynamic>? ?? const [];
+    final poly = <LatLng>[];
+    for (final pt in rawPoly) {
+      if (pt is List && pt.length >= 2) {
+        final lat = (pt[0] as num?)?.toDouble();
+        final lng = (pt[1] as num?)?.toDouble();
+        if (lat != null && lng != null) {
+          poly.add(LatLng(lat, lng));
+        }
+      }
+    }
+    return NlAlertItem(
+      id: json['id'] as String? ?? '',
+      message: json['message'] as String? ?? '',
+      type: json['type'] as String? ?? 'alert',
+      startAtIso: json['startAtIso'] as String?,
+      stopAtIso: json['stopAtIso'] as String?,
+      polygon: poly,
+    );
+  }
+}
+
 class LiveGovSnapshot {
   const LiveGovSnapshot({
     this.knmiAlerts = const [],
+    this.nlAlerts = const [],
     this.govNews = const [],
     this.lastSyncedIso,
     this.knmiSourceName = 'KNMI (via Meteoalarm NL)',
   });
 
   final List<KnmiWeatherAlert> knmiAlerts;
+  final List<NlAlertItem> nlAlerts;
   final List<GovNewsItem> govNews;
   final String? lastSyncedIso;
   final String knmiSourceName;
 
   DateTime? get lastSyncedAt =>
       lastSyncedIso == null ? null : DateTime.tryParse(lastSyncedIso!);
+
+  List<NlAlertItem> activeNlAlertsAt(DateTime now) =>
+      nlAlerts.where((a) => a.isActiveAt(now)).toList(growable: false);
 
   KnmiAlertLevel get highestLevel {
     var highest = KnmiAlertLevel.green;
@@ -126,6 +245,7 @@ class LiveGovSnapshot {
 
   Map<String, dynamic> toJson() => {
     'knmiAlerts': knmiAlerts.map((e) => e.toJson()).toList(),
+    'nlAlerts': nlAlerts.map((e) => e.toJson()).toList(),
     'govNews': govNews.map((e) => e.toJson()).toList(),
     'lastSyncedIso': lastSyncedIso,
     'knmiSourceName': knmiSourceName,
@@ -135,6 +255,9 @@ class LiveGovSnapshot {
     return LiveGovSnapshot(
       knmiAlerts: (json['knmiAlerts'] as List<dynamic>? ?? const [])
           .map((e) => KnmiWeatherAlert.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      nlAlerts: (json['nlAlerts'] as List<dynamic>? ?? const [])
+          .map((e) => NlAlertItem.fromJson(e as Map<String, dynamic>))
           .toList(),
       govNews: (json['govNews'] as List<dynamic>? ?? const [])
           .map((e) => GovNewsItem.fromJson(e as Map<String, dynamic>))
@@ -169,12 +292,18 @@ class LiveGovService {
       'https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-netherlands';
   static const String nosBinnenlandRssUrl =
       'https://feeds.nos.nl/nosnieuwsbinnenland';
+  static const String nlAlertFeedUrl =
+      'https://api.public-warning.app/api/v1/providers/nl-alert/alerts';
 
   static const Duration _timeout = Duration(seconds: 10);
   static const Map<String, String> _headers = {
-    'User-Agent': 'PARAAT-Nederland/1.1',
+    'User-Agent': 'PARAAT-Nederland/1.2',
     'Accept':
         'application/atom+xml, application/rss+xml, application/xml, text/xml',
+  };
+  static const Map<String, String> _jsonHeaders = {
+    'User-Agent': 'PARAAT-Nederland/1.2',
+    'Accept': 'application/json',
   };
 
   Future<LiveFetchOutcome> fetchLatest({
@@ -182,35 +311,57 @@ class LiveGovService {
   }) async {
     var anySuccess = false;
     var alerts = fallback.knmiAlerts;
+    var nlAlerts = fallback.nlAlerts;
     var knmiSource = fallback.knmiSourceName;
     var news = fallback.govNews;
 
-    // 1. Live KNMI weerwaarschuwingen via Meteoalarm NL Atom-feed
-    try {
-      final resp = await _client
-          .get(Uri.parse(meteoalarmNlUrl), headers: _headers)
-          .timeout(_timeout);
-      if (resp.statusCode == 200 && resp.bodyBytes.isNotEmpty) {
-        alerts = parseMeteoalarmAtom(utf8.decode(resp.bodyBytes));
-        knmiSource = 'KNMI (via Meteoalarm NL)';
-        anySuccess = true;
-      }
-    } catch (_) {
-      // Offline of tijdelijk onbereikbaar.
-    }
+    await Future.wait([
+      // 1. Live KNMI weerwaarschuwingen via Meteoalarm NL Atom-feed
+      () async {
+        try {
+          final resp = await _client
+              .get(Uri.parse(meteoalarmNlUrl), headers: _headers)
+              .timeout(_timeout);
+          if (resp.statusCode == 200 && resp.bodyBytes.isNotEmpty) {
+            alerts = parseMeteoalarmAtom(utf8.decode(resp.bodyBytes));
+            knmiSource = 'KNMI (via Meteoalarm NL)';
+            anySuccess = true;
+          }
+        } catch (_) {
+          // Offline of tijdelijk onbereikbaar.
+        }
+      }(),
 
-    // 2. Live Nederlands binnenlands nieuws (NOS / Publieke Omroep RSS)
-    try {
-      final rssResp = await _client
-          .get(Uri.parse(nosBinnenlandRssUrl), headers: _headers)
-          .timeout(_timeout);
-      if (rssResp.statusCode == 200 && rssResp.bodyBytes.isNotEmpty) {
-        news = parseNosRss(utf8.decode(rssResp.bodyBytes));
-        anySuccess = true;
-      }
-    } catch (_) {
-      // Houd gecachete berichten bij offline status.
-    }
+      // 2. Live NL-Alert noodmeldingen (actueel.nl-alert.nl publieke JSON-feed)
+      () async {
+        try {
+          final nlResp = await _client
+              .get(Uri.parse(nlAlertFeedUrl), headers: _jsonHeaders)
+              .timeout(_timeout);
+          if (nlResp.statusCode == 200 && nlResp.bodyBytes.isNotEmpty) {
+            nlAlerts = parseNlAlertsJson(utf8.decode(nlResp.bodyBytes));
+            anySuccess = true;
+          }
+        } catch (_) {
+          // Fouttolerant: app blijft volledig werken op KNMI + offline data.
+        }
+      }(),
+
+      // 3. Live Nederlands binnenlands nieuws (NOS / Publieke Omroep RSS)
+      () async {
+        try {
+          final rssResp = await _client
+              .get(Uri.parse(nosBinnenlandRssUrl), headers: _headers)
+              .timeout(_timeout);
+          if (rssResp.statusCode == 200 && rssResp.bodyBytes.isNotEmpty) {
+            news = parseNosRss(utf8.decode(rssResp.bodyBytes));
+            anySuccess = true;
+          }
+        } catch (_) {
+          // Houd gecachete berichten bij offline status.
+        }
+      }(),
+    ]);
 
     if (!anySuccess) {
       return LiveFetchOutcome(
@@ -224,11 +375,76 @@ class LiveGovService {
       isOnline: true,
       snapshot: LiveGovSnapshot(
         knmiAlerts: alerts,
+        nlAlerts: nlAlerts,
         govNews: news,
         lastSyncedIso: DateTime.now().toIso8601String(),
         knmiSourceName: knmiSource,
       ),
     );
+  }
+
+  /// Parset de publieke NL-Alert JSON-feed (`api.public-warning.app`).
+  static List<NlAlertItem> parseNlAlertsJson(String rawJson) {
+    final decoded = jsonDecode(rawJson);
+    final list = decoded is Map<String, dynamic>
+        ? (decoded['data'] as List<dynamic>? ?? const [])
+        : (decoded is List<dynamic> ? decoded : const []);
+
+    final items = <NlAlertItem>[];
+    for (final entry in list) {
+      if (entry is! Map<String, dynamic>) continue;
+      final message = (entry['message'] as String? ?? '').trim();
+      if (message.isEmpty) continue;
+      final id =
+          (entry['id'] as String?) ??
+          '${entry['start_at']}_${message.hashCode}';
+      final type = (entry['type'] as String? ?? 'alert').trim();
+      final startAt = entry['start_at'] as String?;
+      final stopAt = entry['stop_at'] as String?;
+      final polygon = _parseNlAlertPolygon(entry['area']);
+      items.add(
+        NlAlertItem(
+          id: id,
+          message: message,
+          type: type,
+          startAtIso: startAt,
+          stopAtIso: stopAt,
+          polygon: polygon,
+        ),
+      );
+    }
+    return items.take(20).toList(growable: false);
+  }
+
+  static List<LatLng> _parseNlAlertPolygon(Object? rawArea) {
+    final candidates = <String>[];
+    if (rawArea is List) {
+      for (final item in rawArea) {
+        if (item is String && item.trim().isNotEmpty) {
+          candidates.add(item);
+        }
+      }
+    } else if (rawArea is String && rawArea.trim().isNotEmpty) {
+      candidates.add(rawArea);
+    }
+    if (candidates.isEmpty) return const [];
+
+    final points = <LatLng>[];
+    for (final token in candidates.first.trim().split(RegExp(r'\s+'))) {
+      final parts = token.split(',');
+      if (parts.length < 2) continue;
+      final lat = double.tryParse(parts[0]);
+      final lng = double.tryParse(parts[1]);
+      if (lat != null &&
+          lng != null &&
+          lat >= 49.0 &&
+          lat <= 55.0 &&
+          lng >= 2.0 &&
+          lng <= 8.5) {
+        points.add(LatLng(lat, lng));
+      }
+    }
+    return points;
   }
 
   /// Parset de officiële Meteoalarm/KNMI Atom XML feed voor Nederland.

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/models/routing_models.dart';
+import '../../../core/widgets/paraat_common_widgets.dart';
 
 enum RoutePickTarget { none, from, to }
 
@@ -65,9 +66,13 @@ class MapRoutePanel extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 IconButton.filledTonal(
-                  tooltip: 'Gebruik mijn huidige GPS-locatie als A',
+                  tooltip: locatingGps
+                      ? 'GPS-locatie ophalen...'
+                      : 'Gebruik mijn huidige GPS-locatie als A',
                   onPressed: locatingGps ? null : onUseGpsAsFrom,
-                  icon: const Icon(Icons.my_location_rounded, size: 18),
+                  icon: locatingGps
+                      ? const ParaatButtonSpinner(size: 18)
+                      : const Icon(Icons.my_location_rounded, size: 18),
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -116,9 +121,13 @@ class MapRoutePanel extends StatelessWidget {
                 ],
               ],
             ),
-            if (calculatingRoute) ...[
+            if (locatingGps || calculatingRoute) ...[
               const SizedBox(height: 8),
-              const LinearProgressIndicator(),
+              ParaatInlineLoadingBanner(
+                message: locatingGps
+                    ? 'GPS-locatie ophalen...'
+                    : 'Route berekenen (${travelMode.label})...',
+              ),
             ],
           ],
         ),

@@ -14,17 +14,19 @@ import '../../core/maps/pmtiles_tile_provider.dart';
 import '../../core/models/paraat_models.dart';
 import '../../core/models/routing_models.dart';
 import '../../core/services/compass_service.dart';
+import '../../core/services/live_gov_service.dart';
 import '../../core/services/pdok_location_service.dart';
 import '../../core/storage/paraat_storage.dart';
-import '../../core/utils/formatters.dart';
+import '../../core/utils/external_launcher.dart';
 import '../../core/widgets/paraat_common_widgets.dart';
-import 'map_manager_sheet.dart';
+import '../updates/update_center_sheet.dart';
 import 'widgets/map_compass_sheet.dart';
 import 'widgets/map_compass_widget.dart';
 import 'widgets/map_legend_sheet.dart';
 import 'widgets/map_overlays.dart';
 import 'widgets/map_poi_detail_sheet.dart';
 import 'widgets/map_route_panel.dart';
+import 'widgets/map_route_steps_sheet.dart';
 
 class OfflineMapPage extends StatefulWidget {
   const OfflineMapPage({super.key});
@@ -64,6 +66,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
   // Zoeken (lokaal + live PDOK Locatieserver NL)
   String _placeQuery = '';
   List<ParaatPlace> _onlineSearchHits = const [];
+  bool _searchingOnline = false;
   Timer? _searchDebounce;
   final Set<EmergencyPoiKind> _enabledPoiKinds = EmergencyPoiKind.values
       .toSet();
@@ -77,6 +80,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
   bool _locatingGps = false;
   bool _trackingGps = false;
   bool _followGps = false;
+  String? _gpsStatusMessage;
   StreamSubscription<Position>? _gpsSub;
   StreamSubscription<double>? _compassSub;
   final ValueNotifier<ParaatCompassSnapshot> _compassSheetNotifier =
@@ -99,7 +103,9 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
       mapRotationDegrees: _mapRotation,
       gpsPosition: _gpsPosition,
       gpsAccuracyMeters: _gpsAccuracyMeters,
+      locatingGps: _locatingGps,
       trackingGps: _trackingGps,
+      gpsStatusMessage: _gpsStatusMessage,
       targetLabel: _pointToLabel.isEmpty ? null : _pointToLabel,
       targetBearingDegrees: targetBearing,
       targetDistanceMeters: targetDistance,
@@ -130,6 +136,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
   // Vrij afstand meten over meerdere punten
   bool _measureMode = false;
   final List<LatLng> _measurePoints = [];
+  NlAlertItem? _highlightedNlAlert;
 
   @override
   void didChangeDependencies() {
@@ -150,6 +157,34 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
         _focusPlace(focused);
       });
     }
+
+    final focusedAlert = appState.focusedNlAlert;
+    if (focusedAlert != null) {
+      appState.clearFocusedNlAlert();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _focusNlAlert(focusedAlert);
+      });
+    }
+  }
+
+  void _focusNlAlert(NlAlertItem alert) {
+    final center = alert.centerPoint;
+    setState(() {
+      _highlightedNlAlert = alert;
+      _selectedPlace = null;
+    });
+    if (center == null) return;
+    final onlinePdok = _isUsingOnlinePdok(ParaatScope.of(context));
+    final maxZoom = onlinePdok
+        ? 19.0
+        : (_reader?.header.maxZoom.toDouble() ?? 13.0);
+    final targetZoom = math.min(maxZoom, 12.2);
+    _mapController.move(center, targetZoom);
+    setState(() {
+      _currentCenter = center;
+      _currentZoom = targetZoom;
+    });
   }
 
   Future<void> _loadPmtiles(ParaatAppState appState) async {
@@ -239,13 +274,20 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
     setState(() => _placeQuery = value);
     _searchDebounce?.cancel();
     if (value.trim().length < 3 || appState.isOnline == false) {
-      setState(() => _onlineSearchHits = const []);
+      setState(() {
+        _onlineSearchHits = const [];
+        _searchingOnline = false;
+      });
       return;
     }
+    setState(() => _searchingOnline = true);
     _searchDebounce = Timer(const Duration(milliseconds: 300), () async {
       final hits = await _locationService.searchNetherlandsOnline(value);
       if (!mounted || _placeQuery.trim() != value.trim()) return;
-      setState(() => _onlineSearchHits = hits);
+      setState(() {
+        _onlineSearchHits = hits;
+        _searchingOnline = false;
+      });
     });
   }
 
@@ -375,6 +417,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
         _activeEstimate = estimate;
         _calculatingRoute = false;
       });
+      _syncCompassSheetState();
       _fitEstimateOnMap(estimate);
     } catch (_) {
       if (!mounted) return;
@@ -401,16 +444,32 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
       _activeEstimate = null;
       _pickTarget = RoutePickTarget.none;
     });
+    _syncCompassSheetState();
+  }
+
+  void _openCompassSheet() {
+    _syncCompassSheetState();
+    unawaited(
+      showMapCompassSheet(
+        context,
+        stateListenable: _compassSheetNotifier,
+        onStartGps: _startLiveGpsTracking,
+        onResetMapNorth: () {
+          _mapController.rotate(0);
+          showParaatSnackBar(context, 'Kaart teruggezet op Noord.');
+        },
+      ),
+    );
   }
 
   Future<bool> _ensureGpsPermission({bool quiet = false}) async {
     final serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
+      const msg = 'GPS/Locatieservices staan uit op dit apparaat.';
+      _gpsStatusMessage = msg;
+      _syncCompassSheetState();
       if (!quiet && mounted) {
-        showParaatSnackBar(
-          context,
-          'GPS/Locatieservices staan uit op dit apparaat.',
-        );
+        showParaatSnackBar(context, msg);
       }
       return false;
     }
@@ -421,11 +480,12 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
     }
     if (permission == LocationPermission.denied ||
         permission == LocationPermission.deniedForever) {
+      const msg =
+          'Locatietoestemming geweigerd. De kaart werkt ook zonder GPS.';
+      _gpsStatusMessage = msg;
+      _syncCompassSheetState();
       if (!quiet && mounted) {
-        showParaatSnackBar(
-          context,
-          'Locatietoestemming geweigerd. De kaart werkt ook zonder GPS.',
-        );
+        showParaatSnackBar(context, msg);
       }
       return false;
     }
@@ -445,6 +505,9 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
         _gpsHeading = movingHeading;
       }
     });
+    if (mounted) {
+      ParaatScope.of(context).updateGpsLocation(pos.latitude, pos.longitude);
+    }
     _syncCompassSheetState();
     if (moveCamera && mounted) {
       final onlinePdok = _isUsingOnlinePdok(ParaatScope.of(context));
@@ -480,7 +543,11 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
   }
 
   Future<void> _startLiveGpsTracking() async {
-    setState(() => _locatingGps = true);
+    setState(() {
+      _locatingGps = true;
+      _gpsStatusMessage = null;
+    });
+    _syncCompassSheetState();
     try {
       if (!await _ensureGpsPermission()) return;
 
@@ -514,6 +581,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
       setState(() {
         _trackingGps = true;
         _followGps = true;
+        _gpsStatusMessage = null;
       });
       _syncCompassSheetState();
       showParaatSnackBar(
@@ -521,14 +589,18 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
         'Live GPS actief — je positie en looprichting bewegen mee op de kaart.',
       );
     } catch (_) {
+      const msg =
+          'Kon GPS-locatie niet bepalen (buiten ontvangst of geen GPS-ontvanger).';
+      _gpsStatusMessage = msg;
+      _syncCompassSheetState();
       if (mounted) {
-        showParaatSnackBar(
-          context,
-          'Kon GPS-locatie niet bepalen (buiten ontvangst of geen GPS-ontvanger).',
-        );
+        showParaatSnackBar(context, msg);
       }
     } finally {
-      if (mounted) setState(() => _locatingGps = false);
+      if (mounted) {
+        setState(() => _locatingGps = false);
+        _syncCompassSheetState();
+      }
     }
   }
 
@@ -539,6 +611,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
     setState(() {
       _trackingGps = false;
       _followGps = false;
+      _gpsStatusMessage = null;
     });
     _syncCompassSheetState();
     showParaatSnackBar(context, 'Live GPS-volgen gestopt.');
@@ -548,7 +621,11 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
     bool moveCamera = true,
     bool quiet = false,
   }) async {
-    setState(() => _locatingGps = true);
+    setState(() {
+      _locatingGps = true;
+      _gpsStatusMessage = null;
+    });
+    _syncCompassSheetState();
     try {
       if (!await _ensureGpsPermission(quiet: quiet)) return null;
 
@@ -568,15 +645,19 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
       }
       return LatLng(pos.latitude, pos.longitude);
     } catch (_) {
+      const msg =
+          'Kon GPS-locatie niet bepalen (buiten ontvangst of geen GPS-ontvanger).';
+      _gpsStatusMessage = msg;
+      _syncCompassSheetState();
       if (!quiet && mounted) {
-        showParaatSnackBar(
-          context,
-          'Kon GPS-locatie niet bepalen (buiten ontvangst of geen GPS-ontvanger).',
-        );
+        showParaatSnackBar(context, msg);
       }
       return null;
     } finally {
-      if (mounted) setState(() => _locatingGps = false);
+      if (mounted) {
+        setState(() => _locatingGps = false);
+        _syncCompassSheetState();
+      }
     }
   }
 
@@ -591,33 +672,6 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
       );
     }
     return total;
-  }
-
-  ({double widthPx, String label}) _computeScaleBar() {
-    final metersPerPixel =
-        156543.03392 *
-        math.cos(_currentCenter.latitude * math.pi / 180.0) /
-        math.pow(2.0, _currentZoom);
-    const candidatesMeters = <double>[
-      100,
-      200,
-      500,
-      1000,
-      2000,
-      5000,
-      10000,
-      20000,
-      50000,
-      100000,
-    ];
-    for (final m in candidatesMeters) {
-      final px = m / metersPerPixel;
-      if (px >= 56 && px <= 135) {
-        final label = m >= 1000 ? '${(m / 1000).round()} km' : '${m.round()} m';
-        return (widthPx: px, label: label);
-      }
-    }
-    return (widthPx: 90, label: formatDistanceMeters(90 * metersPerPixel));
   }
 
   List<Marker> _buildMarkers(
@@ -783,16 +837,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
     final scheme = theme.colorScheme;
 
     if (_loadingMap) {
-      return const Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 12),
-            Text('Kaart van Nederland openen...'),
-          ],
-        ),
-      );
+      return const ParaatLoadingView(message: 'Kaart van Nederland openen...');
     }
 
     if (_mapError != null || _tileProvider == null || _reader == null) {
@@ -842,9 +887,26 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
     ].take(8).toList();
 
     final visibleMarkers = _buildMarkers(appState.emergencyPois, scheme);
-    final scaleBar = _computeScaleBar();
+    final nlAlertPolygons = <Polygon>[
+      for (final alert in {...appState.activeNlAlerts, ?_highlightedNlAlert})
+        if (alert.polygon.length >= 3)
+          Polygon(
+            points: alert.polygon,
+            color: const Color(0xFFC62828).withValues(alpha: 0.24),
+            borderColor: const Color(0xFFC62828),
+            borderStrokeWidth: 2.5,
+          ),
+    ];
+    final scaleBar = computeMapScaleBar(
+      latitude: _currentCenter.latitude,
+      zoom: _currentZoom,
+    );
+    final hasRouteCard = _activeEstimate != null && !_measureMode;
     final hasBottomCard =
-        _selectedPlace != null || _measureMode || _activeEstimate != null;
+        _selectedPlace != null || _measureMode || hasRouteCard;
+    final bottomOverlayOffset = hasRouteCard
+        ? 162.0
+        : (hasBottomCard ? 128.0 : 20.0);
     final targetBearing = (_gpsPosition != null && _pointTo != null)
         ? normalizeHeadingDegrees(
             _distanceCalc.bearing(_gpsPosition!, _pointTo!),
@@ -896,6 +958,8 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                 minZoom: minZoom,
                 maxZoom: 19,
               ),
+            if (nlAlertPolygons.isNotEmpty)
+              PolygonLayer(polygons: nlAlertPolygons),
             if (_gpsPosition != null && _gpsAccuracyMeters != null)
               CircleLayer(
                 circles: [
@@ -970,18 +1034,24 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                                         ? 'Zoek adres, postcode, stad of ziekenhuis (PDOK)...'
                                         : 'Zoek stad of noodlocatie (offline)...')),
                         prefixIcon: const Icon(Icons.search_rounded),
-                        suffixIcon: _placeQuery.isNotEmpty
-                            ? IconButton(
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() {
-                                    _placeQuery = '';
-                                    _onlineSearchHits = const [];
-                                  });
-                                },
-                                icon: const Icon(Icons.close_rounded),
+                        suffixIcon: _searchingOnline
+                            ? const Padding(
+                                padding: EdgeInsets.all(14),
+                                child: ParaatButtonSpinner(size: 18),
                               )
-                            : null,
+                            : (_placeQuery.isNotEmpty
+                                  ? IconButton(
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        setState(() {
+                                          _placeQuery = '';
+                                          _onlineSearchHits = const [];
+                                          _searchingOnline = false;
+                                        });
+                                      },
+                                      icon: const Icon(Icons.close_rounded),
+                                    )
+                                  : null),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
@@ -994,6 +1064,52 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                   ),
                   const SizedBox(height: 8),
                   _buildFilterChipBar(appState, onlinePdok),
+                  if (_highlightedNlAlert != null) ...[
+                    const SizedBox(height: 8),
+                    Card(
+                      elevation: 4,
+                      color: const Color(0xFFB71C1C),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Padding(
+                              padding: EdgeInsets.only(top: 2),
+                              child: Icon(
+                                Icons.campaign_rounded,
+                                size: 18,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _highlightedNlAlert!.dutchMessage,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              tooltip: 'Sluit NL-Alert melding',
+                              onPressed: () =>
+                                  setState(() => _highlightedNlAlert = null),
+                              icon: const Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                   if (!onlinePdok &&
                       !_usingDownloadedPmtiles &&
                       !_dismissedBasicMapBanner &&
@@ -1001,9 +1117,19 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                       combinedSearchHits.isEmpty) ...[
                     const SizedBox(height: 8),
                     BasicMapUpgradeBanner(
-                      onDownload: () => showMapManagerSheet(context),
+                      onDownload: () => showParaatUpdateCenterSheet(context),
                       onDismiss: () =>
                           setState(() => _dismissedBasicMapBanner = true),
+                    ),
+                  ],
+                  if (_searchingOnline && combinedSearchHits.isEmpty) ...[
+                    const SizedBox(height: 6),
+                    const Material(
+                      elevation: 4,
+                      borderRadius: BorderRadius.all(Radius.circular(12)),
+                      child: ParaatInlineLoadingBanner(
+                        message: 'Adressen zoeken via PDOK...',
+                      ),
                     ),
                   ],
                   if (combinedSearchHits.isNotEmpty) ...[
@@ -1082,7 +1208,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
         // Rechter kaartbediening (Waar ben ik nu / GPS, zoom, reset)
         Positioned(
           right: 12,
-          bottom: hasBottomCard ? 132 : 24,
+          bottom: bottomOverlayOffset + 4,
           child: MapControlsOverlay(
             locatingGps: _locatingGps,
             trackingGps: _trackingGps,
@@ -1113,7 +1239,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
         // Kompas & schaalbalk linksonder
         Positioned(
           left: 12,
-          bottom: hasBottomCard ? 132 : 20,
+          bottom: bottomOverlayOffset,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -1123,44 +1249,38 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                 mapRotationDegrees: _mapRotation,
                 targetBearingDegrees: targetBearing,
                 targetDistanceMeters: targetDistance,
-                onTap: () {
-                  _syncCompassSheetState();
-                  unawaited(
-                    showMapCompassSheet(
-                      context,
-                      stateListenable: _compassSheetNotifier,
-                      onStartGps: _startLiveGpsTracking,
-                      onResetMapNorth: () {
-                        _mapController.rotate(0);
-                        showParaatSnackBar(
-                          context,
-                          'Kaart teruggezet op Noord.',
-                        );
-                      },
-                    ),
-                  );
-                },
+                onTap: _openCompassSheet,
               ),
               const SizedBox(height: 8),
               MapScaleBar(
                 label: scaleBar.label,
                 widthPx: scaleBar.widthPx,
-                zoom: _currentZoom,
-                isOnlinePdok: onlinePdok,
                 onTapAttribution: () => showMapLegendSheet(context),
               ),
             ],
           ),
         ),
 
-        // Onderste infokaart: Afstand & reistijd / Meten / Geselecteerde locatie
-        if (_activeEstimate != null && !_measureMode)
+        // Onderste infokaart: Route (+ Noodkompas / Stappen / Nav-app) / Meten / Locatie
+        if (hasRouteCard)
           Positioned(
             left: 12,
             right: 12,
             bottom: 14,
             child: DistanceEstimateBottomCard(
               estimate: _activeEstimate!,
+              onOpenCompass: _openCompassSheet,
+              onOpenSteps: () => showMapRouteStepsSheet(
+                context,
+                estimate: _activeEstimate!,
+                onOpenCompass: _openCompassSheet,
+              ),
+              onOpenExternalNav: () => launchExternalNavigation(
+                context,
+                lat: _activeEstimate!.destination.latitude,
+                lng: _activeEstimate!.destination.longitude,
+                label: _activeEstimate!.toLabel,
+              ),
               onClose: _clearEstimate,
             ),
           )
@@ -1197,13 +1317,19 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
       child: Row(
         children: [
           FilterChip(
-            avatar: Icon(
-              _trackingGps
-                  ? Icons.gps_fixed_rounded
-                  : Icons.my_location_rounded,
-              size: 16,
+            avatar: _locatingGps
+                ? const ParaatButtonSpinner(size: 14, strokeWidth: 2)
+                : Icon(
+                    _trackingGps
+                        ? Icons.gps_fixed_rounded
+                        : Icons.my_location_rounded,
+                    size: 16,
+                  ),
+            label: Text(
+              _locatingGps
+                  ? 'GPS ophalen...'
+                  : (_trackingGps ? 'Live GPS aan' : 'Waar ben ik nu?'),
             ),
-            label: Text(_trackingGps ? 'Live GPS aan' : 'Waar ben ik nu?'),
             selected: _trackingGps,
             onSelected: _locatingGps ? null : (_) => _toggleOrRecenterGps(),
           ),
@@ -1248,12 +1374,6 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                 }
               });
             },
-          ),
-          const SizedBox(width: 6),
-          ActionChip(
-            avatar: const Icon(Icons.download_for_offline_rounded, size: 16),
-            label: const Text('Kaartupdate'),
-            onPressed: () => showMapManagerSheet(context),
           ),
           for (final kind in EmergencyPoiKind.values) ...[
             const SizedBox(width: 6),

@@ -62,11 +62,14 @@ class MapCompassOverlay extends StatelessWidget {
         ? '${heading.round().toString().padLeft(3, '0')}° ${compassDirectionDutch(heading)}'
         : (mapRotationDegrees.abs() > 1
               ? 'Kaart ${normalizeHeadingDegrees(mapRotationDegrees).round()}°'
-              : 'Kompas • N');
+              : 'Noodkompas');
+
+    final hasTarget =
+        targetBearingDegrees != null && targetDistanceMeters != null;
 
     return Material(
-      color: scheme.surfaceContainerLow.withValues(alpha: 0.94),
-      elevation: 4,
+      color: scheme.surfaceContainerLow.withValues(alpha: 0.95),
+      elevation: 5,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -76,8 +79,10 @@ class MapCompassOverlay extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: onCourse ? const Color(0xFF43A047) : scheme.outlineVariant,
-              width: onCourse ? 1.8 : 1,
+              color: onCourse
+                  ? const Color(0xFF43A047)
+                  : (hasTarget ? scheme.primary : scheme.outlineVariant),
+              width: (onCourse || hasTarget) ? 1.8 : 1,
             ),
           ),
           child: Row(
@@ -111,8 +116,7 @@ class MapCompassOverlay extends StatelessWidget {
                       letterSpacing: 0.2,
                     ),
                   ),
-                  if (targetBearingDegrees != null &&
-                      targetDistanceMeters != null)
+                  if (hasTarget)
                     Text(
                       onCourse
                           ? 'Op koers • ${formatDistanceMeters(targetDistanceMeters!)}'
@@ -123,16 +127,18 @@ class MapCompassOverlay extends StatelessWidget {
                             : scheme.primary,
                         fontWeight: FontWeight.w700,
                       ),
-                    )
-                  else
-                    Text(
-                      heading != null
-                          ? 'Tik voor groot kompas'
-                          : 'Tik voor kompas',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
                     ),
+                  Text(
+                    hasTarget
+                        ? 'Tik: navigeer met kompas'
+                        : 'Tik voor groot Noodkompas',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: hasTarget
+                          ? scheme.onSurface
+                          : scheme.onSurfaceVariant,
+                      fontWeight: hasTarget ? FontWeight.w600 : null,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(width: 6),

@@ -3,13 +3,18 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:paraat/core/models/paraat_models.dart';
+import 'package:paraat/core/models/routing_models.dart';
 import 'package:paraat/core/services/compass_service.dart';
 import 'package:paraat/core/utils/formatters.dart';
 import 'package:paraat/core/utils/gzip_decoder.dart';
+import 'package:paraat/core/widgets/paraat_bottom_sheet.dart';
 import 'package:paraat/features/maps/widgets/map_compass_sheet.dart';
 import 'package:paraat/features/maps/widgets/map_compass_widget.dart';
+import 'package:paraat/features/maps/widgets/map_overlays.dart';
+import 'package:paraat/features/maps/widgets/map_route_steps_sheet.dart';
 
 void main() {
   test('gunzipBytes decomprimeert gzip-data zonder externe package', () async {
@@ -160,5 +165,191 @@ void main() {
     await tester.tap(find.byTooltip('Sluiten'));
     await tester.pumpAndSettle();
     expect(find.text('Noodkompas'), findsNothing);
+  });
+
+  testWidgets(
+    'Noodkompas toont direct Material spinner en melding tijdens GPS ophalen',
+    (tester) async {
+      final notifier = ValueNotifier<ParaatCompassSnapshot>(
+        const ParaatCompassSnapshot(),
+      );
+      addTearDown(notifier.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => showMapCompassSheet(
+                  context,
+                  stateListenable: notifier,
+                  onStartGps: () {
+                    notifier.value = const ParaatCompassSnapshot(
+                      locatingGps: true,
+                    );
+                  },
+                  onResetMapNorth: () {},
+                ),
+                child: const Text('Open kompas'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open kompas'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Waar ben ik nu? (GPS aan)'));
+      await tester.pump();
+
+      expect(find.text('GPS-locatie ophalen...'), findsNWidgets(2));
+      expect(find.byType(CircularProgressIndicator), findsNWidgets(2));
+    },
+  );
+
+  testWidgets('ANWB-stappenlijst toont genummerde stappen en batterijtip', (
+    tester,
+  ) async {
+    const estimate = ParaatDistanceEstimate(
+      points: [LatLng(52.0907, 5.1214), LatLng(52.0980, 5.1350)],
+      directMeters: 1200,
+      estimatedRoadMeters: 1450,
+      durationSeconds: 300,
+      bearingDegrees: 50,
+      mode: RouteTravelMode.bike,
+      fromLabel: 'Domplein',
+      toLabel: 'UMC Utrecht',
+      isOfflineFallback: false,
+      steps: [
+        ParaatRouteStep(
+          instruction: 'Vertrek in noordelijke richting op Domplein',
+          roadName: 'Domplein',
+          distanceMeters: 93,
+          durationSeconds: 22,
+          type: 11,
+        ),
+        ParaatRouteStep(
+          instruction: 'Sla linksaf naar Domstraat',
+          roadName: 'Domstraat',
+          distanceMeters: 226,
+          durationSeconds: 65,
+          type: 0,
+        ),
+      ],
+    );
+
+    var compassOpened = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => showMapRouteStepsSheet(
+                context,
+                estimate: estimate,
+                onOpenCompass: () => compassOpened = true,
+              ),
+              child: const Text('Open stappen'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open stappen'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Routebeschrijving (Fiets)'), findsOneWidget);
+    expect(
+      find.text('1. Vertrek in noordelijke richting op Domplein'),
+      findsOneWidget,
+    );
+    expect(find.text('2. Sla linksaf naar Domstraat'), findsOneWidget);
+    expect(find.text('226 m'), findsOneWidget);
+
+    await tester.tap(find.text('Noodkompas'));
+    await tester.pumpAndSettle();
+    expect(compassOpened, isTrue);
+  });
+
+  testWidgets(
+    'ParaatBottomSheetFrame voorkomt overflow bij lange inhoud op klein scherm',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 480));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => showParaatModalBottomSheet<void>(
+                  context: context,
+                  builder: (_) => ParaatBottomSheetFrame(
+                    title: 'Lange lijst',
+                    body: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (var i = 1; i <= 40; i++)
+                          ListTile(title: Text('Regel $i')),
+                      ],
+                    ),
+                  ),
+                ),
+                child: const Text('Open sheet'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open sheet'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Lange lijst'), findsOneWidget);
+      expect(find.byTooltip('Sluiten'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byTooltip('Sluiten'));
+      await tester.pumpAndSettle();
+      expect(find.text('Lange lijst'), findsNothing);
+    },
+  );
+
+  test('computeMapScaleBar schaalt soepel mee van zoom 6 tot zoom 19', () {
+    for (var zoom = 6.0; zoom <= 19.0; zoom += 0.5) {
+      final scale = computeMapScaleBar(latitude: 52.1, zoom: zoom);
+      expect(scale.widthPx, inInclusiveRange(48.0, 130.0));
+      expect(scale.label, matches(RegExp(r'^\d+ (m|km)$')));
+    }
+    final highZoom = computeMapScaleBar(latitude: 52.1, zoom: 18.0);
+    expect(highZoom.label, anyOf('20 m', '50 m'));
+    final lowZoom = computeMapScaleBar(latitude: 52.1, zoom: 6.0);
+    expect(lowZoom.label, '100 km');
+  });
+
+  testWidgets('MapScaleBar toont alleen afstand en subtiele licentieknop', (
+    tester,
+  ) async {
+    var tapped = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MapScaleBar(
+            label: '500 m',
+            widthPx: 84,
+            onTapAttribution: () => tapped = true,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('500 m'), findsOneWidget);
+    expect(find.textContaining('Zoom'), findsNothing);
+    expect(find.byIcon(Icons.copyright_rounded), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.copyright_rounded));
+    expect(tapped, isTrue);
   });
 }

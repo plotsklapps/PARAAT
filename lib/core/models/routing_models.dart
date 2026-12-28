@@ -42,6 +42,40 @@ enum RouteTravelMode {
   final double offlineSpeedKmh;
 }
 
+/// Eén stap uit de Nederlandse ANWB-stappenlijst van OpenRouteService.
+class ParaatRouteStep {
+  const ParaatRouteStep({
+    required this.instruction,
+    required this.roadName,
+    required this.distanceMeters,
+    required this.durationSeconds,
+    required this.type,
+  });
+
+  final String instruction;
+  final String roadName;
+  final double distanceMeters;
+  final double durationSeconds;
+  final int type;
+
+  String get distanceLabel => formatDistanceMeters(distanceMeters);
+
+  IconData get icon => switch (type) {
+    0 => Icons.turn_left_rounded,
+    1 => Icons.turn_right_rounded,
+    2 => Icons.turn_sharp_left_rounded,
+    3 => Icons.turn_sharp_right_rounded,
+    4 || 12 => Icons.turn_slight_left_rounded,
+    5 || 13 => Icons.turn_slight_right_rounded,
+    6 => Icons.straight_rounded,
+    7 || 8 => Icons.roundabout_right_rounded,
+    9 => Icons.u_turn_left_rounded,
+    10 => Icons.flag_rounded,
+    11 => Icons.trip_origin_rounded,
+    _ => Icons.directions_rounded,
+  };
+}
+
 /// Berekende route (online over echte wegen/fietspaden via OpenRouteService,
 /// of offline directe afstands-, kompas- en reistijdschatting als vangnet).
 class ParaatDistanceEstimate {
@@ -55,6 +89,7 @@ class ParaatDistanceEstimate {
     required this.fromLabel,
     required this.toLabel,
     required this.isOfflineFallback,
+    this.steps = const [],
   });
 
   final List<LatLng> points;
@@ -66,6 +101,9 @@ class ParaatDistanceEstimate {
   final String fromLabel;
   final String toLabel;
   final bool isOfflineFallback;
+  final List<ParaatRouteStep> steps;
+
+  LatLng get destination => points.last;
 
   String get directDistanceLabel => formatDistanceMeters(directMeters);
 
@@ -89,6 +127,8 @@ class MapReleaseManifest {
     this.placesUrl = '',
     this.placesSizeBytes = 0,
     this.placesCount = 0,
+    this.radioStreamsUrl = '',
+    this.radioStreamsCount = 0,
     this.notes = '',
   });
 
@@ -101,6 +141,8 @@ class MapReleaseManifest {
   final String placesUrl;
   final int placesSizeBytes;
   final int placesCount;
+  final String radioStreamsUrl;
+  final int radioStreamsCount;
   final String notes;
 
   String get sizeLabel => formatByteSize(sizeBytes);
@@ -119,6 +161,8 @@ class MapReleaseManifest {
       placesUrl: json['placesUrl'] as String? ?? '',
       placesSizeBytes: (json['placesSizeBytes'] as num?)?.toInt() ?? 0,
       placesCount: (json['placesCount'] as num?)?.toInt() ?? 0,
+      radioStreamsUrl: json['radioStreamsUrl'] as String? ?? '',
+      radioStreamsCount: (json['radioStreamsCount'] as num?)?.toInt() ?? 0,
       notes: json['notes'] as String? ?? '',
     );
   }

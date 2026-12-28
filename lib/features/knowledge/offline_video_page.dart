@@ -93,7 +93,10 @@ class _OfflineVideoPageState extends State<OfflineVideoPage> {
                 child: _loading
                     ? const AspectRatio(
                         aspectRatio: 16 / 9,
-                        child: Center(child: CircularProgressIndicator()),
+                        child: ParaatLoadingView(
+                          message: 'Instructievideo laden...',
+                          textColor: Colors.white70,
+                        ),
                       )
                     : _error != null || controller == null
                     ? Padding(
