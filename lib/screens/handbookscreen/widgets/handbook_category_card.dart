@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../models/ehbo_handbook.dart';
+import '../../../models/paraat_handbook.dart';
 import '../../../utils/ui_helpers.dart';
-import '../ehbo_category_screen.dart';
+import '../handbook_category_screen.dart';
 
-/// Hoofdstuk-kaart voor één van de 8 categorieën van het EHBO-noodhandboek.
-class EhboCategoryCard extends StatelessWidget {
-  const EhboCategoryCard({super.key, required this.category});
+/// Hoofdstuk-kaart voor een categorie in een PARAAT.-handboek.
+class HandbookCategoryCard extends StatelessWidget {
+  const HandbookCategoryCard({super.key, required this.category});
 
-  final EhboCategory category;
+  final HandbookCategory category;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +48,7 @@ class EhboCategoryCard extends StatelessWidget {
         trailing: const Icon(Icons.chevron_right_rounded),
         onTap: () => pushParaatPage<void>(
           context,
-          EhboCategoryScreen(category: category),
+          HandbookCategoryScreen(category: category),
         ),
       ),
     );

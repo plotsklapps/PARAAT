@@ -3,58 +3,98 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import '../models/ehbo_handbook.dart';
+import '../models/paraat_handbook.dart';
 
-/// Laadt en beheert het offline PARAAT. EHBO Noodhandboek uit
-/// `assets/handbook/paraat_handboek.json`.
+/// Laadt en beheert de offline PARAAT.-handboeken (EHBO en Overleven) uit
+/// `assets/handbook/`.
 class HandbookController extends ChangeNotifier {
-  HandbookController({
-    Future<String> Function(String key)? assetLoader,
-    this.assetPath = defaultAssetPath,
-  }) : _assetLoader = assetLoader ?? rootBundle.loadString;
-
-  static const String defaultAssetPath = 'assets/handbook/paraat_handboek.json';
+  HandbookController({Future<String> Function(String key)? assetLoader})
+    : _assetLoader = assetLoader ?? rootBundle.loadString;
 
   final Future<String> Function(String key) _assetLoader;
-  final String assetPath;
 
-  EhboHandbook? _handbook;
+  final Map<HandbookKind, ParaatHandbook> _handbooks = {};
+  final Map<HandbookKind, String> _errors = {};
   bool _isLoading = false;
-  String? _errorMessage;
 
-  EhboHandbook? get handbook => _handbook;
   bool get isLoading => _isLoading;
-  bool get isLoaded => _handbook != null;
-  String? get errorMessage => _errorMessage;
 
-  List<EhboCategory> get categories => _handbook?.categories ?? const [];
-  List<EhboTopic> get allTopics => _handbook?.allTopics ?? const [];
-  List<EhboTopic> get featuredUrgentTopics =>
-      _handbook?.featuredUrgentTopics ?? const [];
+  ParaatHandbook? get ehbo => _handbooks[HandbookKind.ehbo];
+  ParaatHandbook? get overleven => _handbooks[HandbookKind.overleven];
+  ParaatHandbook? byKind(HandbookKind kind) => _handbooks[kind];
+
+  bool isLoaded(HandbookKind kind) => _handbooks.containsKey(kind);
+  String? errorFor(HandbookKind kind) => _errors[kind];
+
+  List<HandbookTopic> get allTopics => [
+    for (final kind in HandbookKind.values)
+      ...(_handbooks[kind]?.allTopics ?? const <HandbookTopic>[]),
+  ];
+
+  /// Meest kritieke onderwerpen uit zowel EHBO als Overleven voor Start.
+  List<HandbookTopic> get featuredUrgentTopics => [
+    ...(ehbo?.featuredUrgentTopics ?? const <HandbookTopic>[]),
+    ...(overleven?.featuredUrgentTopics ?? const <HandbookTopic>[]),
+  ];
 
   Future<void> initialize() async {
     if (_isLoading) return;
     _isLoading = true;
-    _errorMessage = null;
+    _errors.clear();
     notifyListeners();
 
+    await Future.wait([
+      for (final kind in HandbookKind.values) _loadKind(kind),
+    ]);
+
+    _isLoading = false;
+    notifyListeners();
+  }
+
+  Future<void> _loadKind(HandbookKind kind) async {
     try {
-      final raw = await _assetLoader(assetPath);
+      final raw = await _assetLoader(kind.assetPath);
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      _handbook = EhboHandbook.fromJson(decoded);
+      _handbooks[kind] = ParaatHandbook.fromJson(decoded, kind: kind);
     } catch (_) {
-      _handbook = null;
-      _errorMessage =
-          'Het EHBO-noodhandboek is niet beschikbaar in deze build.';
-    } finally {
-      _isLoading = false;
-      notifyListeners();
+      _handbooks.remove(kind);
+      _errors[kind] =
+          'Het ${kind.shortLabel}-handboek is niet beschikbaar in deze build.';
     }
   }
 
-  List<EhboTopic> search(String query, {EhboUrgency? urgencyFilter}) {
-    final hb = _handbook;
+  List<HandbookTopic> search(
+    HandbookKind kind,
+    String query, {
+    HandbookUrgency? urgencyFilter,
+  }) {
+    final hb = _handbooks[kind];
     if (hb == null) return const [];
     return hb.search(query, urgencyFilter: urgencyFilter);
+  }
+
+  /// Doorzoekt alle geladen handboeken samen, gesorteerd op relevantie en urgentie.
+  List<HandbookTopic> searchAll(
+    String rawQuery, {
+    HandbookUrgency? urgencyFilter,
+  }) {
+    final query = rawQuery.trim().toLowerCase();
+    final scored = <({HandbookTopic topic, int score})>[];
+
+    for (final topic in allTopics) {
+      if (urgencyFilter != null && topic.urgency != urgencyFilter) continue;
+      final score = topic.matchScore(query);
+      if (score > 0) {
+        scored.add((topic: topic, score: score));
+      }
+    }
+
+    scored.sort((a, b) {
+      final scoreCmp = b.score.compareTo(a.score);
+      if (scoreCmp != 0) return scoreCmp;
+      return a.topic.urgency.rank.compareTo(b.topic.urgency.rank);
+    });
+
+    return scored.map((e) => e.topic).toList(growable: false);
   }
 }

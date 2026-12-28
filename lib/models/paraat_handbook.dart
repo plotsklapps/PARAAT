@@ -1,13 +1,84 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Urgentieniveau van een onderwerp in het PARAAT. EHBO Noodhandboek.
-enum EhboUrgency {
+import 'paraat_category.dart';
+
+/// Welk offline PARAAT.-handboek dit betreft.
+enum HandbookKind {
+  ehbo(
+    assetPath: 'assets/handbook/paraat_handboek.json',
+    tabTitle: 'Eerste Hulp (EHBO)',
+    shortLabel: 'EHBO',
+    searchHint:
+        'Zoek op klacht of letsel (bijv. reanimatie, bloeding, beet)...',
+    doThisSubtitle: 'Directe eerste hulp (stappenplan)',
+    whenHelpUnavailableSubtitle: 'Noodzorg wanneer 112 of arts onbereikbaar is',
+    icon: Icons.medical_services_rounded,
+    searchCategory: ParaatCategory.ehbo,
+    featuredUrgentIds: [
+      'reanimeren_volwassenen',
+      'levensbedreigend_bloedverlies',
+      'bedreigde_luchtweg_en_verstikking',
+      'stoornis_in_het_bewustzijn',
+      'shock',
+      'allergische_reactie_anafylaxie',
+    ],
+  ),
+  overleven(
+    assetPath: 'assets/handbook/paraat_overleven.json',
+    tabTitle: 'Overleven & Noodsituaties',
+    shortLabel: 'Overleven',
+    searchHint: 'Zoek op noodsituatie of techniek (bijv. brand, water, stroom, schuilen)...',
+    doThisSubtitle: 'Direct handelen (stappenplan)',
+    whenHelpUnavailableSubtitle:
+        'Zelfredzaamheid bij langdurige uitval of crisis',
+    icon: Icons.forest_rounded,
+    searchCategory: ParaatCategory.survival,
+    featuredUrgentIds: [
+      'brand_in_huis',
+      'overstroming_en_hoog_water',
+      'evacuatie_beslissen_en_uitvoeren',
+      'luchtaanval_explosies_tweemurenregel',
+      'water_zuiveren_koken_en_chemisch',
+      'veilig_koken_verwarmen_koolmonoxide',
+    ],
+  );
+
+  const HandbookKind({
+    required this.assetPath,
+    required this.tabTitle,
+    required this.shortLabel,
+    required this.searchHint,
+    required this.doThisSubtitle,
+    required this.whenHelpUnavailableSubtitle,
+    required this.icon,
+    required this.searchCategory,
+    required this.featuredUrgentIds,
+  });
+
+  final String assetPath;
+  final String tabTitle;
+  final String shortLabel;
+  final String searchHint;
+  final String doThisSubtitle;
+  final String whenHelpUnavailableSubtitle;
+  final IconData icon;
+  final ParaatCategory searchCategory;
+  final List<String> featuredUrgentIds;
+
+  Color heroAccentColor(ColorScheme scheme) => switch (this) {
+    HandbookKind.ehbo => scheme.error,
+    HandbookKind.overleven => scheme.tertiary,
+  };
+}
+
+/// Urgentieniveau van een onderwerp in een PARAAT.-handboek.
+enum HandbookUrgency {
   kritiek('kritiek', 'Kritiek', 0, Icons.crisis_alert_rounded),
   hoog('hoog', 'Hoog', 1, Icons.priority_high_rounded),
   middel('middel', 'Middel', 2, Icons.warning_amber_rounded),
   laag('laag', 'Laag', 3, Icons.info_outline_rounded);
 
-  const EhboUrgency(this.id, this.label, this.rank, this.icon);
+  const HandbookUrgency(this.id, this.label, this.rank, this.icon);
 
   final String id;
   final String label;
@@ -15,32 +86,32 @@ enum EhboUrgency {
   final IconData icon;
 
   Color colorFor(ColorScheme scheme) => switch (this) {
-    EhboUrgency.kritiek => scheme.error,
-    EhboUrgency.hoog => scheme.secondary,
-    EhboUrgency.middel => scheme.tertiary,
-    EhboUrgency.laag => scheme.primary,
+    HandbookUrgency.kritiek => scheme.error,
+    HandbookUrgency.hoog => scheme.secondary,
+    HandbookUrgency.middel => scheme.tertiary,
+    HandbookUrgency.laag => scheme.primary,
   };
 
   Color onColorFor(ColorScheme scheme) => switch (this) {
-    EhboUrgency.kritiek => scheme.onError,
-    EhboUrgency.hoog => scheme.onSecondary,
-    EhboUrgency.middel => scheme.onTertiary,
-    EhboUrgency.laag => scheme.onPrimary,
+    HandbookUrgency.kritiek => scheme.onError,
+    HandbookUrgency.hoog => scheme.onSecondary,
+    HandbookUrgency.middel => scheme.onTertiary,
+    HandbookUrgency.laag => scheme.onPrimary,
   };
 
-  static EhboUrgency fromJson(String? raw) {
+  static HandbookUrgency fromJson(String? raw) {
     final normalized = (raw ?? '').trim().toLowerCase();
-    for (final value in EhboUrgency.values) {
+    for (final value in HandbookUrgency.values) {
       if (value.id == normalized) return value;
     }
-    return EhboUrgency.middel;
+    return HandbookUrgency.middel;
   }
 }
 
-/// Eén eerste-hulponderwerp met acute richtlijnen (NREH 2026) én langdurige
-/// noodzorg wanneer professionele hulp uitblijft (Where There Is No Doctor).
-class EhboTopic {
-  const EhboTopic({
+/// Eén onderwerp uit een PARAAT.-handboek (EHBO of Overleven).
+class HandbookTopic {
+  const HandbookTopic({
+    required this.kind,
     required this.id,
     required this.title,
     required this.urgency,
@@ -54,11 +125,14 @@ class EhboTopic {
     required this.sources,
     required this.categoryId,
     required this.categoryName,
+    this.illustrationId,
+    this.illustrationDescription,
   });
 
+  final HandbookKind kind;
   final String id;
   final String title;
-  final EhboUrgency urgency;
+  final HandbookUrgency urgency;
   final List<String> searchTerms;
   final String exampleScenario;
   final List<String> doThis;
@@ -69,8 +143,10 @@ class EhboTopic {
   final List<String> sources;
   final String categoryId;
   final String categoryName;
+  final String? illustrationId;
+  final String? illustrationDescription;
 
-  bool get isCritical => urgency == EhboUrgency.kritiek;
+  bool get isCritical => urgency == HandbookUrgency.kritiek;
 
   /// Geeft een relevantiescore terug (>0 bij match, 0 bij geen match).
   int matchScore(String lowerQuery) {
@@ -99,8 +175,9 @@ class EhboTopic {
 
   bool matchesQuery(String lowerQuery) => matchScore(lowerQuery) > 0;
 
-  factory EhboTopic.fromJson(
+  factory HandbookTopic.fromJson(
     Map<String, dynamic> json, {
+    required HandbookKind kind,
     required String categoryId,
     required String categoryName,
   }) {
@@ -110,10 +187,18 @@ class EhboTopic {
             .where((e) => e.isNotEmpty)
             .toList(growable: false);
 
-    return EhboTopic(
+    String? optionalString(String key) {
+      final raw = json[key];
+      if (raw is! String) return null;
+      final trimmed = raw.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    }
+
+    return HandbookTopic(
+      kind: kind,
       id: json['id'] as String? ?? '',
       title: json['titel'] as String? ?? '',
-      urgency: EhboUrgency.fromJson(json['urgentie'] as String?),
+      urgency: HandbookUrgency.fromJson(json['urgentie'] as String?),
       searchTerms: stringList('zoektermen'),
       exampleScenario: (json['voorbeeldsituatie'] as String? ?? '').trim(),
       doThis: stringList('doe_dit'),
@@ -124,13 +209,16 @@ class EhboTopic {
       sources: stringList('bronnen'),
       categoryId: categoryId,
       categoryName: categoryName,
+      illustrationId: optionalString('illustratie_id'),
+      illustrationDescription: optionalString('illustratie_omschrijving'),
     );
   }
 }
 
-/// Eén van de 8 hoofdstukken in het PARAAT. EHBO Noodhandboek.
-class EhboCategory {
-  const EhboCategory({
+/// Eén hoofdstuk in een PARAAT.-handboek.
+class HandbookCategory {
+  const HandbookCategory({
+    required this.kind,
     required this.id,
     required this.name,
     required this.batchNumber,
@@ -138,16 +226,18 @@ class EhboCategory {
     required this.topics,
   });
 
+  final HandbookKind kind;
   final String id;
   final String name;
   final int batchNumber;
   final String version;
-  final List<EhboTopic> topics;
+  final List<HandbookTopic> topics;
 
   int get criticalCount =>
-      topics.where((t) => t.urgency == EhboUrgency.kritiek).length;
+      topics.where((t) => t.urgency == HandbookUrgency.kritiek).length;
 
   IconData get icon => switch (id) {
+    // EHBO hoofdstukken
     'basis_veiligheid_mentaal' => Icons.health_and_safety_rounded,
     'levensbedreigend_vitale_functies' => Icons.monitor_heart_rounded,
     'bewustzijn_neurologisch' => Icons.psychology_rounded,
@@ -156,31 +246,51 @@ class EhboCategory {
     'omgeving_stoffen_natuur' => Icons.eco_rounded,
     'ziekte_uitdroging_zwangerschap' => Icons.medical_services_rounded,
     'langdurige_noodsituatie_overlevingszorg' => Icons.backpack_rounded,
-    _ => Icons.medical_information_rounded,
+    // Overleven hoofdstukken
+    'voorbereiding_noodpakket_evacuatie' => Icons.backpack_rounded,
+    'alarmering_communicatie_informatie' => Icons.campaign_rounded,
+    'schuilen_oorlog_extreme_dreigingen' => Icons.shield_rounded,
+    'warmte_licht_koken_vuur' => Icons.local_fire_department_rounded,
+    'water_vinden_filteren_zuiveren' => Icons.water_drop_rounded,
+    'voedsel_conserveren_buiten' => Icons.restaurant_rounded,
+    'onderkomen_knopen_orientatie' => Icons.explore_rounded,
+    'mentale_weerbaarheid_hygiene_terugkeer' => Icons.psychology_rounded,
+    _ => kind.icon,
   };
 
   Color accentColorFor(ColorScheme scheme) => switch (id) {
-    'levensbedreigend_vitale_functies' => scheme.error,
-    'bewustzijn_neurologisch' || 'wonden_brandwonden' => scheme.secondary,
+    'levensbedreigend_vitale_functies' ||
+    'schuilen_oorlog_extreme_dreigingen' => scheme.error,
+    'bewustzijn_neurologisch' ||
+    'wonden_brandwonden' ||
+    'alarmering_communicatie_informatie' ||
+    'warmte_licht_koken_vuur' => scheme.secondary,
     'omgeving_stoffen_natuur' ||
-    'langdurige_noodsituatie_overlevingszorg' => scheme.tertiary,
+    'langdurige_noodsituatie_overlevingszorg' ||
+    'water_vinden_filteren_zuiveren' ||
+    'onderkomen_knopen_orientatie' => scheme.tertiary,
     _ => scheme.primary,
   };
 
-  factory EhboCategory.fromJson(Map<String, dynamic> json) {
+  factory HandbookCategory.fromJson(
+    Map<String, dynamic> json, {
+    required HandbookKind kind,
+  }) {
     final id = json['categorie_id'] as String? ?? '';
     final name = json['categorie_naam'] as String? ?? '';
     final rawTopics = json['onderwerpen'] as List<dynamic>? ?? const [];
     final topics = rawTopics
         .map(
-          (e) => EhboTopic.fromJson(
+          (e) => HandbookTopic.fromJson(
             e as Map<String, dynamic>,
+            kind: kind,
             categoryId: id,
             categoryName: name,
           ),
         )
         .toList(growable: false);
-    return EhboCategory(
+    return HandbookCategory(
+      kind: kind,
       id: id,
       name: name,
       batchNumber: (json['batch_nummer'] as num?)?.toInt() ?? 0,
@@ -190,9 +300,10 @@ class EhboCategory {
   }
 }
 
-/// Totaalmodel voor `assets/handbook/paraat_handboek.json`.
-class EhboHandbook {
-  const EhboHandbook({
+/// Generiek totaalmodel voor elk PARAAT.-handboek JSON-bestand.
+class ParaatHandbook {
+  const ParaatHandbook({
+    required this.kind,
     required this.app,
     required this.title,
     required this.version,
@@ -201,30 +312,22 @@ class EhboHandbook {
     required this.categories,
   });
 
+  final HandbookKind kind;
   final String app;
   final String title;
   final String version;
   final List<String> sourcesOverview;
   final String disclaimer;
-  final List<EhboCategory> categories;
+  final List<HandbookCategory> categories;
 
-  static const _featuredSpoedIds = <String>[
-    'reanimeren_volwassenen',
-    'levensbedreigend_bloedverlies',
-    'bedreigde_luchtweg_en_verstikking',
-    'stoornis_in_het_bewustzijn',
-    'shock',
-    'allergische_reactie_anafylaxie',
-  ];
-
-  List<EhboTopic> get allTopics => [
+  List<HandbookTopic> get allTopics => [
     for (final cat in categories) ...cat.topics,
   ];
 
   int get totalTopicCount =>
       categories.fold<int>(0, (sum, c) => sum + c.topics.length);
 
-  EhboTopic? topicById(String id) {
+  HandbookTopic? topicById(String id) {
     for (final cat in categories) {
       for (final topic in cat.topics) {
         if (topic.id == id) return topic;
@@ -233,10 +336,10 @@ class EhboHandbook {
     return null;
   }
 
-  /// Meest kritieke levensreddende EHBO-onderwerpen voor 'Direct handelen (Spoed)'.
-  List<EhboTopic> get featuredUrgentTopics {
-    final picked = <EhboTopic>[];
-    for (final id in _featuredSpoedIds) {
+  /// Meest kritieke onderwerpen van dit handboek voor 'Direct handelen (Spoed)'.
+  List<HandbookTopic> get featuredUrgentTopics {
+    final picked = <HandbookTopic>[];
+    for (final id in kind.featuredUrgentIds) {
       final topic = topicById(id);
       if (topic != null) picked.add(topic);
     }
@@ -251,10 +354,13 @@ class EhboHandbook {
     return List.unmodifiable(picked);
   }
 
-  /// Zoekt offline door alle 65 onderwerpen op titel, zoektermen en inhoud.
-  List<EhboTopic> search(String rawQuery, {EhboUrgency? urgencyFilter}) {
+  /// Zoekt offline door alle onderwerpen van dit handboek.
+  List<HandbookTopic> search(
+    String rawQuery, {
+    HandbookUrgency? urgencyFilter,
+  }) {
     final query = rawQuery.trim().toLowerCase();
-    final scored = <({EhboTopic topic, int score})>[];
+    final scored = <({HandbookTopic topic, int score})>[];
 
     for (final topic in allTopics) {
       if (urgencyFilter != null && topic.urgency != urgencyFilter) continue;
@@ -273,16 +379,23 @@ class EhboHandbook {
     return scored.map((e) => e.topic).toList(growable: false);
   }
 
-  factory EhboHandbook.fromJson(Map<String, dynamic> json) {
+  factory ParaatHandbook.fromJson(
+    Map<String, dynamic> json, {
+    required HandbookKind kind,
+  }) {
     final rawCats = json['categorieen'] as List<dynamic>? ?? const [];
     final categories = rawCats
-        .map((e) => EhboCategory.fromJson(e as Map<String, dynamic>))
+        .map(
+          (e) =>
+              HandbookCategory.fromJson(e as Map<String, dynamic>, kind: kind),
+        )
         .toList(growable: false);
     categories.sort((a, b) => a.batchNumber.compareTo(b.batchNumber));
 
-    return EhboHandbook(
+    return ParaatHandbook(
+      kind: kind,
       app: json['app'] as String? ?? 'PARAAT.',
-      title: json['titel'] as String? ?? 'PARAAT. Noodhandboek Eerste Hulp',
+      title: json['titel'] as String? ?? kind.tabTitle,
       version: json['versie'] as String? ?? '1.0',
       sourcesOverview: (json['bronnen_overzicht'] as List<dynamic>? ?? const [])
           .map((e) => e.toString())

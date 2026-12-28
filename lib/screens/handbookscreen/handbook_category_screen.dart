@@ -1,32 +1,31 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../models/ehbo_handbook.dart';
+import '../../models/paraat_handbook.dart';
 import '../../widgets/paraat_hero_card.dart';
 import '../../widgets/paraat_home_action_button.dart';
 import '../../widgets/paraat_page_container.dart';
-import 'widgets/ehbo_topic_card.dart';
+import 'widgets/handbook_topic_card.dart';
 
-/// Onderwerpenoverzicht voor één gekozen hoofdstuk uit het EHBO-noodhandboek.
-class EhboCategoryScreen extends StatefulWidget {
-  const EhboCategoryScreen({super.key, required this.category});
+/// Onderwerpenoverzicht voor één gekozen hoofdstuk uit een PARAAT.-handboek.
+class HandbookCategoryScreen extends StatefulWidget {
+  const HandbookCategoryScreen({super.key, required this.category});
 
-  final EhboCategory category;
+  final HandbookCategory category;
 
   @override
-  State<EhboCategoryScreen> createState() => _EhboCategoryScreenState();
+  State<HandbookCategoryScreen> createState() => _HandbookCategoryScreenState();
 }
 
-class _EhboCategoryScreenState extends State<EhboCategoryScreen> {
-  EhboUrgency? _urgencyFilter;
+class _HandbookCategoryScreenState extends State<HandbookCategoryScreen> {
+  HandbookUrgency? _urgencyFilter;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final category = widget.category;
     final accent = category.accentColorFor(scheme);
 
-    final availableUrgencies = EhboUrgency.values
+    final availableUrgencies = HandbookUrgency.values
         .where((u) => category.topics.any((t) => t.urgency == u))
         .toList();
 
@@ -38,8 +37,8 @@ class _EhboCategoryScreenState extends State<EhboCategoryScreen> {
 
     final critical = category.criticalCount;
     final subtitle = critical > 0
-        ? '${category.topics.length} onderwerpen • $critical levensbedreigend / kritiek'
-        : '${category.topics.length} eerste-hulponderwerpen';
+        ? '${category.topics.length} onderwerpen • $critical kritiek'
+        : '${category.topics.length} onderwerpen';
 
     return Scaffold(
       appBar: AppBar(
@@ -85,7 +84,7 @@ class _EhboCategoryScreenState extends State<EhboCategoryScreen> {
             ],
             const SizedBox(height: 14),
             for (final topic in sortedTopics) ...[
-              EhboTopicCard(topic: topic),
+              HandbookTopicCard(topic: topic),
               const SizedBox(height: 10),
             ],
           ],

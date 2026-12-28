@@ -7,7 +7,6 @@ import '../data/nl_provinces.dart';
 import '../data/nl_radio_stations.dart';
 import '../models/knmi_alert.dart';
 import '../models/nl_alert.dart';
-import '../models/paraat_category.dart';
 import '../models/paraat_guide.dart';
 import '../models/radio_station.dart';
 import '../services/gov/live_gov_service.dart';
@@ -111,24 +110,26 @@ class ParaatAppState extends ChangeNotifier {
     return selectedProvinceInfo.name;
   }
 
-  /// Globale offline zoekfunctie over het EHBO-noodhandboek én de bibliotheek.
+  /// Globale offline zoekfunctie over de PARAAT.-handboeken (EHBO & Overleven)
+  /// én de overige offline bibliotheek.
   List<ParaatSearchHit> searchAll(String rawQuery) {
     final query = rawQuery.trim();
     if (query.isEmpty) return const [];
 
-    final ehboHits = handbook
-        .search(query)
+    final handbookHits = handbook
+        .searchAll(query)
         .map(
           (topic) => ParaatSearchHit(
-            kind: SearchHitKind.ehboTopic,
+            kind: SearchHitKind.handbookTopic,
             title: topic.title,
-            subtitle: '${topic.urgency.label} • ${topic.categoryName}',
-            category: ParaatCategory.ehbo,
-            ehboTopic: topic,
+            subtitle:
+                '${topic.kind.shortLabel} • ${topic.urgency.label} • ${topic.categoryName}',
+            category: topic.kind.searchCategory,
+            handbookTopic: topic,
           ),
         );
 
-    return [...ehboHits, ...library.search(query)];
+    return [...handbookHits, ...library.search(query)];
   }
 
   Future<void> initialize() async {

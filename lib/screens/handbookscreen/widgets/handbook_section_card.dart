@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Gestructureerde sectiekaart voor één blok uit een EHBO-onderwerp
+/// Gestructureerde sectiekaart voor één blok uit een handboekonderwerp
 /// (bijv. *Doe dit*, *Als hulp uitblijft*, *Doe dit NIET*, *Let op* of *Tips*).
-class EhboSectionCard extends StatelessWidget {
-  const EhboSectionCard({
+class HandbookSectionCard extends StatelessWidget {
+  const HandbookSectionCard({
     super.key,
     required this.title,
     required this.icon,

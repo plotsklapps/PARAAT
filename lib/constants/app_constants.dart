@@ -40,8 +40,7 @@ enum ParaatTab {
   nieuws(label: 'Nieuws', icon: Icons.newspaper_rounded),
   noodplan(label: 'Noodplan', icon: Icons.assignment_turned_in_rounded),
   ehbo(label: 'EHBO', icon: Icons.medical_services_rounded),
-  noodsituaties(label: 'Noodsituaties', icon: Icons.warning_amber_rounded),
-  survival(label: 'Survival', icon: Icons.forest_rounded),
+  overleven(label: 'Overleven', icon: Icons.forest_rounded),
   kaarten(label: 'Kaarten', icon: Icons.map_rounded),
   noodradio(label: 'Noodradio', icon: Icons.radio_rounded),
   kennisbank(label: 'Kennisbank', icon: Icons.menu_book_rounded);

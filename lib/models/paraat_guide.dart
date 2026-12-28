@@ -1,6 +1,6 @@
 import '../constants/app_constants.dart';
-import 'ehbo_handbook.dart';
 import 'paraat_category.dart';
+import 'paraat_handbook.dart';
 import 'paraat_place.dart';
 
 bool _matchesMetadata(
@@ -235,7 +235,7 @@ class ParaatMapConfig {
   }
 }
 
-enum SearchHitKind { ehboTopic, guide, document, video, place }
+enum SearchHitKind { handbookTopic, guide, document, video, place }
 
 class ParaatSearchHit {
   const ParaatSearchHit({
@@ -243,7 +243,7 @@ class ParaatSearchHit {
     required this.title,
     required this.subtitle,
     required this.category,
-    this.ehboTopic,
+    this.handbookTopic,
     this.guide,
     this.document,
     this.video,
@@ -254,7 +254,7 @@ class ParaatSearchHit {
   final String title;
   final String subtitle;
   final ParaatCategory category;
-  final EhboTopic? ehboTopic;
+  final HandbookTopic? handbookTopic;
   final ParaatGuide? guide;
   final ParaatDocument? document;
   final ParaatVideo? video;

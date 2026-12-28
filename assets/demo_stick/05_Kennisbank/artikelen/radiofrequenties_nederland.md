@@ -22,5 +22,3 @@ Bij een grote ramp of langdurige stroomuitval zendt de overheid officiële instr
 - Trek de **telescoopantenne** volledig uit en plaats de noodradio dicht bij een **raam** of op een hogere verdieping.
 - Schrijf de frequentie van jouw regio met een watervaste stift op de achterkant van je noodradio.
 
----
-*Bron: Gebaseerd op openbare informatie van Rijksoverheid.nl / Denk vooruit en de regionale publieke omroepen (CC0 1.0).*

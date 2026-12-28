@@ -1,19 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../models/ehbo_handbook.dart';
+import '../../../models/paraat_handbook.dart';
 import '../../../utils/ui_helpers.dart';
-import '../ehbo_topic_screen.dart';
-import 'ehbo_urgency_chip.dart';
+import '../handbook_topic_screen.dart';
+import 'handbook_urgency_chip.dart';
 
-/// Lijstkaart voor één onderwerp uit het EHBO-noodhandboek.
-class EhboTopicCard extends StatelessWidget {
-  const EhboTopicCard({
+/// Lijstkaart voor één onderwerp uit een PARAAT.-handboek.
+class HandbookTopicCard extends StatelessWidget {
+  const HandbookTopicCard({
     super.key,
     required this.topic,
     this.showCategory = false,
   });
 
-  final EhboTopic topic;
+  final HandbookTopic topic;
   final bool showCategory;
 
   @override
@@ -26,7 +26,7 @@ class EhboTopicCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () =>
-            pushParaatPage<void>(context, EhboTopicScreen(topic: topic)),
+            pushParaatPage<void>(context, HandbookTopicScreen(topic: topic)),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -81,7 +81,7 @@ class EhboTopicCard extends StatelessWidget {
                 runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  EhboUrgencyChip(urgency: topic.urgency),
+                  HandbookUrgencyChip(urgency: topic.urgency),
                   Chip(
                     visualDensity: VisualDensity.compact,
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,

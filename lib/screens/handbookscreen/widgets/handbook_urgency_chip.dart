@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../models/ehbo_handbook.dart';
+import '../../../models/paraat_handbook.dart';
 
-/// Compacte Material-chip voor het urgentieniveau van een EHBO-onderwerp.
-class EhboUrgencyChip extends StatelessWidget {
-  const EhboUrgencyChip({super.key, required this.urgency});
+/// Compacte Material-chip voor het urgentieniveau van een handboekonderwerp.
+class HandbookUrgencyChip extends StatelessWidget {
+  const HandbookUrgencyChip({super.key, required this.urgency});
 
-  final EhboUrgency urgency;
+  final HandbookUrgency urgency;
 
   @override
   Widget build(BuildContext context) {

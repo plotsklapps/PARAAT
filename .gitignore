@@ -55,8 +55,9 @@ android/key.properties
 **/google-services.json
 **/GoogleService-Info.plist
 
-# Proprietary handbook data (never commit to public repo)
+# Proprietary handbook data & illustrations (never commit to public repo)
 assets/handbook/
+assets/images/
 
 # Widget Preview related
 .widget_preview/

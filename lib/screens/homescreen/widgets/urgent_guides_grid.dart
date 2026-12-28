@@ -1,26 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../models/ehbo_handbook.dart';
 import '../../../models/paraat_guide.dart';
+import '../../../models/paraat_handbook.dart';
 import '../../../utils/ui_helpers.dart';
-import '../../ehboscreen/ehbo_topic_screen.dart';
 import '../../guidesscreen/guide_reader_screen.dart';
+import '../../handbookscreen/handbook_topic_screen.dart';
 
 class UrgentGuidesGrid extends StatelessWidget {
   const UrgentGuidesGrid({
     super.key,
-    this.ehboTopics = const [],
+    this.handbookTopics = const [],
     required this.guides,
   });
 
-  final List<EhboTopic> ehboTopics;
+  final List<HandbookTopic> handbookTopics;
   final List<ParaatGuide> guides;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final totalCount = ehboTopics.length + guides.length;
+    final totalCount = handbookTopics.length + guides.length;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -38,8 +38,8 @@ class UrgentGuidesGrid extends StatelessWidget {
             mainAxisExtent: 104,
           ),
           itemBuilder: (context, index) {
-            if (index < ehboTopics.length) {
-              final topic = ehboTopics[index];
+            if (index < handbookTopics.length) {
+              final topic = handbookTopics[index];
               final color = topic.urgency.colorFor(scheme);
               return _UrgentGridTile(
                 accentColor: color,
@@ -50,13 +50,13 @@ class UrgentGuidesGrid extends StatelessWidget {
                     : topic.categoryName,
                 onTap: () => pushParaatPage<void>(
                   context,
-                  EhboTopicScreen(topic: topic),
+                  HandbookTopicScreen(topic: topic),
                 ),
                 theme: theme,
               );
             }
 
-            final guide = guides[index - ehboTopics.length];
+            final guide = guides[index - handbookTopics.length];
             final catColor = guide.category.colorFor(scheme);
             return _UrgentGridTile(
               accentColor: catColor,

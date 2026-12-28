@@ -5,6 +5,7 @@ import 'package:paraat/data/nl_provinces.dart';
 import 'package:paraat/main.dart';
 import 'package:paraat/models/knmi_alert.dart';
 import 'package:paraat/models/noodplan_model.dart';
+import 'package:paraat/models/paraat_handbook.dart';
 import 'package:paraat/models/routing_models.dart';
 import 'package:paraat/services/gov/live_gov_service.dart';
 import 'package:paraat/services/location/pdok_location_service.dart';
@@ -54,13 +55,16 @@ void main() {
 
       expect(library.errorMessage, isNull);
       expect(library.manifest, isNotNull);
-      expect(library.manifest!.guides.length, 16);
+      expect(library.manifest!.guides.length, 4);
       expect(library.manifest!.documents.length, 2);
       expect(library.manifest!.videos.length, 1);
       expect(library.places.length, greaterThan(10000));
-      expect(state.handbook.isLoaded, isTrue);
-      expect(state.handbook.categories.length, 8);
-      expect(state.handbook.allTopics.length, 65);
+      expect(state.handbook.isLoaded(HandbookKind.ehbo), isTrue);
+      expect(state.handbook.isLoaded(HandbookKind.overleven), isTrue);
+      expect(state.handbook.ehbo!.categories.length, 8);
+      expect(state.handbook.ehbo!.totalTopicCount, 65);
+      expect(state.handbook.overleven!.categories.length, 8);
+      expect(state.handbook.overleven!.totalTopicCount, 42);
 
       // Controleer alle 8 Nederlandse noodlocatie-categorieën
       expect(
@@ -116,9 +120,9 @@ void main() {
         expect(guide.sourceName, isNotNull);
       }
 
-      // Offline zoeken over nieuwe NL-noodplannen, EHBO-handboek & ziekenhuizen
-      expect(state.searchAll('cyberaanval'), isNotEmpty);
-      expect(state.searchAll('jodiumtabletten'), isNotEmpty);
+      // Offline zoeken over EHBO-handboek, Overleven-handboek, checklist & ziekenhuizen
+      expect(state.searchAll('noodpakket'), isNotEmpty);
+      expect(state.searchAll('fall-out'), isNotEmpty);
       expect(state.searchAll('tourniquet'), isNotEmpty);
       expect(state.searchAll('UMC'), isNotEmpty);
 
@@ -357,10 +361,11 @@ void main() {
     expect(find.text('Eerste Hulp (EHBO)'), findsOneWidget);
     expect(find.text('Hoofdstukken (8)'), findsOneWidget);
 
-    // Ga naar Noodsituaties-tab (bevat ook Cyberaanval)
-    await tester.tap(find.text('Noodsituaties').first);
+    // Ga naar het samengevoegde Overleven-tabblad (8 hoofdstukken)
+    await tester.tap(find.text('Overleven').first);
     await tester.pumpAndSettle();
-    expect(find.text('Cyberaanval & digitale uitval'), findsWidgets);
+    expect(find.text('Overleven & Noodsituaties'), findsOneWidget);
+    expect(find.text('Hoofdstukken (8)'), findsOneWidget);
 
     // Ga naar het eigen Noodradio-tabblad
     await tester.tap(find.text('Noodradio').first);

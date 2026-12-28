@@ -62,7 +62,9 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
     final scheme = theme.colorScheme;
     final manifest = library.manifest;
     final storage = library.storage;
-    final ehboTopicCount = appState.handbook.allTopics.length;
+    final ehboTopicCount = appState.handbook.ehbo?.totalTopicCount ?? 0;
+    final overlevenTopicCount =
+        appState.handbook.overleven?.totalTopicCount ?? 0;
 
     return ParaatBottomSheetFrame(
       icon: Icons.shield_rounded,
@@ -204,10 +206,11 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
                   if (manifest != null)
                     Text(
                       'Versie ${manifest.contentVersion} • '
-                      '$ehboTopicCount EHBO-onderwerpen • '
-                      '${manifest.guides.length} NL noodgidsen • '
+                      '$ehboTopicCount EHBO • '
+                      '$overlevenTopicCount Overleven • '
+                      '${manifest.guides.length} gidsen • '
                       '${manifest.documents.length} PDF’s • '
-                      '${library.places.length} NL steden & ziekenhuizen',
+                      '${library.places.length} NL locaties',
                       style: theme.textTheme.bodySmall,
                     ),
                   const SizedBox(height: 6),

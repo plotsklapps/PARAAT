@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Kaart met de herkenbare voorbeeldsituatie van een EHBO-onderwerp.
-class EhboScenarioCard extends StatelessWidget {
-  const EhboScenarioCard({super.key, required this.scenario});
+/// Kaart met de herkenbare voorbeeldsituatie van een handboekonderwerp.
+class HandbookScenarioCard extends StatelessWidget {
+  const HandbookScenarioCard({super.key, required this.scenario});
 
   final String scenario;
 

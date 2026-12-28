@@ -1,11 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../constants/app_constants.dart';
-import '../../../models/paraat_category.dart';
+import '../../../models/paraat_handbook.dart';
 import '../../../state/paraat_app_state.dart';
 import '../../../widgets/paraat_loading_view.dart';
-import '../../ehboscreen/ehbo_screen.dart';
-import '../../guidesscreen/guides_screen.dart';
+import '../../handbookscreen/handbook_screen.dart';
 import '../../homescreen/home_screen.dart';
 import '../../knowledgescreen/knowledge_screen.dart';
 import '../../mapscreen/map_screen.dart';
@@ -78,13 +77,8 @@ class ShellTabBody extends StatelessWidget {
         const KeepAliveTab(child: HomeScreen()),
         const KeepAliveTab(child: NewsScreen()),
         const KeepAliveTab(child: NoodplanScreen()),
-        const KeepAliveTab(child: EhboScreen()),
-        const KeepAliveTab(
-          child: GuidesScreen(category: ParaatCategory.noodsituaties),
-        ),
-        const KeepAliveTab(
-          child: GuidesScreen(category: ParaatCategory.survival),
-        ),
+        const KeepAliveTab(child: HandbookScreen(kind: HandbookKind.ehbo)),
+        const KeepAliveTab(child: HandbookScreen(kind: HandbookKind.overleven)),
         KeepAliveTab(
           child: mapTabVisited ? const MapScreen() : const SizedBox.shrink(),
         ),

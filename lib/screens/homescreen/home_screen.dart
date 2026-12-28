@@ -26,7 +26,7 @@ class HomeScreen extends StatelessWidget {
     }
 
     final urgentGuides = manifest.guides.where((g) => g.urgent).toList();
-    final urgentEhboTopics = appState.handbook.featuredUrgentTopics;
+    final urgentHandbookTopics = appState.handbook.featuredUrgentTopics;
     final checklistGuide = manifest.guideById('nood-checklist');
     final totalOfflineTopics =
         manifest.guides.length + appState.handbook.allTopics.length;
@@ -51,7 +51,10 @@ class HomeScreen extends StatelessWidget {
             title: 'Direct handelen (Spoed)',
           ),
           const SizedBox(height: 12),
-          UrgentGuidesGrid(ehboTopics: urgentEhboTopics, guides: urgentGuides),
+          UrgentGuidesGrid(
+            handbookTopics: urgentHandbookTopics,
+            guides: urgentGuides,
+          ),
           const SizedBox(height: 26),
           const ParaatSectionHeader(
             icon: Icons.public_rounded,

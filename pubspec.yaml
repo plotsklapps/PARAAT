@@ -67,9 +67,10 @@ flutter:
 
   assets:
     - assets/handbook/paraat_handboek.json
+    - assets/handbook/paraat_overleven.json
+    - assets/images/
     - assets/demo_stick/
     - assets/demo_stick/02_Noodsituaties/
-    - assets/demo_stick/03_Survival/
     - assets/demo_stick/04_Kaarten/
     - assets/demo_stick/05_Kennisbank/artikelen/
     - assets/demo_stick/05_Kennisbank/handboeken/

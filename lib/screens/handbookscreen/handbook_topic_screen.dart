@@ -1,25 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../models/ehbo_handbook.dart';
+import '../../models/paraat_handbook.dart';
 import '../../utils/ui_helpers.dart';
 import '../../widgets/paraat_home_action_button.dart';
 import '../../widgets/paraat_page_container.dart';
-import 'widgets/ehbo_scenario_card.dart';
-import 'widgets/ehbo_section_card.dart';
-import 'widgets/ehbo_urgency_chip.dart';
+import 'widgets/handbook_illustration_card.dart';
+import 'widgets/handbook_scenario_card.dart';
+import 'widgets/handbook_section_card.dart';
+import 'widgets/handbook_urgency_chip.dart';
 
-/// Detail- en leesscherm voor één eerste-hulponderwerp met acute stappen
-/// (NREH 2026) én langdurige noodzorg (Where There Is No Doctor).
-class EhboTopicScreen extends StatefulWidget {
-  const EhboTopicScreen({super.key, required this.topic});
+/// Detail- en leesscherm voor één onderwerp uit het EHBO- of Overleven-handboek.
+class HandbookTopicScreen extends StatefulWidget {
+  const HandbookTopicScreen({super.key, required this.topic});
 
-  final EhboTopic topic;
+  final HandbookTopic topic;
 
   @override
-  State<EhboTopicScreen> createState() => _EhboTopicScreenState();
+  State<HandbookTopicScreen> createState() => _HandbookTopicScreenState();
 }
 
-class _EhboTopicScreenState extends State<EhboTopicScreen> {
+class _HandbookTopicScreenState extends State<HandbookTopicScreen> {
   double _textScale = 1.0;
 
   @override
@@ -63,26 +63,27 @@ class _EhboTopicScreenState extends State<EhboTopicScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    EhboUrgencyChip(urgency: topic.urgency),
+                    HandbookUrgencyChip(urgency: topic.urgency),
                     Chip(
                       visualDensity: VisualDensity.compact,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      avatar: const Icon(
-                        Icons.medical_services_rounded,
-                        size: 16,
-                      ),
+                      avatar: Icon(topic.kind.icon, size: 16),
                       label: Text(topic.categoryName),
                     ),
                   ],
                 ),
                 const SizedBox(height: 14),
                 if (topic.exampleScenario.isNotEmpty) ...[
-                  EhboScenarioCard(scenario: topic.exampleScenario),
+                  HandbookScenarioCard(scenario: topic.exampleScenario),
                   const SizedBox(height: 14),
                 ],
-                EhboSectionCard(
+                HandbookIllustrationCard(
+                  illustrationId: topic.illustrationId,
+                  title: topic.title,
+                ),
+                HandbookSectionCard(
                   title: 'Doe dit',
-                  subtitle: 'Directe eerste hulp (stappenplan)',
+                  subtitle: topic.kind.doThisSubtitle,
                   icon: Icons.check_circle_rounded,
                   accentColor: paraatSuccessColor(scheme),
                   items: topic.doThis,
@@ -91,9 +92,9 @@ class _EhboTopicScreenState extends State<EhboTopicScreen> {
                 ),
                 if (topic.whenHelpIsUnavailable.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  EhboSectionCard(
+                  HandbookSectionCard(
                     title: 'Als hulp uitblijft',
-                    subtitle: 'Noodzorg wanneer 112 of arts onbereikbaar is',
+                    subtitle: topic.kind.whenHelpUnavailableSubtitle,
                     icon: Icons.health_and_safety_rounded,
                     accentColor: scheme.secondary,
                     items: topic.whenHelpIsUnavailable,
@@ -102,7 +103,7 @@ class _EhboTopicScreenState extends State<EhboTopicScreen> {
                 ],
                 if (topic.doNot.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  EhboSectionCard(
+                  HandbookSectionCard(
                     title: 'Doe dit NIET',
                     subtitle: 'Voorkom extra schade of gevaar',
                     icon: Icons.block_rounded,
@@ -113,7 +114,7 @@ class _EhboTopicScreenState extends State<EhboTopicScreen> {
                 ],
                 if (topic.watchOut.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  EhboSectionCard(
+                  HandbookSectionCard(
                     title: 'Let op',
                     icon: Icons.warning_amber_rounded,
                     accentColor: scheme.secondary,
@@ -122,7 +123,7 @@ class _EhboTopicScreenState extends State<EhboTopicScreen> {
                 ],
                 if (topic.tips.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  EhboSectionCard(
+                  HandbookSectionCard(
                     title: 'Praktische tips',
                     icon: Icons.lightbulb_outline_rounded,
                     accentColor: scheme.primary,

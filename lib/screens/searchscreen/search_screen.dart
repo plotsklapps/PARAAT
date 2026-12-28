@@ -5,8 +5,8 @@ import '../../state/paraat_scope.dart';
 import '../../utils/ui_helpers.dart';
 import '../../widgets/paraat_home_action_button.dart';
 import '../../widgets/paraat_page_container.dart';
-import '../ehboscreen/ehbo_topic_screen.dart';
 import '../guidesscreen/guide_reader_screen.dart';
+import '../handbookscreen/handbook_topic_screen.dart';
 import '../knowledgescreen/pdf_viewer_screen.dart';
 import '../knowledgescreen/video_screen.dart';
 
@@ -47,9 +47,12 @@ class _SearchScreenState extends State<SearchScreen> {
   void _openHit(ParaatSearchHit hit) {
     final appState = ParaatScope.read(context);
     switch (hit.kind) {
-      case SearchHitKind.ehboTopic:
-        if (hit.ehboTopic != null) {
-          pushParaatPage<void>(context, EhboTopicScreen(topic: hit.ehboTopic!));
+      case SearchHitKind.handbookTopic:
+        if (hit.handbookTopic != null) {
+          pushParaatPage<void>(
+            context,
+            HandbookTopicScreen(topic: hit.handbookTopic!),
+          );
         }
       case SearchHitKind.guide:
         if (hit.guide != null) {
@@ -76,8 +79,8 @@ class _SearchScreenState extends State<SearchScreen> {
 
   IconData _iconForHit(ParaatSearchHit hit) {
     return switch (hit.kind) {
-      SearchHitKind.ehboTopic =>
-        hit.ehboTopic?.urgency.icon ?? hit.category.icon,
+      SearchHitKind.handbookTopic =>
+        hit.handbookTopic?.urgency.icon ?? hit.category.icon,
       SearchHitKind.guide => hit.category.icon,
       SearchHitKind.document => Icons.picture_as_pdf_rounded,
       SearchHitKind.video => Icons.play_circle_fill_rounded,
