@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
-import 'app/app_state.dart';
-import 'features/shell/paraat_shell.dart';
-import 'flexscheme.dart';
+import 'constants/app_constants.dart';
+import 'screens/shellscreen/shell_screen.dart';
+import 'state/paraat_app_state.dart';
+import 'state/paraat_scope.dart';
+import 'theme/flexscheme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,7 +34,7 @@ class _ParaatAppState extends State<ParaatApp> with WidgetsBindingObserver {
     unawaited(_enableWakelock());
     _ownsState = widget.state == null;
     _appState = widget.state ?? ParaatAppState();
-    if (_appState.manifest == null) {
+    if (_appState.library.manifest == null) {
       unawaited(_appState.initialize());
     }
   }
@@ -65,16 +67,16 @@ class _ParaatAppState extends State<ParaatApp> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return ParaatScope(
       state: _appState,
-      child: ListenableBuilder(
-        listenable: _appState,
-        builder: (context, _) {
+      child: ValueListenableBuilder<ThemeMode>(
+        valueListenable: _appState.theme,
+        builder: (context, themeMode, _) {
           return MaterialApp(
-            title: 'PARAAT',
+            title: ParaatConstants.appName,
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,
-            themeMode: _appState.themeMode,
-            home: const ParaatShell(),
+            themeMode: themeMode,
+            home: const ShellScreen(),
           );
         },
       ),

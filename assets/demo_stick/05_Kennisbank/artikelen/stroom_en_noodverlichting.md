@@ -4,7 +4,7 @@ In een noodsituatie is opgeslagen energie schaars. Met een paar eenvoudige inste
 
 ## 1. Telefoon in noodstand (maximale accuduur)
 1. **Schermhelderheid omlaag** en automatische schermvergrendeling op **30 seconden**.
-2. **Donker thema inschakelen:** Op OLED-schermen bespaart het donkere thema van PARAAT merkbaar energie.
+2. **Donker thema inschakelen:** Op OLED-schermen bespaart het donkere thema van PARAAT. merkbaar energie.
 3. **Vliegtuigstand aanzetten** zodra er geen stabiel mobiel netwerk of wifi is.
 4. Sluit achtergrondapps, zet locatie/GPS alleen aan op het moment dat je je positie op de kaart controleert, en schakel Bluetooth/NFC uit.
 

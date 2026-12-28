@@ -1,15 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:paraat/app/app_state.dart';
-import 'package:paraat/core/data/nl_provinces.dart';
-import 'package:paraat/core/maps/pmtiles_reader.dart';
-import 'package:paraat/core/models/noodplan_model.dart';
-import 'package:paraat/core/models/routing_models.dart';
-import 'package:paraat/core/services/live_gov_service.dart';
-import 'package:paraat/core/services/pdok_location_service.dart';
-import 'package:paraat/core/storage/demo_storage_source.dart';
+import 'package:paraat/data/nl_provinces.dart';
 import 'package:paraat/main.dart';
+import 'package:paraat/models/knmi_alert.dart';
+import 'package:paraat/models/noodplan_model.dart';
+import 'package:paraat/models/routing_models.dart';
+import 'package:paraat/services/gov/live_gov_service.dart';
+import 'package:paraat/services/location/pdok_location_service.dart';
+import 'package:paraat/services/maps/pmtiles_reader.dart';
+import 'package:paraat/services/storage/demo_storage_source.dart';
+import 'package:paraat/state/paraat_app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -49,59 +50,64 @@ void main() {
       final state = ParaatAppState(autoFetchLive: false);
       await state.initialize();
 
-      expect(state.errorMessage, isNull);
-      expect(state.manifest, isNotNull);
-      expect(state.manifest!.guides.length, 21);
-      expect(state.manifest!.documents.length, 2);
-      expect(state.manifest!.videos.length, 1);
-      expect(state.places.length, greaterThan(10000));
+      final library = state.library;
+
+      expect(library.errorMessage, isNull);
+      expect(library.manifest, isNotNull);
+      expect(library.manifest!.guides.length, 16);
+      expect(library.manifest!.documents.length, 2);
+      expect(library.manifest!.videos.length, 1);
+      expect(library.places.length, greaterThan(10000));
+      expect(state.handbook.isLoaded, isTrue);
+      expect(state.handbook.categories.length, 8);
+      expect(state.handbook.allTopics.length, 65);
 
       // Controleer alle 8 Nederlandse noodlocatie-categorieën
       expect(
-        state.places.where((p) => p.kind == 'ziekenhuis').length,
+        library.places.where((p) => p.kind == 'ziekenhuis').length,
         greaterThan(100),
       );
       expect(
-        state.places.where((p) => p.kind == 'huisartsenpost').length,
+        library.places.where((p) => p.kind == 'huisartsenpost').length,
         greaterThan(40),
       );
       expect(
-        state.places.where((p) => p.kind == 'politie').length,
+        library.places.where((p) => p.kind == 'politie').length,
         greaterThan(300),
       );
       expect(
-        state.places.where((p) => p.kind == 'brandweer').length,
+        library.places.where((p) => p.kind == 'brandweer').length,
         greaterThan(800),
       );
       expect(
-        state.places.where((p) => p.kind == 'aed').length,
+        library.places.where((p) => p.kind == 'aed').length,
         greaterThan(3000),
       );
       expect(
-        state.places.where((p) => p.kind == 'apotheek').length,
+        library.places.where((p) => p.kind == 'apotheek').length,
         greaterThan(1000),
       );
       expect(
-        state.places.where((p) => p.kind == 'drinkwater').length,
+        library.places.where((p) => p.kind == 'drinkwater').length,
         greaterThan(2000),
       );
       expect(
-        state.places.where((p) => p.kind == 'gemeentehuis').length,
+        library.places.where((p) => p.kind == 'gemeentehuis').length,
         greaterThan(300),
       );
       expect(
-        state.places.any((p) => p.address != null && p.address!.isNotEmpty),
+        library.places.any((p) => p.address != null && p.address!.isNotEmpty),
         isTrue,
       );
 
       // Alleen Nederlandse plaatsen
-      for (final place in state.places) {
+      for (final place in library.places) {
         expect(place.country, 'Nederland');
       }
 
       // Alle 21 gidsen bestaan en hebben inhoud + bronvermelding
-      for (final guide in state.manifest!.guides) {
-        final text = await state.loadGuideMarkdown(guide);
+      for (final guide in library.manifest!.guides) {
+        final text = await library.loadGuideMarkdown(guide);
         expect(
           text.trim(),
           isNotEmpty,
@@ -110,10 +116,11 @@ void main() {
         expect(guide.sourceName, isNotNull);
       }
 
-      // Offline zoeken over nieuwe NL-noodplannen & ziekenhuizen
-      expect(state.search('cyberaanval'), isNotEmpty);
-      expect(state.search('jodiumtabletten'), isNotEmpty);
-      expect(state.search('UMC'), isNotEmpty);
+      // Offline zoeken over nieuwe NL-noodplannen, EHBO-handboek & ziekenhuizen
+      expect(state.searchAll('cyberaanval'), isNotEmpty);
+      expect(state.searchAll('jodiumtabletten'), isNotEmpty);
+      expect(state.searchAll('tourniquet'), isNotEmpty);
+      expect(state.searchAll('UMC'), isNotEmpty);
 
       state.dispose();
     },
@@ -165,15 +172,22 @@ void main() {
     const sampleNosRss = '''
 <rss version="2.0"><channel><item>
   <title><![CDATA[Minder treinen rond Den Haag na brand bij ProRail]]></title>
-  <description><![CDATA[<p>Het treinverkeer blijft ontregeld.</p>]]></description>
+  <description><![CDATA[<p>Het treinverkeer blijft ontregeld.</p><h2>Herstelwerk</h2><p>Monteurs zijn onderweg naar de locatie.</p>]]></description>
   <link>https://nos.nl/l/2645492</link>
   <pubDate>Sun, 27 Dec 2026 17:49:51 +0100</pubDate>
+  <enclosure url="https://images.cdn.nos.nl/sample-1024x576.webp" type="image/webp" />
 </item></channel></rss>
 ''';
     final news = LiveGovService.parseNosRss(sampleNosRss);
     expect(news.length, 1);
     expect(news.first.title, contains('Den Haag'));
     expect(news.first.summary, 'Het treinverkeer blijft ontregeld.');
+    expect(news.first.fullContent, contains('## Herstelwerk'));
+    expect(news.first.fullContent, contains('Monteurs zijn onderweg'));
+    expect(
+      news.first.imageUrl,
+      'https://images.cdn.nos.nl/sample-1024x576.webp',
+    );
   });
 
   test('Mijn Noodplan berekent Denk vooruit water- en contant-geldadvies', () {
@@ -308,7 +322,7 @@ void main() {
     await tester.pumpWidget(ParaatApp(state: state));
     await tester.pumpAndSettle();
 
-    expect(find.text('PARAAT'), findsOneWidget);
+    expect(find.text('PARAAT.'), findsOneWidget);
     expect(find.text('KNMI CODE GROEN'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byType(TabBar), findsOneWidget);
@@ -337,6 +351,12 @@ void main() {
     expect(find.text('Mijn Noodplan (Denk vooruit)'), findsOneWidget);
     expect(find.text('RTV Utrecht'), findsOneWidget);
 
+    // Ga naar het nieuwe EHBO Noodhandboek-tabblad (8 hoofdstukken)
+    await tester.tap(find.text('EHBO').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Eerste Hulp (EHBO)'), findsOneWidget);
+    expect(find.text('Hoofdstukken (8)'), findsOneWidget);
+
     // Ga naar Noodsituaties-tab (bevat ook Cyberaanval)
     await tester.tap(find.text('Noodsituaties').first);
     await tester.pumpAndSettle();
@@ -357,6 +377,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kennisbank').first);
     await tester.pumpAndSettle();
-    expect(find.text('PARAAT Nederland Startgids (PDF)'), findsOneWidget);
+    expect(find.text('PARAAT. Startgids (PDF)'), findsOneWidget);
   });
 }

@@ -4,7 +4,7 @@ Bij dreigende dijkdoorbraak, stormvloed of extreme regenval beslist het waterpei
 
 ## 1. Als je het gebied nog veilig kunt verlaten
 - Vertrek direct bij een officieel evacuatieadvies voordat wegen vastlopen.
-- Neem je **noodpakket, medicijnen, ID-bewijzen, contant geld, opgeladen telefoon + powerbank** en je **PARAAT-stick** mee.
+- Neem je **noodpakket, medicijnen, ID-bewijzen, contant geld, opgeladen telefoon + powerbank** en je **PARAAT.-stick** mee.
 - Schakel gas, water en elektriciteit uit in de meterkast (als dat nog veilig kan).
 - Rijd of loop **nooit door stromend of diep water**:
   - **15 cm** snel stromend water kan een volwassene omver duwen.

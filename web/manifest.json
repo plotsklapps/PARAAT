@@ -1,11 +1,11 @@
 {
-    "name": "PARAAT",
-    "short_name": "PARAAT",
+    "name": "PARAAT.",
+    "short_name": "PARAAT.",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0E1114",
     "theme_color": "#FF6D00",
-    "description": "PARAAT - Offline noodpakket-app voor EHBO, noodsituaties, survival, offline kaarten en kennisbank.",
+    "description": "PARAAT. - Offline noodpakket-app voor EHBO, noodsituaties, survival, offline kaarten en kennisbank.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

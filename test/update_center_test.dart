@@ -2,15 +2,17 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:paraat/app/app_state.dart';
-import 'package:paraat/core/data/nl_radio_stations.dart';
-import 'package:paraat/core/maps/map_download_service.dart';
-import 'package:paraat/core/models/routing_models.dart';
-import 'package:paraat/core/services/live_gov_service.dart';
-import 'package:paraat/core/services/radio_stream_updater.dart';
-import 'package:paraat/core/storage/paraat_storage.dart';
-import 'package:paraat/core/storage/random_access_source.dart';
-import 'package:paraat/features/updates/update_center_sheet.dart';
+import 'package:paraat/data/nl_radio_stations.dart';
+import 'package:paraat/modals/update_center_modal/update_center_modal.dart';
+import 'package:paraat/models/live_gov_snapshot.dart';
+import 'package:paraat/models/routing_models.dart';
+import 'package:paraat/services/gov/live_gov_service.dart';
+import 'package:paraat/services/maps/map_download_service.dart';
+import 'package:paraat/services/radio/radio_stream_updater.dart';
+import 'package:paraat/services/storage/paraat_storage.dart';
+import 'package:paraat/services/storage/random_access_source.dart';
+import 'package:paraat/state/paraat_app_state.dart';
+import 'package:paraat/state/paraat_scope.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _InMemoryTestStorage implements ParaatStorageSource {
@@ -171,7 +173,7 @@ void main() {
       addTearDown(appState.dispose);
 
       // Markeer kaart al als up-to-date zodat hij NIET opnieuw wordt gedownload!
-      await appState.setDownloadedMapVersion(
+      await appState.updates.setDownloadedMapVersion(
         '2026.12.28',
         releasedAt: '2026-12-28',
       );
@@ -200,7 +202,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // 4 onderdelen hebben updates nodig (NL-Alert/KNMI, NOS Nieuws, Noodlocaties, Radio); kaart is al Actueel!
-      expect(find.text('Updates voor PARAAT'), findsOneWidget);
+      expect(find.text('Updates voor PARAAT.'), findsOneWidget);
       expect(find.text('NOS Nieuwsberichten'), findsOneWidget);
       expect(find.text('Actueel'), findsOneWidget);
       expect(find.text('Werk updates bij (4)'), findsOneWidget);
@@ -220,7 +222,7 @@ void main() {
       );
       expect(find.byIcon(Icons.check_circle_rounded), findsAtLeastNWidgets(5));
       expect(find.text('Opnieuw controleren'), findsOneWidget);
-      expect(appState.hasPendingUpdates, isFalse);
+      expect(appState.updates.hasPendingUpdates, isFalse);
       expect(tester.takeException(), isNull);
     },
   );

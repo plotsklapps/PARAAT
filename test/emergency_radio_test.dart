@@ -1,11 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:paraat/app/app_state.dart';
-import 'package:paraat/core/data/nl_provinces.dart';
-import 'package:paraat/core/data/nl_radio_stations.dart';
-import 'package:paraat/core/services/emergency_radio_controller.dart';
-import 'package:paraat/features/radio/emergency_radio_page.dart';
-import 'package:paraat/features/radio/widgets/appbar_radio_button.dart';
+import 'package:paraat/data/nl_provinces.dart';
+import 'package:paraat/data/nl_radio_stations.dart';
+import 'package:paraat/screens/radioscreen/radio_screen.dart';
+import 'package:paraat/state/emergency_radio_controller.dart';
+import 'package:paraat/state/paraat_app_state.dart';
+import 'package:paraat/state/paraat_scope.dart';
+import 'package:paraat/widgets/appbar_radio_chip.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeRadioAudioBackend implements RadioAudioBackend {
@@ -177,18 +178,18 @@ void main() {
         ),
       );
 
-      // Inactief: toont PARAAT in het midden
-      expect(find.text('PARAAT'), findsOneWidget);
+      // Inactief: toont PARAAT. in het midden
+      expect(find.text('PARAAT.'), findsOneWidget);
       expect(find.byTooltip('Pauzeer radio'), findsNothing);
 
-      // Start radio: PARAAT wordt vervangen door de pill met zendernaam + pauzeknop
+      // Start radio: PARAAT. wordt vervangen door de pill met zendernaam + pauzeknop
       await appState.radio.playStation(
         ParaatRadioStations.byId('rtv_utrecht')!,
         isOffline: false,
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('PARAAT'), findsNothing);
+      expect(find.text('PARAAT.'), findsNothing);
       expect(find.text('RTV Utrecht'), findsOneWidget);
       expect(find.byTooltip('Pauzeer radio'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -199,15 +200,15 @@ void main() {
       expect(appState.radio.isPaused, isTrue);
       expect(find.byTooltip('Hervat radio'), findsOneWidget);
 
-      // Stop radio: PARAAT komt direct weer terug in het midden
+      // Stop radio: PARAAT. komt direct weer terug in het midden
       await appState.radio.stop();
       await tester.pumpAndSettle();
-      expect(find.text('PARAAT'), findsOneWidget);
+      expect(find.text('PARAAT.'), findsOneWidget);
     },
   );
 
   testWidgets(
-    'EmergencyRadioPage toont presets, dropdowns en info-sheet over offline FM-radio',
+    'RadioScreen toont presets, dropdowns en info-sheet over offline FM-radio',
     (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final backend = _FakeRadioAudioBackend();
@@ -220,7 +221,7 @@ void main() {
       await tester.pumpWidget(
         ParaatScope(
           state: appState,
-          child: const MaterialApp(home: Scaffold(body: EmergencyRadioPage())),
+          child: const MaterialApp(home: Scaffold(body: RadioScreen())),
         ),
       );
       await tester.pumpAndSettle();
@@ -229,7 +230,7 @@ void main() {
       expect(appState.radio.currentStation?.id, 'npo_radio_1');
 
       // GPS in Alkmaar werkt de regionale knop direct bij naar NH Radio.
-      appState.updateGpsLocation(52.6324, 4.7534);
+      appState.location.updateLocation(52.6324, 4.7534);
       await tester.pumpAndSettle();
 
       final scrollable = find.byType(Scrollable).first;

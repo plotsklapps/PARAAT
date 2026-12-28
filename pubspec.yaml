@@ -66,8 +66,8 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/handbook/paraat_handboek.json
     - assets/demo_stick/
-    - assets/demo_stick/01_EHBO/
     - assets/demo_stick/02_Noodsituaties/
     - assets/demo_stick/03_Survival/
     - assets/demo_stick/04_Kaarten/
@@ -76,9 +76,9 @@ flutter:
     - assets/demo_stick/05_Kennisbank/videos/
 
   fonts:
-    - family: Inter
+    - family: Manrope
       fonts:
-        - asset: assets/fonts/inter.ttf
+        - asset: assets/fonts/manrope.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

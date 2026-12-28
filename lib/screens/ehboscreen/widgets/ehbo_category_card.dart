@@ -1,0 +1,56 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../models/ehbo_handbook.dart';
+import '../../../utils/ui_helpers.dart';
+import '../ehbo_category_screen.dart';
+
+/// Hoofdstuk-kaart voor één van de 8 categorieën van het EHBO-noodhandboek.
+class EhboCategoryCard extends StatelessWidget {
+  const EhboCategoryCard({super.key, required this.category});
+
+  final EhboCategory category;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final accent = category.accentColorFor(scheme);
+    final critical = category.criticalCount;
+
+    final subtitleParts = <String>[
+      '${category.topics.length} onderwerpen',
+      if (critical > 0) '$critical kritiek',
+    ];
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: CircleAvatar(
+          radius: 22,
+          backgroundColor: accent.withValues(alpha: 0.16),
+          foregroundColor: accent,
+          child: Icon(category.icon),
+        ),
+        title: Text(
+          category.name,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            subtitleParts.join(' • '),
+            style: theme.textTheme.bodySmall,
+          ),
+        ),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () => pushParaatPage<void>(
+          context,
+          EhboCategoryScreen(category: category),
+        ),
+      ),
+    );
+  }
+}

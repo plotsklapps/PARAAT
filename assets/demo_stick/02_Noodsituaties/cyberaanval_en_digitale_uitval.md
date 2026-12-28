@@ -11,7 +11,7 @@ Een grote cyberaanval kan vitale Nederlandse systemen ontregelen: internet, pina
 
 ## 2. Als internet en mobiele netwerken uitvallen
 1. Schakel je **noodradio** in op de regionale rampenzender van jouw provincie of **NPO Radio 1**.
-2. Gebruik deze PARAAT-app volledig **offline** voor je noodplan, noodcontacten, EHBO en de kaart van Nederland.
+2. Gebruik deze PARAAT.-app volledig **offline** voor je noodplan, noodcontacten, EHBO en de kaart van Nederland.
 3. Volg de afspraken uit **Mijn Noodplan** (verzamelpunt en contactpersoon buiten de regio).
 4. **SMS werkt soms nog** wanneer WhatsApp en mobiel internet al wegvallen.
 

@@ -18,7 +18,7 @@ Bij een grote ramp of langdurige stroomuitval zendt de overheid officiële instr
 | **Zuid-Holland** | Radio Rijnmond / Radio West | 93.4 MHz (Rotterdam) / 89.3 MHz (Den Haag) |
 
 ## Tips voor optimale ontvangst
-- Kies in het tabblad **Noodplan** jouw eigen provincie: PARAAT toont dan automatisch jouw persoonlijke rampenzender bovenaan.
+- Kies in het tabblad **Noodplan** jouw eigen provincie: PARAAT. toont dan automatisch jouw persoonlijke rampenzender bovenaan.
 - Trek de **telescoopantenne** volledig uit en plaats de noodradio dicht bij een **raam** of op een hogere verdieping.
 - Schrijf de frequentie van jouw regio met een watervaste stift op de achterkant van je noodradio.
 
