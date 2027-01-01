@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:paraat/models/paraat_handbook.dart';
 import 'package:paraat/screens/handbookscreen/handbook_screen.dart';
+import 'package:paraat/screens/handbookscreen/handbook_topic_screen.dart';
+import 'package:paraat/screens/handbookscreen/widgets/handbook_illustration_card.dart';
 import 'package:paraat/state/handbook_controller.dart';
 import 'package:paraat/state/paraat_app_state.dart';
 import 'package:paraat/state/paraat_scope.dart';
@@ -67,6 +69,25 @@ void main() {
         urgencyFilter: HandbookUrgency.kritiek,
       );
       expect(criticalOverleven.length, 12);
+
+      // Controleer dat alle 27 illustratie_id's via Flutter's AssetManifest op 43 platen uitkomen
+      final topicsWithIllus = controller.overleven!.allTopics
+          .where((t) => t.illustrationId != null)
+          .toList();
+      expect(topicsWithIllus.length, 27);
+      var totalResolved = 0;
+      for (final topic in topicsWithIllus) {
+        final paths = await HandbookIllustrationResolver.resolveAssets(
+          topic.illustrationId!,
+        );
+        expect(
+          paths,
+          isNotEmpty,
+          reason: 'Geen asset gevonden voor ${topic.illustrationId}',
+        );
+        totalResolved += paths.length;
+      }
+      expect(totalResolved, 43);
     },
   );
 
@@ -181,6 +202,33 @@ void main() {
         scrollable: scrollable,
       );
       expect(find.text('Bronnen'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'HandbookTopicScreen toont swipebare illustratie-galerij op de juiste plek',
+    (tester) async {
+      final appState = ParaatAppState(autoFetchLive: false);
+      addTearDown(appState.dispose);
+      await tester.runAsync(appState.initialize);
+
+      final knopenTopic = appState.handbook.overleven!.topicById(
+        'essentiele_knopen_en_touw',
+      )!;
+
+      await tester.pumpWidget(
+        ParaatScope(
+          state: appState,
+          child: MaterialApp(home: HandbookTopicScreen(topic: knopenTopic)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(HandbookIllustrationCard), findsOneWidget);
+      expect(find.byType(CarouselView), findsOneWidget);
+      expect(find.byType(Image), findsWidgets);
+      expect(find.text('Plaat 1 van 5'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

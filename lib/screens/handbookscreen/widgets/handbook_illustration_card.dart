@@ -39,8 +39,10 @@ class HandbookIllustrationResolver {
   }
 }
 
-/// Vierkante (1:1) illustratiekaart voor handboekonderwerpen met automatische
-/// swipe-galerij wanneer een onderwerp uit meerdere platen bestaat, en tik-om-te-zoomen.
+/// Vierkante (1:1) illustratiekaart voor handboekonderwerpen:
+/// - 1 plaat: enkele vierkante kaart met tik-om-te-zoomen.
+/// - Meerdere platen: officiële Material 3 [CarouselView.weighted] met subtiele
+///   peek naar de volgende plaat, `<` / `>` knoppen en fullscreen zoom.
 class HandbookIllustrationCard extends StatefulWidget {
   const HandbookIllustrationCard({
     super.key,
@@ -58,7 +60,7 @@ class HandbookIllustrationCard extends StatefulWidget {
 
 class _HandbookIllustrationCardState extends State<HandbookIllustrationCard> {
   Future<List<String>>? _assetsFuture;
-  final PageController _pageController = PageController();
+  final CarouselController _carouselController = CarouselController();
   int _currentIndex = 0;
 
   @override
@@ -83,9 +85,20 @@ class _HandbookIllustrationCardState extends State<HandbookIllustrationCard> {
         : HandbookIllustrationResolver.resolveAssets(id);
   }
 
+  void _openViewer(List<String> paths, int index) {
+    pushParaatPage<void>(
+      context,
+      HandbookIllustrationViewer(
+        assetPaths: paths,
+        title: widget.title,
+        initialIndex: index,
+      ),
+    );
+  }
+
   @override
   void dispose() {
-    _pageController.dispose();
+    _carouselController.dispose();
     super.dispose();
   }
 
@@ -113,31 +126,52 @@ class _HandbookIllustrationCardState extends State<HandbookIllustrationCard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AspectRatio(
-                  aspectRatio: 1,
-                  child: ColoredBox(
-                    color: Colors.white,
-                    child: PageView.builder(
-                      controller: _pageController,
-                      itemCount: total,
-                      onPageChanged: (index) =>
-                          setState(() => _currentIndex = index),
-                      itemBuilder: (context, index) {
-                        return InkWell(
-                          onTap: () => pushParaatPage<void>(
-                            context,
-                            HandbookIllustrationViewer(
-                              assetPaths: paths,
-                              title: widget.title,
-                              initialIndex: index,
-                            ),
+                if (total == 1)
+                  AspectRatio(
+                    aspectRatio: 1,
+                    child: ColoredBox(
+                      color: Colors.white,
+                      child: InkWell(
+                        onTap: () => _openViewer(paths, 0),
+                        child: Image.asset(paths.first, fit: BoxFit.contain),
+                      ),
+                    ),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final itemSide = (constraints.maxWidth * 0.88).clamp(
+                          240.0,
+                          480.0,
+                        );
+                        return SizedBox(
+                          height: itemSide,
+                          child: CarouselView.weighted(
+                            controller: _carouselController,
+                            flexWeights: const [9, 1],
+                            itemSnapping: true,
+                            backgroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            onIndexChanged: (index) {
+                              if (mounted && _currentIndex != index) {
+                                setState(() => _currentIndex = index);
+                              }
+                            },
+                            onTap: (index) => _openViewer(paths, index),
+                            children: [
+                              for (final path in paths)
+                                ColoredBox(
+                                  color: Colors.white,
+                                  child: Image.asset(path, fit: BoxFit.contain),
+                                ),
+                            ],
                           ),
-                          child: Image.asset(paths[index], fit: BoxFit.contain),
                         );
                       },
                     ),
                   ),
-                ),
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -150,8 +184,9 @@ class _HandbookIllustrationCardState extends State<HandbookIllustrationCard> {
                           tooltip: 'Vorige illustratie',
                           visualDensity: VisualDensity.compact,
                           onPressed: _currentIndex > 0
-                              ? () => _pageController.previousPage(
-                                  duration: const Duration(milliseconds: 220),
+                              ? () => _carouselController.animateToItem(
+                                  _currentIndex - 1,
+                                  duration: const Duration(milliseconds: 240),
                                   curve: Curves.easeOut,
                                 )
                               : null,
@@ -167,8 +202,9 @@ class _HandbookIllustrationCardState extends State<HandbookIllustrationCard> {
                           tooltip: 'Volgende illustratie',
                           visualDensity: VisualDensity.compact,
                           onPressed: _currentIndex < total - 1
-                              ? () => _pageController.nextPage(
-                                  duration: const Duration(milliseconds: 220),
+                              ? () => _carouselController.animateToItem(
+                                  _currentIndex + 1,
+                                  duration: const Duration(milliseconds: 240),
                                   curve: Curves.easeOut,
                                 )
                               : null,
@@ -185,14 +221,7 @@ class _HandbookIllustrationCardState extends State<HandbookIllustrationCard> {
                       IconButton(
                         tooltip: 'Vergroot illustratie',
                         visualDensity: VisualDensity.compact,
-                        onPressed: () => pushParaatPage<void>(
-                          context,
-                          HandbookIllustrationViewer(
-                            assetPaths: paths,
-                            title: widget.title,
-                            initialIndex: _currentIndex,
-                          ),
-                        ),
+                        onPressed: () => _openViewer(paths, _currentIndex),
                         icon: Icon(
                           Icons.zoom_in_rounded,
                           color: scheme.primary,
