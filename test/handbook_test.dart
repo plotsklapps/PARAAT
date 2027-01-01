@@ -3,6 +3,7 @@ import 'package:ikredme/models/ikredme_handbook.dart';
 import 'package:ikredme/screens/handbookscreen/handbook_screen.dart';
 import 'package:ikredme/screens/handbookscreen/handbook_topic_screen.dart';
 import 'package:ikredme/screens/handbookscreen/widgets/handbook_illustration_card.dart';
+import 'package:ikredme/screens/handbookscreen/widgets/handbook_section_card.dart';
 import 'package:ikredme/state/handbook_controller.dart';
 import 'package:ikredme/state/ikredme_app_state.dart';
 import 'package:ikredme/state/ikredme_scope.dart';
@@ -232,4 +233,86 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  test('Alle handboek-items zijn vrij van ingebakken nummers of dubbele opsommingen', () async {
+    final controller = HandbookController();
+    addTearDown(controller.dispose);
+    await controller.initialize();
+
+    final badPrefix = RegExp(
+      r'^\s*(?:\d+\s*[.)]\s+|[-•*▪▸]\s+|(?:eenvoudigste\s+)?stap\s+\d+)',
+      caseSensitive: false,
+    );
+
+    for (final kind in HandbookKind.values) {
+      final handbook = controller.byKind(kind)!;
+      for (final topic in handbook.allTopics) {
+        final sections = <String, List<String>>{
+          'doe_dit': topic.doThis,
+          'als_hulp_uitblijft': topic.whenHelpIsUnavailable,
+          'doe_dit_niet': topic.doNot,
+          'let_op': topic.watchOut,
+          'tips': topic.tips,
+        };
+        for (final entry in sections.entries) {
+          for (final item in entry.value) {
+            expect(
+              badPrefix.hasMatch(item),
+              isFalse,
+              reason: 'Onverwachte prefix in ${topic.id}.${entry.key}: "$item"',
+            );
+          }
+        }
+      }
+    }
+
+    expect(
+      HandbookSectionCard.cleanItemText('1. Waterdichte lucifers'),
+      'Waterdichte lucifers',
+    );
+    expect(HandbookSectionCard.cleanItemText('• 4. Vuursteen'), 'Vuursteen');
+  });
+
+  testWidgets('Alleen Doe dit is genummerd; overige secties tonen bolletjes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 3200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final appState = IkRedMeAppState(autoFetchLive: false);
+    addTearDown(appState.dispose);
+    await tester.runAsync(appState.initialize);
+
+    final vuurTopic = appState.handbook.overleven!.topicById(
+      'vuur_aansteken_zonder_aansteker',
+    )!;
+
+    await tester.pumpWidget(
+      IkRedMeScope(
+        state: appState,
+        child: MaterialApp(home: HandbookTopicScreen(topic: vuurTopic)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final sectionCards = tester
+        .widgetList<HandbookSectionCard>(find.byType(HandbookSectionCard))
+        .toList();
+    expect(sectionCards.length, greaterThanOrEqualTo(4));
+    expect(sectionCards.where((c) => c.numbered).map((c) => c.title), [
+      'Doe dit',
+    ]);
+    for (final card in sectionCards) {
+      if (card.title == 'Doe dit') {
+        expect(card.numbered, isTrue);
+      } else {
+        expect(
+          card.numbered,
+          isFalse,
+          reason: 'Sectie "${card.title}" mag niet genummerd zijn',
+        );
+      }
+    }
+  });
 }

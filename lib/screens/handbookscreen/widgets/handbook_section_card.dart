@@ -22,6 +22,15 @@ class HandbookSectionCard extends StatelessWidget {
   final bool numbered;
   final bool tintBackground;
 
+  static final RegExp _leadingMarkerPattern = RegExp(
+    r'^\s*(?:(?:\d+\s*[.)]|[-•*▪▸])\s+)+',
+  );
+
+  /// Verwijdert eventuele ingebakken lijstnummers of opsommingstekens aan het
+  /// begin van een item zodat nooit dubbele nummers of bolletje+nummer ontstaan.
+  static String cleanItemText(String raw) =>
+      raw.trimLeft().replaceFirst(_leadingMarkerPattern, '').trimLeft();
+
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
@@ -79,13 +88,13 @@ class HandbookSectionCard extends StatelessWidget {
                     )
                   else
                     Padding(
-                      padding: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.only(top: 7),
                       child: Icon(Icons.circle, size: 7, color: accentColor),
                     ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      items[i],
+                      cleanItemText(items[i]),
                       style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
                     ),
                   ),
