@@ -3,8 +3,8 @@ import 'package:ikredme/data/nl_provinces.dart';
 import 'package:ikredme/data/nl_radio_stations.dart';
 import 'package:ikredme/screens/radioscreen/radio_screen.dart';
 import 'package:ikredme/state/emergency_radio_controller.dart';
-import 'package:ikredme/state/paraat_app_state.dart';
-import 'package:ikredme/state/paraat_scope.dart';
+import 'package:ikredme/state/ikredme_app_state.dart';
+import 'package:ikredme/state/ikredme_scope.dart';
 import 'package:ikredme/widgets/appbar_radio_chip.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -50,17 +50,17 @@ class _FakeRadioAudioBackend implements RadioAudioBackend {
 
 void main() {
   test(
-    'ParaatRadioStations dekt alle 12 provincies en gebruikt uitsluitend HTTPS',
+    'IkRedMeRadioStations dekt alle 12 provincies en gebruikt uitsluitend HTTPS',
     () {
-      expect(ParaatRadioStations.nationalStations.length, 5);
-      expect(ParaatRadioStations.regionalStations.length, 13);
+      expect(IkRedMeRadioStations.nationalStations.length, 5);
+      expect(IkRedMeRadioStations.regionalStations.length, 13);
 
-      for (final s in ParaatRadioStations.all) {
+      for (final s in IkRedMeRadioStations.all) {
         expect(s.streamUrl, startsWith('https://'));
       }
 
-      for (final province in ParaatNetherlandsData.provinces) {
-        final matches = ParaatRadioStations.forProvince(province.name);
+      for (final province in IkRedMeNetherlandsData.provinces) {
+        final matches = IkRedMeRadioStations.forProvince(province.name);
         expect(
           matches,
           isNotEmpty,
@@ -69,24 +69,24 @@ void main() {
       }
 
       // Zuid-Holland heeft officieel zowel Omroep West als Rijnmond.
-      expect(ParaatRadioStations.forProvince('Zuid-Holland').length, 2);
+      expect(IkRedMeRadioStations.forProvince('Zuid-Holland').length, 2);
 
       // Dichtstbijzijnde FM-zender rond 98.9 MHz is NPO Radio 1.
-      expect(ParaatRadioStations.nearestOnFmBand(98.8).id, 'npo_radio_1');
+      expect(IkRedMeRadioStations.nearestOnFmBand(98.8).id, 'npo_radio_1');
 
       // Offline GPS-detectie bepaalt de juiste regionale rampenzender.
-      final alkmaar = ParaatRadioStations.detectByLocation(52.6324, 4.7534);
+      final alkmaar = IkRedMeRadioStations.detectByLocation(52.6324, 4.7534);
       expect(alkmaar.provinceName, 'Noord-Holland');
       expect(alkmaar.station.id, 'nh_radio');
       expect(alkmaar.nearestCity, 'Alkmaar');
 
-      final rotterdam = ParaatRadioStations.detectByLocation(51.9244, 4.4777);
+      final rotterdam = IkRedMeRadioStations.detectByLocation(51.9244, 4.4777);
       expect(rotterdam.station.id, 'rijnmond');
 
-      final denHaag = ParaatRadioStations.detectByLocation(52.0705, 4.3007);
+      final denHaag = IkRedMeRadioStations.detectByLocation(52.0705, 4.3007);
       expect(denHaag.station.id, 'omroep_west');
 
-      final maastricht = ParaatRadioStations.detectByLocation(50.8514, 5.6910);
+      final maastricht = IkRedMeRadioStations.detectByLocation(50.8514, 5.6910);
       expect(maastricht.station.id, 'l1_radio');
     },
   );
@@ -100,7 +100,7 @@ void main() {
     );
     addTearDown(controller.dispose);
 
-    final radio1 = ParaatRadioStations.byId('npo_radio_1')!;
+    final radio1 = IkRedMeRadioStations.byId('npo_radio_1')!;
     await controller.playStation(radio1, isOffline: false);
     expect(controller.status, RadioPlaybackStatus.playing);
     expect(controller.hasActiveSession, isTrue);
@@ -122,7 +122,7 @@ void main() {
 
     // Maximaal 6 favorieten
     for (var i = 0; i < 6; i++) {
-      final ok = await controller.toggleFavorite(ParaatRadioStations.all[i]);
+      final ok = await controller.toggleFavorite(IkRedMeRadioStations.all[i]);
       expect(ok, isTrue);
     }
     expect(controller.favoriteIds.length, 6);
@@ -130,14 +130,14 @@ void main() {
 
     // 7e favoriet wordt geweigerd
     final seventhOk = await controller.toggleFavorite(
-      ParaatRadioStations.all[6],
+      IkRedMeRadioStations.all[6],
     );
     expect(seventhOk, isFalse);
     expect(controller.favoriteIds.length, 6);
 
     // Verwijderen maakt weer ruimte
     final removedOk = await controller.toggleFavorite(
-      ParaatRadioStations.all[0],
+      IkRedMeRadioStations.all[0],
     );
     expect(removedOk, isTrue);
     expect(controller.favoriteIds.length, 5);
@@ -148,28 +148,28 @@ void main() {
   });
 
   testWidgets(
-    'ParaatAppBarTitle wisselt gecentreerd tussen IkRedMe en live radio-pill',
+    'IkRedMeAppBarTitle wisselt gecentreerd tussen IkRedMe en live radio-pill',
     (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       await tester.binding.setSurfaceSize(const Size(360, 640));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       final backend = _FakeRadioAudioBackend();
-      final appState = ParaatAppState(
+      final appState = IkRedMeAppState(
         radioBackend: backend,
         autoFetchLive: false,
       );
       addTearDown(appState.dispose);
 
       await tester.pumpWidget(
-        ParaatScope(
+        IkRedMeScope(
           state: appState,
           child: MaterialApp(
             home: Scaffold(
               appBar: AppBar(
                 centerTitle: true,
                 leading: const Icon(Icons.menu_rounded),
-                title: const ParaatAppBarTitle(),
+                title: const IkRedMeAppBarTitle(),
                 actions: const [Icon(Icons.home_rounded)],
               ),
               body: const SizedBox.shrink(),
@@ -184,7 +184,7 @@ void main() {
 
       // Start radio: IkRedMe wordt vervangen door de pill met zendernaam + pauzeknop
       await appState.radio.playStation(
-        ParaatRadioStations.byId('rtv_utrecht')!,
+        IkRedMeRadioStations.byId('rtv_utrecht')!,
         isOffline: false,
       );
       await tester.pumpAndSettle();
@@ -212,14 +212,14 @@ void main() {
     (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final backend = _FakeRadioAudioBackend();
-      final appState = ParaatAppState(
+      final appState = IkRedMeAppState(
         radioBackend: backend,
         autoFetchLive: false,
       );
       addTearDown(appState.dispose);
 
       await tester.pumpWidget(
-        ParaatScope(
+        IkRedMeScope(
           state: appState,
           child: const MaterialApp(home: Scaffold(body: RadioScreen())),
         ),

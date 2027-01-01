@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 /// De 5 hoofdcategorieën van IkRedMe 1.0.
-enum ParaatCategory {
+enum IkRedMeCategory {
   ehbo(
     id: 'ehbo',
     label: 'EHBO',
@@ -33,7 +33,7 @@ enum ParaatCategory {
     icon: Icons.menu_book_rounded,
   );
 
-  const ParaatCategory({
+  const IkRedMeCategory({
     required this.id,
     required this.label,
     required this.subtitle,
@@ -48,18 +48,18 @@ enum ParaatCategory {
   /// Thema-gekoppelde accentkleur uit het actieve [ColorScheme] (`flexscheme.dart`).
   Color colorFor(ColorScheme scheme) {
     return switch (this) {
-      ParaatCategory.ehbo => scheme.error,
-      ParaatCategory.noodsituaties => scheme.secondary,
-      ParaatCategory.survival => scheme.tertiary,
-      ParaatCategory.kaarten => scheme.primary,
-      ParaatCategory.kennisbank => scheme.primary,
+      IkRedMeCategory.ehbo => scheme.error,
+      IkRedMeCategory.noodsituaties => scheme.secondary,
+      IkRedMeCategory.survival => scheme.tertiary,
+      IkRedMeCategory.kaarten => scheme.primary,
+      IkRedMeCategory.kennisbank => scheme.primary,
     };
   }
 
-  static ParaatCategory fromId(String id) {
-    return ParaatCategory.values.firstWhere(
+  static IkRedMeCategory fromId(String id) {
+    return IkRedMeCategory.values.firstWhere(
       (c) => c.id == id.toLowerCase(),
-      orElse: () => ParaatCategory.kennisbank,
+      orElse: () => IkRedMeCategory.kennisbank,
     );
   }
 }

@@ -1,15 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ikredme/data/nl_provinces.dart';
 import 'package:ikredme/main.dart';
+import 'package:ikredme/models/ikredme_handbook.dart';
 import 'package:ikredme/models/knmi_alert.dart';
 import 'package:ikredme/models/noodplan_model.dart';
-import 'package:ikredme/models/paraat_handbook.dart';
 import 'package:ikredme/models/routing_models.dart';
 import 'package:ikredme/services/gov/live_gov_service.dart';
 import 'package:ikredme/services/location/pdok_location_service.dart';
 import 'package:ikredme/services/maps/pmtiles_reader.dart';
 import 'package:ikredme/services/storage/demo_storage_source.dart';
-import 'package:ikredme/state/paraat_app_state.dart';
+import 'package:ikredme/state/ikredme_app_state.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -48,7 +48,7 @@ void main() {
   test(
     'Nederlandse Denk vooruit bibliotheek is compleet en 100% Nederland',
     () async {
-      final state = ParaatAppState(autoFetchLive: false);
+      final state = IkRedMeAppState(autoFetchLive: false);
       await state.initialize();
 
       final library = state.library;
@@ -169,7 +169,7 @@ void main() {
     expect(atomAlerts.last.area, 'IJmuiden');
     expect(atomAlerts.last.title, 'Krachtige wind / windstoten');
 
-    final nh = ParaatNetherlandsData.provinceByName('Noord-Holland');
+    final nh = IkRedMeNetherlandsData.provinceByName('Noord-Holland');
     expect(nh.matchesArea(atomAlerts.last.area), isTrue);
     expect(nh.broadcaster, 'NH Radio');
 
@@ -320,11 +320,11 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1200, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    final state = ParaatAppState(autoFetchLive: false);
+    final state = IkRedMeAppState(autoFetchLive: false);
     addTearDown(state.dispose);
     await tester.runAsync(state.initialize);
 
-    await tester.pumpWidget(ParaatApp(state: state));
+    await tester.pumpWidget(IkRedMeApp(state: state));
     await tester.pumpAndSettle();
 
     expect(find.text('IkRedMe'), findsOneWidget);

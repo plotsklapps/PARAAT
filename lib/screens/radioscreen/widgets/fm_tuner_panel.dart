@@ -7,7 +7,8 @@ import '../../../data/nl_radio_stations.dart';
 import '../../../models/radio_station.dart';
 import '../../../state/emergency_radio_controller.dart';
 import '../../../utils/ui_helpers.dart';
-import '../../../widgets/paraat_button_spinner.dart';
+import '../../../widgets/ikredme_button_spinner.dart';
+import 'fm_dial_painter.dart';
 
 /// Interactieve FM-schaalverdeling (87.5 – 108.0 MHz) met draaiknop en
 /// scan-knoppen (`<<` / `>>`) in een tastbare noodradio-interface.
@@ -49,10 +50,10 @@ class _FmTunerPanelState extends State<FmTunerPanel> {
 
   void _updateFrequencyFromDelta(double deltaMhz) {
     final next = (widget.frequencyMhz + deltaMhz).clamp(
-      ParaatRadioStations.minFmMhz,
-      ParaatRadioStations.maxFmMhz,
+      IkRedMeRadioStations.minFmMhz,
+      IkRedMeRadioStations.maxFmMhz,
     );
-    final nearest = ParaatRadioStations.nearestOnFmBand(next);
+    final nearest = IkRedMeRadioStations.nearestOnFmBand(next);
     if ((nearest.primaryFmMhz! - next).abs() <= 0.25 &&
         nearest.id != _lastSnappedId) {
       _lastSnappedId = nearest.id;
@@ -65,10 +66,10 @@ class _FmTunerPanelState extends State<FmTunerPanel> {
     if (width <= 0) return;
     final fraction = (localX / width).clamp(0.0, 1.0);
     final mhz =
-        ParaatRadioStations.minFmMhz +
+        IkRedMeRadioStations.minFmMhz +
         fraction *
-            (ParaatRadioStations.maxFmMhz - ParaatRadioStations.minFmMhz);
-    final nearest = ParaatRadioStations.nearestOnFmBand(mhz);
+            (IkRedMeRadioStations.maxFmMhz - IkRedMeRadioStations.minFmMhz);
+    final nearest = IkRedMeRadioStations.nearestOnFmBand(mhz);
     if ((nearest.primaryFmMhz! - mhz).abs() <= 0.25 &&
         nearest.id != _lastSnappedId) {
       _lastSnappedId = nearest.id;
@@ -84,11 +85,11 @@ class _FmTunerPanelState extends State<FmTunerPanel> {
     final isPlaying = widget.status == RadioPlaybackStatus.playing;
     final isConnecting = widget.status == RadioPlaybackStatus.connecting;
     final isActive = widget.status != RadioPlaybackStatus.idle;
-    final previewNearest = ParaatRadioStations.nearestOnFmBand(
+    final previewNearest = IkRedMeRadioStations.nearestOnFmBand(
       widget.frequencyMhz,
     );
 
-    final successColor = paraatSuccessColor(scheme);
+    final successColor = ikRedMeSuccessColor(scheme);
     final statusColor = widget.isOffline
         ? scheme.error
         : (isPlaying
@@ -136,7 +137,7 @@ class _FmTunerPanelState extends State<FmTunerPanel> {
                             statusColor.withValues(alpha: 0.16),
                           ),
                           avatar: isConnecting
-                              ? const ParaatButtonSpinner(size: 12)
+                              ? const IkRedMeButtonSpinner(size: 12)
                               : Icon(
                                   Icons.circle,
                                   size: 10,
@@ -164,7 +165,7 @@ class _FmTunerPanelState extends State<FmTunerPanel> {
                           visualDensity: VisualDensity.compact,
                           tooltip: widget.isFavorite
                               ? 'Verwijderen uit favorieten'
-                              : 'Opslaan in favorieten (max. ${ParaatRadioStations.maxFavorites})',
+                              : 'Opslaan in favorieten (max. ${IkRedMeRadioStations.maxFavorites})',
                           onPressed: widget.onToggleFavorite,
                           icon: Icon(
                             widget.isFavorite
@@ -240,9 +241,9 @@ class _FmTunerPanelState extends State<FmTunerPanel> {
                         height: 54,
                         width: double.infinity,
                         child: CustomPaint(
-                          painter: _FmScalePainter(
+                          painter: FmScalePainter(
                             frequencyMhz: widget.frequencyMhz,
-                            stations: ParaatRadioStations.fmTunerStations,
+                            stations: IkRedMeRadioStations.fmTunerStations,
                             tickColor: scheme.onSurfaceVariant,
                             markerColor: successColor,
                             needleColor: scheme.error,
@@ -307,12 +308,12 @@ class _FmTunerPanelState extends State<FmTunerPanel> {
                       width: 80,
                       height: 80,
                       child: CustomPaint(
-                        painter: _RotaryKnobPainter(
+                        painter: RotaryKnobPainter(
                           normalizedValue:
                               (widget.frequencyMhz -
-                                  ParaatRadioStations.minFmMhz) /
-                              (ParaatRadioStations.maxFmMhz -
-                                  ParaatRadioStations.minFmMhz),
+                                  IkRedMeRadioStations.minFmMhz) /
+                              (IkRedMeRadioStations.maxFmMhz -
+                                  IkRedMeRadioStations.minFmMhz),
                           outerColor: scheme.surfaceContainerHighest,
                           innerColor: scheme.surfaceContainer,
                           borderColor: scheme.outline,
@@ -330,7 +331,7 @@ class _FmTunerPanelState extends State<FmTunerPanel> {
                     FilledButton.icon(
                       onPressed: isConnecting ? null : widget.onTogglePlayPause,
                       icon: isConnecting
-                          ? ParaatButtonSpinner(
+                          ? IkRedMeButtonSpinner(
                               size: 18,
                               color: scheme.onPrimary,
                             )
@@ -367,173 +368,5 @@ class _FmTunerPanelState extends State<FmTunerPanel> {
         ),
       ),
     );
-  }
-}
-
-class _FmScalePainter extends CustomPainter {
-  const _FmScalePainter({
-    required this.frequencyMhz,
-    required this.stations,
-    required this.tickColor,
-    required this.markerColor,
-    required this.needleColor,
-    required this.labelStyle,
-  });
-
-  final double frequencyMhz;
-  final List<EmergencyRadioStation> stations;
-  final Color tickColor;
-  final Color markerColor;
-  final Color needleColor;
-  final TextStyle labelStyle;
-
-  double _xForMhz(double mhz, double width) {
-    final t =
-        (mhz - ParaatRadioStations.minFmMhz) /
-        (ParaatRadioStations.maxFmMhz - ParaatRadioStations.minFmMhz);
-    return (t.clamp(0.0, 1.0)) * width;
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final baselineY = size.height - 18;
-    final axisPaint = Paint()
-      ..color = tickColor.withValues(alpha: 0.45)
-      ..strokeWidth = 1.2;
-
-    // Horizontale basislijn
-    canvas.drawLine(
-      Offset(0, baselineY),
-      Offset(size.width, baselineY),
-      axisPaint,
-    );
-
-    // Maatstreepjes elke 0.5 MHz
-    for (
-      var mhz = ParaatRadioStations.minFmMhz;
-      mhz <= ParaatRadioStations.maxFmMhz + 0.01;
-      mhz += 0.5
-    ) {
-      final rounded = (mhz * 10).round();
-      final isMajor = rounded % 20 == 0; // elke 2 MHz
-      final isWhole = rounded % 10 == 0; // elke 1 MHz
-      final x = _xForMhz(mhz, size.width);
-      final h = isMajor ? 14.0 : (isWhole ? 9.0 : 5.0);
-      canvas.drawLine(
-        Offset(x, baselineY - h),
-        Offset(x, baselineY),
-        Paint()
-          ..color = tickColor.withValues(alpha: isMajor ? 0.85 : 0.4)
-          ..strokeWidth = isMajor ? 1.5 : 1.0,
-      );
-
-      if (isMajor && rounded % 40 == 0) {
-        final tp = TextPainter(
-          text: TextSpan(text: '${mhz.round()}', style: labelStyle),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        final dx = (x - tp.width / 2).clamp(0.0, size.width - tp.width);
-        tp.paint(canvas, Offset(dx, baselineY + 3));
-      }
-    }
-
-    // Groene zenderstippen voor alle officiële NL FM-zenders
-    final dotPaint = Paint()..color = markerColor;
-    for (final s in stations) {
-      final fm = s.primaryFmMhz;
-      if (fm == null) continue;
-      final x = _xForMhz(fm, size.width);
-      canvas.drawCircle(Offset(x, baselineY - 21), 3.2, dotPaint);
-    }
-
-    // Rode afstemnaald
-    final needleX = _xForMhz(frequencyMhz, size.width);
-    final needlePaint = Paint()
-      ..color = needleColor
-      ..strokeWidth = 2.6
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(
-      Offset(needleX, 4),
-      Offset(needleX, baselineY + 2),
-      needlePaint,
-    );
-    canvas.drawCircle(Offset(needleX, 5), 3.8, Paint()..color = needleColor);
-  }
-
-  @override
-  bool shouldRepaint(covariant _FmScalePainter oldDelegate) {
-    return oldDelegate.frequencyMhz != frequencyMhz ||
-        oldDelegate.tickColor != tickColor ||
-        oldDelegate.needleColor != needleColor;
-  }
-}
-
-class _RotaryKnobPainter extends CustomPainter {
-  const _RotaryKnobPainter({
-    required this.normalizedValue,
-    required this.outerColor,
-    required this.innerColor,
-    required this.borderColor,
-    required this.indicatorColor,
-  });
-
-  final double normalizedValue;
-  final Color outerColor;
-  final Color innerColor;
-  final Color borderColor;
-  final Color indicatorColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2 - 4;
-
-    // Buitenring
-    canvas.drawCircle(center, radius, Paint()..color = outerColor);
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..color = borderColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
-
-    // Draaihoek: 270 graden bereik (-225° tot +45°)
-    final angle =
-        (-math.pi * 1.25) + normalizedValue.clamp(0.0, 1.0) * (math.pi * 1.5);
-
-    // Tactiele ribbels langs de rand
-    final ridgePaint = Paint()
-      ..color = borderColor.withValues(alpha: 0.45)
-      ..strokeWidth = 1.5;
-    for (var i = 0; i < 16; i++) {
-      final a = angle + (i * math.pi * 2 / 16);
-      final p1 = Offset(
-        center.dx + math.cos(a) * (radius - 6),
-        center.dy + math.sin(a) * (radius - 6),
-      );
-      final p2 = Offset(
-        center.dx + math.cos(a) * (radius - 2),
-        center.dy + math.sin(a) * (radius - 2),
-      );
-      canvas.drawLine(p1, p2, ridgePaint);
-    }
-
-    // Binnenknop
-    canvas.drawCircle(center, radius - 9, Paint()..color = innerColor);
-
-    // Positie-indicator (wijzerstip op de knop)
-    final dotOffset = Offset(
-      center.dx + math.cos(angle) * (radius - 17),
-      center.dy + math.sin(angle) * (radius - 17),
-    );
-    canvas.drawCircle(dotOffset, 4.5, Paint()..color = indicatorColor);
-  }
-
-  @override
-  bool shouldRepaint(covariant _RotaryKnobPainter oldDelegate) {
-    return oldDelegate.normalizedValue != normalizedValue ||
-        oldDelegate.indicatorColor != indicatorColor;
   }
 }

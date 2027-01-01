@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../widgets/paraat_button_spinner.dart';
-import 'map_route_panel.dart';
+import '../../../models/routing_models.dart';
+import '../../../widgets/ikredme_button_spinner.dart';
 
 class MapSearchBar extends StatelessWidget {
   const MapSearchBar({
@@ -46,7 +46,7 @@ class MapSearchBar extends StatelessWidget {
           suffixIcon: searchingOnline
               ? const Padding(
                   padding: EdgeInsets.all(14),
-                  child: ParaatButtonSpinner(size: 18),
+                  child: IkRedMeButtonSpinner(size: 18),
                 )
               : (hasQuery
                     ? IconButton(

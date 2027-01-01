@@ -6,17 +6,17 @@ import 'package:path/path.dart' as p;
 
 import '../../utils/formatters.dart';
 import 'file_random_access_source.dart';
-import 'paraat_storage.dart';
+import 'ikredme_storage.dart';
 import 'random_access_source.dart';
 
 String get platformStickHint {
   if (Platform.isAndroid || Platform.isIOS) {
     return 'Sluit je IkRedMe USB-C stick aan en selecteer de IkRedMe-map via de bestandenkiezer.';
   }
-  return 'Sluit je IkRedMe USB-stick aan en kies de schijf of map waarin paraat.json staat.';
+  return 'Sluit je IkRedMe USB-stick aan en kies de schijf of map waarin ikredme.json staat.';
 }
 
-Future<StickPickerResult> pickParaatStick() async {
+Future<StickPickerResult> pickIkRedMeStick() async {
   try {
     final selectedUri = await FilePicker.pickDirectory(
       dialogTitle: 'Selecteer IkRedMe USB-stick of map',
@@ -35,7 +35,7 @@ Future<StickPickerResult> pickParaatStick() async {
     final resolved = await _resolveStickRoot(selectedDir);
     if (resolved == null) {
       return const StickPickerResult(
-        message: 'Geen paraat.json gevonden in de gekozen map. Kies de hoofdmap van je IkRedMe USB-stick.',
+        message: 'Geen ikredme.json gevonden in de gekozen map. Kies de hoofdmap van je IkRedMe USB-stick.',
       );
     }
 
@@ -45,26 +45,23 @@ Future<StickPickerResult> pickParaatStick() async {
   }
 }
 
-Future<ParaatStorageSource?> openPersistedStick(String path) async {
+Future<IkRedMeStorageSource?> openPersistedStick(String path) async {
   final resolved = await _resolveStickRoot(path);
   if (resolved == null) return null;
   return LocalDirectoryStorageSource(resolved);
 }
 
 Future<String?> _resolveStickRoot(String candidatePath) async {
-  final direct = File(p.join(candidatePath, 'paraat.json'));
+  final direct = File(p.join(candidatePath, 'ikredme.json'));
   if (await direct.exists()) return candidatePath;
 
-  final nestedIkRedMe = File(p.join(candidatePath, 'IkRedMe', 'paraat.json'));
+  final nestedIkRedMe = File(p.join(candidatePath, 'IkRedMe', 'ikredme.json'));
   if (await nestedIkRedMe.exists()) return p.join(candidatePath, 'IkRedMe');
-
-  final nested = File(p.join(candidatePath, 'PARAAT', 'paraat.json'));
-  if (await nested.exists()) return p.join(candidatePath, 'PARAAT');
 
   return null;
 }
 
-class LocalDirectoryStorageSource extends ParaatStorageSource {
+class LocalDirectoryStorageSource extends IkRedMeStorageSource {
   LocalDirectoryStorageSource(this.rootDirectory);
 
   final String rootDirectory;

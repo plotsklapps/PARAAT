@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'paraat_bottom_sheet.dart';
+import 'ikredme_bottom_sheet.dart';
 
 Future<void> showRadioOfflineInfoModal(BuildContext context) {
-  return showParaatModalBottomSheet<void>(
+  return showIkRedMeModalBottomSheet<void>(
     context: context,
     builder: (sheetCtx) {
       final theme = Theme.of(sheetCtx);
       final scheme = theme.colorScheme;
-      return ParaatBottomSheetFrame(
+      return IkRedMeBottomSheetFrame(
         icon: Icons.radio_rounded,
         title: 'Over Noodradio & offline luisteren',
         subtitle: 'Belangrijk bij stroom- en internetuitval',

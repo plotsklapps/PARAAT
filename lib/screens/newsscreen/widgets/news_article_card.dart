@@ -28,7 +28,7 @@ class NewsArticleCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => pushParaatPage<void>(
+        onTap: () => pushIkRedMePage<void>(
           context,
           NewsArticleScreen(item: item, formattedDate: formattedDate),
         ),

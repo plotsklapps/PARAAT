@@ -35,7 +35,7 @@ Future<List<GovNewsItem>> cacheNewsImages(
   Directory cacheDir;
   try {
     final baseDir = await getApplicationSupportDirectory();
-    cacheDir = Directory(p.join(baseDir.path, 'paraat_news_images'));
+    cacheDir = Directory(p.join(baseDir.path, 'ikredme_news_images'));
     if (!await cacheDir.exists()) {
       await cacheDir.create(recursive: true);
     }
@@ -74,7 +74,7 @@ Future<List<GovNewsItem>> cacheNewsImages(
               final resp = await httpClient
                   .get(
                     Uri.parse(url),
-                    headers: const {'User-Agent': ParaatConstants.userAgent},
+                    headers: const {'User-Agent': IkRedMeConstants.userAgent},
                   )
                   .timeout(_imageTimeout);
               if (resp.statusCode == 200 &&

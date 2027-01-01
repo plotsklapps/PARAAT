@@ -3,18 +3,18 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
-import '../../models/paraat_guide.dart';
+import '../../models/ikredme_guide.dart';
 import '../../services/media/video_controller_factory.dart';
-import '../../state/paraat_scope.dart';
+import '../../state/ikredme_scope.dart';
 import '../../utils/formatters.dart';
-import '../../widgets/paraat_home_action_button.dart';
-import '../../widgets/paraat_loading_view.dart';
-import '../../widgets/paraat_page_container.dart';
+import '../../widgets/ikredme_home_action_button.dart';
+import '../../widgets/ikredme_loading_view.dart';
+import '../../widgets/ikredme_page_container.dart';
 
 class VideoScreen extends StatefulWidget {
   const VideoScreen({super.key, required this.video});
 
-  final ParaatVideo video;
+  final IkRedMeVideo video;
 
   @override
   State<VideoScreen> createState() => _VideoScreenState();
@@ -37,7 +37,7 @@ class _VideoScreenState extends State<VideoScreen> {
 
   Future<void> _initVideo() async {
     try {
-      final storage = ParaatScope.of(context).library.storage;
+      final storage = IkRedMeScope.read(context).library.storage;
       final controller = await createOfflineVideoController(
         storage,
         widget.video.relativePath,
@@ -83,9 +83,9 @@ class _VideoScreenState extends State<VideoScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.video.title),
-        actions: const [ParaatHomeActionButton(), SizedBox(width: 4)],
+        actions: const [IkRedMeHomeActionButton(), SizedBox(width: 4)],
       ),
-      body: ParaatPageContainer(
+      body: IkRedMePageContainer(
         maxWidth: 860,
         child: ListView(
           padding: const EdgeInsets.all(20),
@@ -98,7 +98,7 @@ class _VideoScreenState extends State<VideoScreen> {
                 child: _loading
                     ? AspectRatio(
                         aspectRatio: 16 / 9,
-                        child: ParaatLoadingView(
+                        child: IkRedMeLoadingView(
                           message: 'Instructievideo laden...',
                           textColor: scheme.onInverseSurface.withValues(
                             alpha: 0.78,

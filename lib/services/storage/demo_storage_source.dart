@@ -2,14 +2,14 @@ import 'package:flutter/services.dart';
 
 import '../../constants/app_constants.dart';
 import '../../utils/formatters.dart';
-import 'paraat_storage.dart';
+import 'ikredme_storage.dart';
 import 'random_access_source.dart';
 
 /// Ingebouwde voorbeeld-stick uit Flutter assets zodat de app direct testbaar is
 /// op alle 6 platformen (inclusief Web/PWA) zonder fysieke USB-stick.
-class DemoStorageSource extends ParaatStorageSource {
+class DemoStorageSource extends IkRedMeStorageSource {
   static String assetPath(String relativePath) =>
-      '${ParaatConstants.demoAssetPrefix}${normalizeRelativePath(relativePath)}';
+      '${IkRedMeConstants.demoAssetPrefix}${normalizeRelativePath(relativePath)}';
 
   @override
   String get sourceName => 'Ingebouwde IkRedMe bibliotheek';

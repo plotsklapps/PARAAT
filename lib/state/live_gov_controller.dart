@@ -16,7 +16,7 @@ class LiveGovController extends ChangeNotifier {
   LiveGovController({LiveGovService? service})
     : _service = service ?? LiveGovService();
 
-  static const _prefLiveCache = 'paraat_live_cache_v1';
+  static const _prefLiveCache = 'ikredme_live_cache_v1';
 
   final LiveGovService _service;
   SharedPreferences? _prefs;

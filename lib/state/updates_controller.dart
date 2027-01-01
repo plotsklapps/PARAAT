@@ -5,26 +5,27 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constants/app_constants.dart';
 import '../services/maps/map_download_service.dart';
+import '../utils/formatters.dart';
 
 /// Beheert kwartaalupdates en versies voor de offline kaart van Nederland,
 /// noodlocaties en noodradio-zenderstreams.
 class UpdatesController extends ChangeNotifier {
   UpdatesController({this.onRadioOverridesChanged});
 
-  static const _prefMapManifestUrl = 'paraat_map_manifest_url_v1';
-  static const _prefDownloadedMapVersion = 'paraat_downloaded_map_version_v1';
-  static const _prefDownloadedMapDate = 'paraat_downloaded_map_date_v1';
+  static const _prefMapManifestUrl = 'ikredme_map_manifest_url_v1';
+  static const _prefDownloadedMapVersion = 'ikredme_downloaded_map_version_v1';
+  static const _prefDownloadedMapDate = 'ikredme_downloaded_map_date_v1';
   static const _prefDownloadedPlacesVersion =
-      'paraat_downloaded_places_version_v1';
-  static const _prefDownloadedPlacesDate = 'paraat_downloaded_places_date_v1';
-  static const _prefRadioStreamsVersion = 'paraat_radio_streams_version_v1';
-  static const _prefRadioStreamsDate = 'paraat_radio_streams_date_v1';
-  static const _prefRadioStreamOverrides = 'paraat_radio_stream_overrides_v1';
+      'ikredme_downloaded_places_version_v1';
+  static const _prefDownloadedPlacesDate = 'ikredme_downloaded_places_date_v1';
+  static const _prefRadioStreamsVersion = 'ikredme_radio_streams_version_v1';
+  static const _prefRadioStreamsDate = 'ikredme_radio_streams_date_v1';
+  static const _prefRadioStreamOverrides = 'ikredme_radio_stream_overrides_v1';
 
   final void Function(Map<String, String> overrides)? onRadioOverridesChanged;
   SharedPreferences? _prefs;
 
-  String _mapManifestUrl = ParaatConstants.defaultMapManifestUrl;
+  String _mapManifestUrl = IkRedMeConstants.defaultMapManifestUrl;
   String? _downloadedMapVersion;
   String? _downloadedMapDateIso;
   String? _downloadedPlacesVersion;
@@ -40,33 +41,27 @@ class UpdatesController extends ChangeNotifier {
   String get mapManifestUrl => _mapManifestUrl;
   String? get downloadedMapVersion => _downloadedMapVersion;
   DateTime? get downloadedMapDate =>
-      _parseReleaseDate(_downloadedMapDateIso) ??
-      _parseReleaseDate(_downloadedMapVersion);
+      parseReleaseDate(_downloadedMapDateIso) ??
+      parseReleaseDate(_downloadedMapVersion);
   String? get downloadedPlacesVersion => _downloadedPlacesVersion;
   DateTime? get downloadedPlacesDate =>
-      _parseReleaseDate(_downloadedPlacesDateIso) ??
-      _parseReleaseDate(_downloadedPlacesVersion);
+      parseReleaseDate(_downloadedPlacesDateIso) ??
+      parseReleaseDate(_downloadedPlacesVersion);
   String? get radioStreamsVersion => _radioStreamsVersion;
   DateTime? get radioStreamsDate =>
-      _parseReleaseDate(_radioStreamsDateIso) ??
-      _parseReleaseDate(_radioStreamsVersion);
+      parseReleaseDate(_radioStreamsDateIso) ??
+      parseReleaseDate(_radioStreamsVersion);
   Map<String, String> get radioStreamOverrides => _radioStreamOverrides;
   bool get hasPendingUpdates => _hasPendingUpdates;
   int get pendingUpdatesCount => _pendingUpdatesCount;
   String? get pendingUpdatesSummary => _pendingUpdatesSummary;
   int get mapReloadRevision => _mapReloadRevision;
 
-  static DateTime? _parseReleaseDate(String? raw) {
-    if (raw == null || raw.trim().isEmpty) return null;
-    final normalized = raw.trim().replaceAll('.', '-');
-    return DateTime.tryParse(normalized);
-  }
-
   void loadFromPrefs(SharedPreferences prefs) {
     _prefs = prefs;
     _mapManifestUrl =
         prefs.getString(_prefMapManifestUrl) ??
-        ParaatConstants.defaultMapManifestUrl;
+        IkRedMeConstants.defaultMapManifestUrl;
     _downloadedMapVersion = prefs.getString(_prefDownloadedMapVersion);
     _downloadedMapDateIso = prefs.getString(_prefDownloadedMapDate);
     _downloadedPlacesVersion = prefs.getString(_prefDownloadedPlacesVersion);

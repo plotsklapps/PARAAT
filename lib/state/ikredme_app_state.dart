@@ -5,12 +5,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/nl_provinces.dart';
 import '../data/nl_radio_stations.dart';
+import '../models/ikredme_guide.dart';
 import '../models/knmi_alert.dart';
 import '../models/nl_alert.dart';
-import '../models/paraat_guide.dart';
 import '../models/radio_station.dart';
 import '../services/gov/live_gov_service.dart';
-import '../services/storage/paraat_storage.dart';
+import '../services/storage/ikredme_storage.dart';
 import 'emergency_radio_controller.dart';
 import 'handbook_controller.dart';
 import 'library_controller.dart';
@@ -24,11 +24,11 @@ import 'updates_controller.dart';
 /// Centrale, lichte coordinator van IkRedMe die alle losse Flutter-native
 /// controllers bezit, eenmalig initialiseert en enkele domeinoverstijgende
 /// afgeleide waarden aanbiedt.
-class ParaatAppState extends ChangeNotifier {
-  ParaatAppState({
+class IkRedMeAppState extends ChangeNotifier {
+  IkRedMeAppState({
     LiveGovService? liveService,
     RadioAudioBackend? radioBackend,
-    ParaatStorageSource? initialStorage,
+    IkRedMeStorageSource? initialStorage,
     HandbookController? handbookController,
     this.autoFetchLive = true,
   }) : theme = ThemeController(),
@@ -51,7 +51,7 @@ class ParaatAppState extends ChangeNotifier {
     }
   }
 
-  static const _prefRadioFavorites = 'paraat_radio_favorites_v1';
+  static const _prefRadioFavorites = 'ikredme_radio_favorites_v1';
 
   final bool autoFetchLive;
   SharedPreferences? _prefs;
@@ -66,7 +66,7 @@ class ParaatAppState extends ChangeNotifier {
   late final UpdatesController updates;
   late final EmergencyRadioController radio;
 
-  /// Controllers die wijzigingen doorgeven aan [ParaatScope].
+  /// Controllers die wijzigingen doorgeven aan [IkRedMeScope].
   /// [radio] blijft bewust apart zodat frequentie-draaien met 60fps niet de
   /// hele widget-tree herbouwt; radio-widgets luisteren zelf via [ListenableBuilder].
   List<ChangeNotifier> get _observedControllers => [
@@ -83,7 +83,7 @@ class ParaatAppState extends ChangeNotifier {
   // --- Domeinoverstijgende afgeleide getters ---
 
   NlProvinceInfo get selectedProvinceInfo =>
-      ParaatNetherlandsData.provinceByName(
+      IkRedMeNetherlandsData.provinceByName(
         location.detectedRegion?.provinceName ?? noodplan.plan.province,
       );
 
@@ -98,7 +98,7 @@ class ParaatAppState extends ChangeNotifier {
   List<EmergencyRadioStation> get effectiveRegionalRadioStations {
     final gpsRegion = location.detectedRegion;
     if (gpsRegion != null) return [gpsRegion.station];
-    return ParaatRadioStations.forProvince(noodplan.plan.province);
+    return IkRedMeRadioStations.forProvince(noodplan.plan.province);
   }
 
   /// Leesbare regiotekst voor de Noodradio (toont GPS-stad/provincie zodra bekend).
@@ -112,14 +112,14 @@ class ParaatAppState extends ChangeNotifier {
 
   /// Globale offline zoekfunctie over de IkRedMe-handboeken (EHBO & Overleven)
   /// én de overige offline bibliotheek.
-  List<ParaatSearchHit> searchAll(String rawQuery) {
+  List<IkRedMeSearchHit> searchAll(String rawQuery) {
     final query = rawQuery.trim();
     if (query.isEmpty) return const [];
 
     final handbookHits = handbook
         .searchAll(query)
         .map(
-          (topic) => ParaatSearchHit(
+          (topic) => IkRedMeSearchHit(
             kind: SearchHitKind.handbookTopic,
             title: topic.title,
             subtitle:
@@ -143,7 +143,7 @@ class ParaatAppState extends ChangeNotifier {
     radio.loadSavedFavorites(
       prefs.getStringList(_prefRadioFavorites) ?? const <String>[],
     );
-    radio.ensureDefaultStation(ParaatRadioStations.npoRadio1);
+    radio.ensureDefaultStation(IkRedMeRadioStations.npoRadio1);
 
     await Future.wait([library.initialize(prefs), handbook.initialize()]);
 

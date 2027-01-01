@@ -7,8 +7,8 @@ import '../models/noodplan_model.dart';
 
 /// Beheert het persoonlijke 72-uurs noodplan en afgevinkte checklist-items.
 class NoodplanController extends ChangeNotifier {
-  static const _prefNoodplan = 'paraat_noodplan_v1';
-  static const _prefChecklist = 'paraat_checklist_done';
+  static const _prefNoodplan = 'ikredme_noodplan_v1';
+  static const _prefChecklist = 'ikredme_checklist_done';
 
   SharedPreferences? _prefs;
   PersonalEmergencyPlan _plan = const PersonalEmergencyPlan();

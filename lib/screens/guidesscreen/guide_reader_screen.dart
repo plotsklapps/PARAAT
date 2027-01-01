@@ -1,16 +1,16 @@
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../../models/paraat_guide.dart';
-import '../../state/paraat_scope.dart';
-import '../../widgets/paraat_home_action_button.dart';
-import '../../widgets/paraat_loading_view.dart';
+import '../../models/ikredme_guide.dart';
+import '../../state/ikredme_scope.dart';
+import '../../utils/external_launcher.dart';
+import '../../widgets/ikredme_home_action_button.dart';
+import '../../widgets/ikredme_loading_view.dart';
 
 class GuideReaderScreen extends StatefulWidget {
   const GuideReaderScreen({super.key, required this.guide});
 
-  final ParaatGuide guide;
+  final IkRedMeGuide guide;
 
   @override
   State<GuideReaderScreen> createState() => _GuideReaderScreenState();
@@ -23,7 +23,7 @@ class _GuideReaderScreenState extends State<GuideReaderScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _markdownFuture ??= ParaatScope.of(context).library
+    _markdownFuture ??= IkRedMeScope.of(context).library
         .loadGuideMarkdown(widget.guide);
   }
 
@@ -69,7 +69,7 @@ class _GuideReaderScreenState extends State<GuideReaderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final appState = ParaatScope.of(context);
+    final appState = IkRedMeScope.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final cat = widget.guide.category;
@@ -92,7 +92,7 @@ class _GuideReaderScreenState extends State<GuideReaderScreen> {
                 : null,
             icon: const Icon(Icons.text_increase_rounded),
           ),
-          const ParaatHomeActionButton(),
+          const IkRedMeHomeActionButton(),
           const SizedBox(width: 4),
         ],
       ),
@@ -100,7 +100,7 @@ class _GuideReaderScreenState extends State<GuideReaderScreen> {
         future: _markdownFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const ParaatLoadingView(message: 'Noodgids laden...');
+            return const IkRedMeLoadingView(message: 'Noodgids laden...');
           }
           if (snapshot.hasError) {
             return Center(
@@ -372,15 +372,10 @@ class _GuideReaderScreenState extends State<GuideReaderScreen> {
                     child: ListTile(
                       onTap: widget.guide.sourceUrl == null
                           ? null
-                          : () async {
-                              final uri = Uri.tryParse(widget.guide.sourceUrl!);
-                              if (uri != null) {
-                                await launchUrl(
-                                  uri,
-                                  mode: LaunchMode.externalApplication,
-                                );
-                              }
-                            },
+                          : () => launchExternalUrl(
+                              context,
+                              widget.guide.sourceUrl!,
+                            ),
                       leading: Icon(
                         Icons.verified_outlined,
                         color: scheme.primary,

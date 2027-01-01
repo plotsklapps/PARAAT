@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Centrale app-constanten zodat versie-, URL- en assetpaden maar op één plek staan.
-abstract final class ParaatConstants {
+abstract final class IkRedMeConstants {
   static const String appName = 'IkRedMe';
   static const String packageName = 'dev.plotsklapps.ikredme';
   static const String websiteUrl = 'https://ikredme.nl';
@@ -36,7 +36,7 @@ abstract final class ParaatConstants {
 }
 
 /// Hoofdtabbladen in de scrollbare TabBar onder de AppBar.
-enum ParaatTab {
+enum IkRedMeTab {
   start(label: 'Start', icon: Icons.shield_rounded),
   nieuws(label: 'Nieuws', icon: Icons.newspaper_rounded),
   noodplan(label: 'Noodplan', icon: Icons.assignment_turned_in_rounded),
@@ -46,7 +46,7 @@ enum ParaatTab {
   noodradio(label: 'Noodradio', icon: Icons.radio_rounded),
   kennisbank(label: 'Kennisbank', icon: Icons.menu_book_rounded);
 
-  const ParaatTab({required this.label, required this.icon});
+  const IkRedMeTab({required this.label, required this.icon});
 
   final String label;
   final IconData icon;

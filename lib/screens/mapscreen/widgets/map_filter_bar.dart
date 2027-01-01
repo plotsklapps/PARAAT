@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../models/paraat_place.dart';
-import '../../../widgets/paraat_button_spinner.dart';
+import '../../../models/ikredme_place.dart';
+import '../../../widgets/ikredme_button_spinner.dart';
 
 class MapFilterBar extends StatelessWidget {
   const MapFilterBar({
@@ -44,7 +44,7 @@ class MapFilterBar extends StatelessWidget {
         children: [
           FilterChip(
             avatar: locatingGps
-                ? const ParaatButtonSpinner(size: 14, strokeWidth: 2)
+                ? const IkRedMeButtonSpinner(size: 14, strokeWidth: 2)
                 : Icon(
                     trackingGps
                         ? Icons.gps_fixed_rounded

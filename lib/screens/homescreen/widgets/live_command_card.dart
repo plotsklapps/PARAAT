@@ -7,14 +7,13 @@ import '../../../data/nl_radio_stations.dart';
 import '../../../modals/knmi_alerts_modal.dart';
 import '../../../modals/nl_alerts_modal.dart';
 import '../../../modals/update_center_modal/update_center_modal.dart';
-import '../../../models/knmi_alert.dart';
-import '../../../state/paraat_app_state.dart';
+import '../../../state/ikredme_app_state.dart';
 import '../../../utils/formatters.dart';
 import '../../../utils/ui_helpers.dart';
-import '../../../widgets/online_status_badge.dart';
-import 'system_check_tile.dart';
+import 'live_status_header.dart';
+import 'live_system_checks_grid.dart';
 
-/// Kritische Live Starttegel (Commandocentrum) op het startscherm van IkRedMe
+/// Kritische Live Starttegel (Commandocentrum) op het startscherm van IkRedMe.
 class LiveCommandCard extends StatelessWidget {
   const LiveCommandCard({
     super.key,
@@ -22,29 +21,20 @@ class LiveCommandCard extends StatelessWidget {
     required this.guideCount,
   });
 
-  final ParaatAppState appState;
+  final IkRedMeAppState appState;
   final int guideCount;
-
-  IconData _iconForAlertLevel(KnmiAlertLevel level) {
-    return switch (level) {
-      KnmiAlertLevel.green => Icons.check_circle_rounded,
-      KnmiAlertLevel.yellow => Icons.warning_amber_rounded,
-      KnmiAlertLevel.orange => Icons.warning_amber_rounded,
-      KnmiAlertLevel.red => Icons.crisis_alert_rounded,
-    };
-  }
 
   Future<void> _testInternet(BuildContext context) async {
     await appState.live.refresh();
     await appState.updates.checkInBackground();
     if (!context.mounted) return;
     if (appState.live.isOnline == true) {
-      showParaatSnackBar(
+      showIkRedMeSnackBar(
         context,
         'Internet werkt • NL-Alert, KNMI en nieuws zijn bijgewerkt.',
       );
     } else {
-      showParaatSnackBar(
+      showIkRedMeSnackBar(
         context,
         'Geen internetverbinding. Offline noodgidsen en kaart blijven beschikbaar.',
       );
@@ -55,11 +45,11 @@ class LiveCommandCard extends StatelessWidget {
     final err = await appState.location.refresh();
     if (!context.mounted) return;
     if (err != null) {
-      showParaatSnackBar(context, err);
+      showIkRedMeSnackBar(context, err);
     } else {
       final region = appState.location.detectedRegion;
       if (region != null) {
-        showParaatSnackBar(
+        showIkRedMeSnackBar(
           context,
           'GPS werkt • ${region.nearestCity} (${region.provinceName})',
         );
@@ -69,7 +59,7 @@ class LiveCommandCard extends StatelessWidget {
 
   Future<void> _toggleNpoRadio1(BuildContext context) async {
     final radio = appState.radio;
-    final radio1 = ParaatRadioStations.npoRadio1;
+    final radio1 = IkRedMeRadioStations.npoRadio1;
     final isOffline = appState.live.isOnline == false;
 
     if (radio.currentStation?.id == radio1.id &&
@@ -99,7 +89,6 @@ class LiveCommandCard extends StatelessWidget {
         final provinceKnmi = appState.alertsForSelectedProvince;
         final allKnmi = live.snapshot.knmiAlerts;
         final recentKnmi = live.recentKnmiAlerts;
-        final newsCount = live.snapshot.govNews.length;
 
         final hasActiveNlAlert = activeNlAlerts.isNotEmpty;
         final primaryNlAlert = nearNlAlerts.isNotEmpty
@@ -112,15 +101,14 @@ class LiveCommandCard extends StatelessWidget {
 
         final accentColor = hasActiveNlAlert
             ? scheme.error
-            : knmiAlertColor(highestKnmi, scheme);
+            : highestKnmi.colorFor(scheme);
         final onAccentColor = hasActiveNlAlert
             ? scheme.onError
-            : knmiAlertOnColor(highestKnmi, scheme);
+            : highestKnmi.onColorFor(scheme);
 
         final isOnline = live.isOnline;
-        final gpsRegion = location.detectedRegion;
         final isRadio1Active =
-            radio.currentStation?.id == ParaatRadioStations.npoRadio1.id;
+            radio.currentStation?.id == IkRedMeRadioStations.npoRadio1.id;
         final isRadio1Playing = isRadio1Active && radio.isPlaying;
         final isRadio1Connecting = isRadio1Active && radio.isConnecting;
         final radioHasError = isRadio1Active && radio.errorMessage != null;
@@ -130,7 +118,8 @@ class LiveCommandCard extends StatelessWidget {
             : 'Bijgewerkt om ${formatHourMinute(live.snapshot.lastSyncedAt)}';
 
         final issues = <String>[
-          if (isOnline == false) 'Internet: geen verbinding — offline gidsen, noodplan en kaart blijven beschikbaar.',
+          if (isOnline == false)
+            'Internet: geen verbinding — offline gidsen, noodplan en kaart blijven beschikbaar.',
           if (location.error != null) 'GPS: ${location.error!}',
           if (radioHasError) 'NPO Radio 1: ${radio.errorMessage!}',
         ];
@@ -142,300 +131,49 @@ class LiveCommandCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Chip(
-                        key: const Key('live_status_alert_chip'),
-                        visualDensity: VisualDensity.compact,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        color: WidgetStatePropertyAll(accentColor),
-                        side: BorderSide(color: accentColor),
-                        avatar: Icon(
-                          hasActiveNlAlert
-                              ? Icons.campaign_rounded
-                              : _iconForAlertLevel(highestKnmi),
-                          size: 16,
-                          color: onAccentColor,
-                        ),
-                        label: SizedBox(
-                          width: double.infinity,
-                          child: Text(
-                            hasActiveNlAlert
-                                ? (nearNlAlerts.isNotEmpty
-                                      ? 'NL-ALERT IN JOUW REGIO'
-                                      : 'NL-ALERT ACTIEF')
-                                : 'KNMI ${highestKnmi.label.toUpperCase()}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: onAccentColor,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OnlineStatusBadge(
-                        key: const Key('live_status_online_chip'),
-                        expand: true,
-                        isOnline: isOnline,
-                        isLoading: live.isRefreshing,
-                        label: live.isRefreshing
-                            ? 'Controleren...'
-                            : (isOnline == false
-                                  ? 'Offline modus'
-                                  : (isOnline == true
-                                        ? 'Online • Live'
-                                        : 'Verbinden...')),
-                      ),
-                    ),
-                  ],
+                LiveStatusHeader(
+                  hasActiveNlAlert: hasActiveNlAlert,
+                  hasNearNlAlert: nearNlAlerts.isNotEmpty,
+                  primaryNlAlert: primaryNlAlert,
+                  highestKnmi: highestKnmi,
+                  provinceName: province.name,
+                  provinceKnmi: provinceKnmi,
+                  allKnmi: allKnmi,
+                  guideCount: guideCount,
+                  accentColor: accentColor,
+                  onAccentColor: onAccentColor,
+                  isOnline: isOnline,
+                  isRefreshing: live.isRefreshing,
+                  onOpenNlAlertOnMap: appState.navigation.openNlAlertOnMap,
                 ),
-
-                const SizedBox(height: 12),
-
-                if (primaryNlAlert != null) ...[
-                  Text(
-                    nearNlAlerts.isNotEmpty
-                        ? 'Actief NL-Alert in jouw omgeving'
-                        : 'Actief NL-Alert in Nederland',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w900,
-                      height: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    primaryNlAlert.dutchMessage,
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      height: 1.35,
-                    ),
-                  ),
-                  if (primaryNlAlert.polygon.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: scheme.error,
-                        foregroundColor: scheme.onError,
-                      ),
-                      onPressed: () =>
-                          appState.navigation.openNlAlertOnMap(primaryNlAlert),
-                      icon: const Icon(Icons.map_rounded, size: 18),
-                      label: const Text('Bekijk gevarengebied op kaart'),
-                    ),
-                  ],
-                ] else ...[
-                  Text(
-                    provinceKnmi.isEmpty && allKnmi.isEmpty
-                        ? 'Geen actieve NL-Alerts of KNMI-waarschuwingen'
-                        : (provinceKnmi.isNotEmpty
-                              ? '${provinceKnmi.first.title} (${province.name})'
-                              : 'Elders in Nederland: ${allKnmi.first.title}'),
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      height: 1.25,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    provinceKnmi.isNotEmpty
-                        ? provinceKnmi.first.summary
-                              .replaceAll(RegExp(r'\s+'), ' ')
-                              .trim()
-                        : (allKnmi.isNotEmpty
-                              ? 'In ${province.name} geldt geen waarschuwing. '
-                                    'Tik op KNMI Alerts voor ${allKnmi.length} actieve melding(en).'
-                              : 'Alle $guideCount Nederlandse noodgidsen, jouw noodplan en de offline kaart staan lokaal klaar op dit toestel.'),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                ],
-
                 const SizedBox(height: 14),
-
-                Row(
-                  children: [
-                    Expanded(
-                      child: SystemCheckTile(
-                        title: 'Internet',
-                        statusText: live.isRefreshing
-                            ? 'Testen...'
-                            : (isOnline == true
-                                  ? 'Online'
-                                  : (isOnline == false ? 'Offline' : 'Testen')),
-                        state: live.isRefreshing
-                            ? CheckTileState.loading
-                            : (isOnline == true
-                                  ? CheckTileState.ok
-                                  : (isOnline == false
-                                        ? CheckTileState.error
-                                        : CheckTileState.neutral)),
-                        leadingIcon: isOnline == false
-                            ? Icons.wifi_off_rounded
-                            : Icons.wifi_rounded,
-                        tooltip: 'Test internetverbinding & haal meldingen op',
-                        onTap: live.isRefreshing
-                            ? null
-                            : () => unawaited(_testInternet(context)),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: SystemCheckTile(
-                        title: 'GPS',
-                        statusText: location.isRefreshing
-                            ? 'Zoeken...'
-                            : (gpsRegion != null
-                                  ? gpsRegion.nearestCity
-                                  : (location.error != null
-                                        ? 'Geen fix'
-                                        : 'Ververs')),
-                        state: location.isRefreshing
-                            ? CheckTileState.loading
-                            : (gpsRegion != null
-                                  ? CheckTileState.ok
-                                  : (location.error != null
-                                        ? CheckTileState.error
-                                        : CheckTileState.warning)),
-                        leadingIcon: Icons.my_location_rounded,
-                        tooltip: 'Ververs GPS-locatie en noodregio',
-                        onTap: location.isRefreshing
-                            ? null
-                            : () => unawaited(_refreshGps(context)),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: SystemCheckTile(
-                        title: 'NPO Radio 1',
-                        statusText: isRadio1Connecting
-                            ? 'Laden...'
-                            : (isOnline == false
-                                  ? 'Offline'
-                                  : (radioHasError
-                                        ? 'Fout'
-                                        : (isOnline == true
-                                              ? 'Online'
-                                              : 'Testen'))),
-                        state: isRadio1Connecting
-                            ? CheckTileState.loading
-                            : (isOnline == false || radioHasError
-                                  ? CheckTileState.error
-                                  : (isOnline == true
-                                        ? CheckTileState.ok
-                                        : CheckTileState.neutral)),
-                        leadingIcon: isRadio1Playing
-                            ? Icons.pause_circle_filled_rounded
-                            : Icons.play_circle_filled_rounded,
-                        tooltip: isRadio1Playing
-                            ? 'Pauzeer NPO Radio 1'
-                            : 'Start direct NPO Radio 1',
-                        onTap: isRadio1Connecting
-                            ? null
-                            : () => unawaited(_toggleNpoRadio1(context)),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: SystemCheckTile(
-                        title: 'NOS Nieuws',
-                        statusText: live.isRefreshing
-                            ? 'Laden...'
-                            : (newsCount > 0
-                                  ? (newsCount == 1
-                                        ? '1 bericht'
-                                        : '$newsCount berichten')
-                                  : (isOnline == false
-                                        ? 'Geen cache'
-                                        : 'Geen nieuws')),
-                        state: live.isRefreshing
-                            ? CheckTileState.loading
-                            : (newsCount > 0
-                                  ? CheckTileState.ok
-                                  : (isOnline == false
-                                        ? CheckTileState.error
-                                        : CheckTileState.neutral)),
-                        leadingIcon: Icons.newspaper_rounded,
-                        tooltip: 'Open NOS Nieuws (laatste 20 berichten)',
-                        onTap: () => appState.navigation.selectTab(
-                          ParaatTab.nieuws.index,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: SystemCheckTile(
-                        title: 'NL-Alerts',
-                        statusText: live.isRefreshing
-                            ? 'Laden...'
-                            : (hasActiveNlAlert
-                                  ? '${activeNlAlerts.length} actief'
-                                  : (recentNlAlerts.isNotEmpty
-                                        ? '${recentNlAlerts.length} recent'
-                                        : 'Geen actief')),
-                        state: live.isRefreshing
-                            ? CheckTileState.loading
-                            : (hasActiveNlAlert
-                                  ? CheckTileState.error
-                                  : (isOnline == true ||
-                                            recentNlAlerts.isNotEmpty
-                                        ? CheckTileState.ok
-                                        : CheckTileState.neutral)),
-                        leadingIcon: Icons.campaign_rounded,
-                        tooltip: 'Bekijk laatste 20 NL-Alerts',
-                        onTap: () => showRecentNlAlertsModal(
-                          context,
-                          appState: appState,
-                          alerts: recentNlAlerts,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: SystemCheckTile(
-                        title: 'KNMI Alerts',
-                        statusText: live.isRefreshing
-                            ? 'Laden...'
-                            : (allKnmi.isNotEmpty
-                                  ? '${allKnmi.length} actief'
-                                  : (recentKnmi.isNotEmpty
-                                        ? '${recentKnmi.length} recent'
-                                        : 'Code Groen')),
-                        state: live.isRefreshing
-                            ? CheckTileState.loading
-                            : (highestKnmi == KnmiAlertLevel.red
-                                  ? CheckTileState.error
-                                  : (highestKnmi == KnmiAlertLevel.orange ||
-                                            highestKnmi == KnmiAlertLevel.yellow
-                                        ? CheckTileState.warning
-                                        : (isOnline == true ||
-                                                  recentKnmi.isNotEmpty
-                                              ? CheckTileState.ok
-                                              : CheckTileState.neutral))),
-                        leadingIcon: Icons.thunderstorm_rounded,
-                        tooltip: 'Bekijk actieve & laatste 20 KNMI-alerts',
-                        onTap: () =>
-                            showKnmiAlertsModal(context, appState: appState),
-                      ),
-                    ),
-                  ],
+                LiveSystemChecksGrid(
+                  isOnline: isOnline,
+                  isLiveRefreshing: live.isRefreshing,
+                  isLocationRefreshing: location.isRefreshing,
+                  gpsCityLabel: location.detectedRegion?.nearestCity,
+                  locationError: location.error,
+                  isRadio1Connecting: isRadio1Connecting,
+                  isRadio1Playing: isRadio1Playing,
+                  radioHasError: radioHasError,
+                  newsCount: live.snapshot.govNews.length,
+                  activeNlCount: activeNlAlerts.length,
+                  recentNlCount: recentNlAlerts.length,
+                  activeKnmiCount: allKnmi.length,
+                  recentKnmiCount: recentKnmi.length,
+                  highestKnmi: highestKnmi,
+                  onTestInternet: () => unawaited(_testInternet(context)),
+                  onRefreshGps: () => unawaited(_refreshGps(context)),
+                  onToggleRadio1: () => unawaited(_toggleNpoRadio1(context)),
+                  onOpenNews: () =>
+                      appState.navigation.selectTab(IkRedMeTab.nieuws.index),
+                  onOpenNlAlerts: () => showRecentNlAlertsModal(
+                    context,
+                    appState: appState,
+                    alerts: recentNlAlerts,
+                  ),
+                  onOpenKnmiAlerts: () =>
+                      showKnmiAlertsModal(context, appState: appState),
                 ),
 
                 if (issues.isNotEmpty) ...[
@@ -487,7 +225,7 @@ class LiveCommandCard extends StatelessWidget {
                     color: scheme.secondaryContainer,
                     child: ListTile(
                       dense: true,
-                      onTap: () => showParaatUpdateCenterSheet(context),
+                      onTap: () => showIkRedMeUpdateCenterSheet(context),
                       leading: Icon(
                         Icons.system_update_alt_rounded,
                         size: 20,

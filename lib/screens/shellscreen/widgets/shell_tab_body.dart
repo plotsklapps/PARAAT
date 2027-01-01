@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../constants/app_constants.dart';
-import '../../../models/paraat_handbook.dart';
-import '../../../state/paraat_app_state.dart';
-import '../../../widgets/paraat_loading_view.dart';
+import '../../../models/ikredme_handbook.dart';
+import '../../../state/ikredme_app_state.dart';
+import '../../../widgets/ikredme_loading_view.dart';
 import '../../handbookscreen/handbook_screen.dart';
 import '../../homescreen/home_screen.dart';
 import '../../knowledgescreen/knowledge_screen.dart';
@@ -21,7 +21,7 @@ class ShellTabBody extends StatelessWidget {
     required this.mapTabVisited,
   });
 
-  final ParaatAppState appState;
+  final IkRedMeAppState appState;
   final TabController tabController;
   final bool mapTabVisited;
 
@@ -32,8 +32,8 @@ class ShellTabBody extends StatelessWidget {
     final library = appState.library;
 
     if (library.isLoading) {
-      return const ParaatLoadingView(
-        message: '${ParaatConstants.appName} laden...',
+      return const IkRedMeLoadingView(
+        message: '${IkRedMeConstants.appName} laden...',
       );
     }
 
@@ -68,7 +68,7 @@ class ShellTabBody extends StatelessWidget {
     }
 
     final onMapTab =
-        appState.navigation.selectedIndex == ParaatTab.kaarten.index;
+        appState.navigation.selectedIndex == IkRedMeTab.kaarten.index;
 
     return TabBarView(
       controller: tabController,

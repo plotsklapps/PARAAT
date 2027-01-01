@@ -3,15 +3,15 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
-import '../../models/paraat_guide.dart';
-import '../../state/paraat_scope.dart';
-import '../../widgets/paraat_home_action_button.dart';
-import '../../widgets/paraat_loading_view.dart';
+import '../../models/ikredme_guide.dart';
+import '../../state/ikredme_scope.dart';
+import '../../widgets/ikredme_home_action_button.dart';
+import '../../widgets/ikredme_loading_view.dart';
 
 class PdfViewerScreen extends StatefulWidget {
   const PdfViewerScreen({super.key, required this.document});
 
-  final ParaatDocument document;
+  final IkRedMeDocument document;
 
   @override
   State<PdfViewerScreen> createState() => _PdfViewerScreenState();
@@ -26,7 +26,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _bytesFuture ??= ParaatScope.of(context).library.storage
+    _bytesFuture ??= IkRedMeScope.of(context).library.storage
         .readBytes(widget.document.relativePath);
   }
 
@@ -71,7 +71,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
             },
             icon: const Icon(Icons.zoom_in_rounded),
           ),
-          const ParaatHomeActionButton(),
+          const IkRedMeHomeActionButton(),
           const SizedBox(width: 4),
         ],
       ),
@@ -79,7 +79,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         future: _bytesFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const ParaatLoadingView(message: 'PDF-handboek openen...');
+            return const IkRedMeLoadingView(message: 'PDF-handboek openen...');
           }
           if (snapshot.hasError || !snapshot.hasData) {
             return Center(

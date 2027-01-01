@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/nl_provinces.dart';
-import '../../models/paraat_guide.dart';
-import '../../state/paraat_app_state.dart';
-import '../../state/paraat_scope.dart';
+import '../../models/ikredme_guide.dart';
+import '../../state/ikredme_app_state.dart';
+import '../../state/ikredme_scope.dart';
+import '../../utils/formatters.dart';
 import '../../utils/ui_helpers.dart';
-import '../../widgets/paraat_hero_card.dart';
+import '../../widgets/ikredme_hero_card.dart';
 import '../guidesscreen/guide_reader_screen.dart';
 import 'widgets/counter_tile.dart';
 
@@ -31,7 +32,7 @@ class _NoodplanScreenState extends State<NoodplanScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_hydrated) {
-      final plan = ParaatScope.of(context).noodplan.plan;
+      final plan = IkRedMeScope.of(context).noodplan.plan;
       _localMeetCtrl.text = plan.localMeetingPoint;
       _regionalMeetCtrl.text = plan.regionalMeetingPoint;
       _contactNameCtrl.text = plan.emergencyContactName;
@@ -56,7 +57,7 @@ class _NoodplanScreenState extends State<NoodplanScreen> {
   }
 
   Future<void> _saveFields(
-    ParaatAppState appState, {
+    IkRedMeAppState appState, {
     bool showToast = false,
   }) async {
     final updated = appState.noodplan.plan.copyWith(
@@ -70,28 +71,16 @@ class _NoodplanScreenState extends State<NoodplanScreen> {
     );
     await appState.noodplan.save(updated);
     if (showToast && mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Mijn Noodplan lokaal opgeslagen (ook offline beschikbaar).',
-            ),
-          ),
-        );
+      showIkRedMeSnackBar(
+        context,
+        'Mijn Noodplan lokaal opgeslagen (ook offline beschikbaar).',
+      );
     }
-  }
-
-  String _formatDate(DateTime? dt) {
-    if (dt == null) return 'Nog niet gecontroleerd';
-    final d = dt.day.toString().padLeft(2, '0');
-    final m = dt.month.toString().padLeft(2, '0');
-    return '$d-$m-${dt.year}';
   }
 
   @override
   Widget build(BuildContext context) {
-    final appState = ParaatScope.of(context);
+    final appState = IkRedMeScope.of(context);
     final noodplanCtrl = appState.noodplan;
     final plan = noodplanCtrl.plan;
     final provinceInfo = appState.selectedProvinceInfo;
@@ -99,7 +88,7 @@ class _NoodplanScreenState extends State<NoodplanScreen> {
     final scheme = theme.colorScheme;
 
     final checklistGuide = appState.library.manifest?.guides
-        .cast<ParaatGuide?>()
+        .cast<IkRedMeGuide?>()
         .firstWhere((g) => g?.id == 'nood-checklist', orElse: () => null);
 
     return Align(
@@ -110,7 +99,7 @@ class _NoodplanScreenState extends State<NoodplanScreen> {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
           children: [
             // Header
-            const ParaatHeroCard(
+            const IkRedMeHeroCard(
               icon: Icons.assignment_turned_in_rounded,
               title: 'Mijn Noodplan (Denk vooruit)',
               subtitle:
@@ -140,7 +129,7 @@ class _NoodplanScreenState extends State<NoodplanScreen> {
                       label: const Text('Provincie in Nederland'),
                       leadingIcon: const Icon(Icons.location_on_rounded),
                       dropdownMenuEntries: [
-                        for (final p in ParaatNetherlandsData.provinces)
+                        for (final p in IkRedMeNetherlandsData.provinces)
                           DropdownMenuEntry(value: p.name, label: p.name),
                       ],
                       onSelected: (value) {
@@ -245,7 +234,7 @@ class _NoodplanScreenState extends State<NoodplanScreen> {
                       margin: EdgeInsets.zero,
                       color: plan.isKitCheckOverdue
                           ? scheme.errorContainer.withValues(alpha: 0.35)
-                          : paraatSuccessColor(scheme).withValues(alpha: 0.16),
+                          : ikRedMeSuccessColor(scheme).withValues(alpha: 0.16),
                       child: ListTile(
                         dense: true,
                         leading: Icon(
@@ -254,11 +243,11 @@ class _NoodplanScreenState extends State<NoodplanScreen> {
                               : Icons.verified_rounded,
                           color: plan.isKitCheckOverdue
                               ? scheme.error
-                              : paraatSuccessColor(scheme),
+                              : ikRedMeSuccessColor(scheme),
                         ),
                         title: Text(
                           'Laatste controle (elke 6 mnd aanbevolen): '
-                          '${_formatDate(plan.lastKitCheckDate)}',
+                          '${formatDutchDate(plan.lastKitCheckDate)}',
                           style: theme.textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
@@ -274,14 +263,10 @@ class _NoodplanScreenState extends State<NoodplanScreen> {
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton.icon(
-                          onPressed: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    GuideReaderScreen(guide: checklistGuide),
-                              ),
-                            );
-                          },
+                          onPressed: () => pushIkRedMePage<void>(
+                            context,
+                            GuideReaderScreen(guide: checklistGuide),
+                          ),
                           icon: const Icon(Icons.checklist_rounded),
                           label: const Text(
                             'Open officiële 72-uurs noodpakket checklist',

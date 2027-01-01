@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../models/paraat_guide.dart';
-import '../../state/paraat_scope.dart';
+import '../../models/ikredme_guide.dart';
+import '../../state/ikredme_scope.dart';
 import '../../utils/ui_helpers.dart';
-import '../../widgets/paraat_home_action_button.dart';
-import '../../widgets/paraat_page_container.dart';
+import '../../widgets/ikredme_home_action_button.dart';
+import '../../widgets/ikredme_page_container.dart';
 import '../guidesscreen/guide_reader_screen.dart';
 import '../handbookscreen/handbook_topic_screen.dart';
 import '../knowledgescreen/pdf_viewer_screen.dart';
@@ -44,30 +44,30 @@ class _SearchScreenState extends State<SearchScreen> {
     super.dispose();
   }
 
-  void _openHit(ParaatSearchHit hit) {
-    final appState = ParaatScope.read(context);
+  void _openHit(IkRedMeSearchHit hit) {
+    final appState = IkRedMeScope.read(context);
     switch (hit.kind) {
       case SearchHitKind.handbookTopic:
         if (hit.handbookTopic != null) {
-          pushParaatPage<void>(
+          pushIkRedMePage<void>(
             context,
             HandbookTopicScreen(topic: hit.handbookTopic!),
           );
         }
       case SearchHitKind.guide:
         if (hit.guide != null) {
-          pushParaatPage<void>(context, GuideReaderScreen(guide: hit.guide!));
+          pushIkRedMePage<void>(context, GuideReaderScreen(guide: hit.guide!));
         }
       case SearchHitKind.document:
         if (hit.document != null) {
-          pushParaatPage<void>(
+          pushIkRedMePage<void>(
             context,
             PdfViewerScreen(document: hit.document!),
           );
         }
       case SearchHitKind.video:
         if (hit.video != null) {
-          pushParaatPage<void>(context, VideoScreen(video: hit.video!));
+          pushIkRedMePage<void>(context, VideoScreen(video: hit.video!));
         }
       case SearchHitKind.place:
         if (hit.place != null) {
@@ -77,20 +77,9 @@ class _SearchScreenState extends State<SearchScreen> {
     }
   }
 
-  IconData _iconForHit(ParaatSearchHit hit) {
-    return switch (hit.kind) {
-      SearchHitKind.handbookTopic =>
-        hit.handbookTopic?.urgency.icon ?? hit.category.icon,
-      SearchHitKind.guide => hit.category.icon,
-      SearchHitKind.document => Icons.picture_as_pdf_rounded,
-      SearchHitKind.video => Icons.play_circle_fill_rounded,
-      SearchHitKind.place => hit.place?.kindIcon ?? Icons.place_rounded,
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
-    final appState = ParaatScope.of(context);
+    final appState = IkRedMeScope.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final query = _controller.text.trim();
@@ -119,11 +108,11 @@ class _SearchScreenState extends State<SearchScreen> {
               },
               icon: const Icon(Icons.close_rounded),
             ),
-          const ParaatHomeActionButton(),
+          const IkRedMeHomeActionButton(),
           const SizedBox(width: 4),
         ],
       ),
-      body: ParaatPageContainer(
+      body: IkRedMePageContainer(
         maxWidth: 860,
         child: query.isEmpty
             ? ListView(
@@ -179,7 +168,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   return Card(
                     child: ListTile(
                       leading: Icon(
-                        _iconForHit(hit),
+                        hit.icon,
                         color: hit.category.colorFor(scheme),
                       ),
                       title: Text(

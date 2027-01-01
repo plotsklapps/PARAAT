@@ -1,7 +1,9 @@
+import 'package:material_ui/material_ui.dart';
+
 import '../constants/app_constants.dart';
-import 'paraat_category.dart';
-import 'paraat_handbook.dart';
-import 'paraat_place.dart';
+import 'ikredme_category.dart';
+import 'ikredme_handbook.dart';
+import 'ikredme_place.dart';
 
 bool _matchesMetadata(
   String lowerQuery,
@@ -14,8 +16,8 @@ bool _matchesMetadata(
       tags.any((t) => t.toLowerCase().contains(lowerQuery));
 }
 
-class ParaatManifest {
-  const ParaatManifest({
+class IkRedMeManifest {
+  const IkRedMeManifest({
     required this.schemaVersion,
     required this.stickName,
     required this.contentVersion,
@@ -30,37 +32,37 @@ class ParaatManifest {
   final String stickName;
   final String contentVersion;
   final String createdDate;
-  final List<ParaatGuide> guides;
-  final List<ParaatDocument> documents;
-  final List<ParaatVideo> videos;
-  final ParaatMapConfig mapConfig;
+  final List<IkRedMeGuide> guides;
+  final List<IkRedMeDocument> documents;
+  final List<IkRedMeVideo> videos;
+  final IkRedMeMapConfig mapConfig;
 
-  factory ParaatManifest.fromJson(Map<String, dynamic> json) {
-    return ParaatManifest(
+  factory IkRedMeManifest.fromJson(Map<String, dynamic> json) {
+    return IkRedMeManifest(
       schemaVersion: (json['schemaVersion'] as num?)?.toInt() ?? 1,
       stickName: json['stickName'] as String? ?? 'IkRedMe Noodstick',
       contentVersion: json['contentVersion'] as String? ?? '1.0.0',
       createdDate: json['createdDate'] as String? ?? '',
       guides: (json['guides'] as List<dynamic>? ?? const [])
-          .map((e) => ParaatGuide.fromJson(e as Map<String, dynamic>))
+          .map((e) => IkRedMeGuide.fromJson(e as Map<String, dynamic>))
           .toList(),
       documents: (json['documents'] as List<dynamic>? ?? const [])
-          .map((e) => ParaatDocument.fromJson(e as Map<String, dynamic>))
+          .map((e) => IkRedMeDocument.fromJson(e as Map<String, dynamic>))
           .toList(),
       videos: (json['videos'] as List<dynamic>? ?? const [])
-          .map((e) => ParaatVideo.fromJson(e as Map<String, dynamic>))
+          .map((e) => IkRedMeVideo.fromJson(e as Map<String, dynamic>))
           .toList(),
-      mapConfig: ParaatMapConfig.fromJson(
+      mapConfig: IkRedMeMapConfig.fromJson(
         json['map'] as Map<String, dynamic>? ?? const {},
       ),
     );
   }
 
-  List<ParaatGuide> guidesForCategory(ParaatCategory category) {
+  List<IkRedMeGuide> guidesForCategory(IkRedMeCategory category) {
     return guides.where((g) => g.category == category).toList();
   }
 
-  ParaatGuide? guideById(String id) {
+  IkRedMeGuide? guideById(String id) {
     for (final g in guides) {
       if (g.id == id) return g;
     }
@@ -68,8 +70,8 @@ class ParaatManifest {
   }
 }
 
-class ParaatGuide {
-  const ParaatGuide({
+class IkRedMeGuide {
+  const IkRedMeGuide({
     required this.id,
     required this.title,
     required this.summary,
@@ -85,7 +87,7 @@ class ParaatGuide {
   final String id;
   final String title;
   final String summary;
-  final ParaatCategory category;
+  final IkRedMeCategory category;
   final String relativePath;
   final List<String> tags;
   final bool urgent;
@@ -98,12 +100,12 @@ class ParaatGuide {
         cachedBody.toLowerCase().contains(lowerQuery);
   }
 
-  factory ParaatGuide.fromJson(Map<String, dynamic> json) {
-    return ParaatGuide(
+  factory IkRedMeGuide.fromJson(Map<String, dynamic> json) {
+    return IkRedMeGuide(
       id: json['id'] as String,
       title: json['title'] as String,
       summary: json['summary'] as String? ?? '',
-      category: ParaatCategory.fromId(json['category'] as String? ?? ''),
+      category: IkRedMeCategory.fromId(json['category'] as String? ?? ''),
       relativePath: json['path'] as String,
       tags: (json['tags'] as List<dynamic>? ?? const [])
           .map((e) => e.toString())
@@ -116,8 +118,8 @@ class ParaatGuide {
   }
 }
 
-class ParaatDocument {
-  const ParaatDocument({
+class IkRedMeDocument {
+  const IkRedMeDocument({
     required this.id,
     required this.title,
     required this.summary,
@@ -130,7 +132,7 @@ class ParaatDocument {
   final String id;
   final String title;
   final String summary;
-  final ParaatCategory category;
+  final IkRedMeCategory category;
   final String relativePath;
   final int pages;
   final List<String> tags;
@@ -138,12 +140,12 @@ class ParaatDocument {
   bool matchesQuery(String lowerQuery) =>
       _matchesMetadata(lowerQuery, title, summary, tags);
 
-  factory ParaatDocument.fromJson(Map<String, dynamic> json) {
-    return ParaatDocument(
+  factory IkRedMeDocument.fromJson(Map<String, dynamic> json) {
+    return IkRedMeDocument(
       id: json['id'] as String,
       title: json['title'] as String,
       summary: json['summary'] as String? ?? '',
-      category: ParaatCategory.fromId(json['category'] as String? ?? ''),
+      category: IkRedMeCategory.fromId(json['category'] as String? ?? ''),
       relativePath: json['path'] as String,
       pages: (json['pages'] as num?)?.toInt() ?? 1,
       tags: (json['tags'] as List<dynamic>? ?? const [])
@@ -153,8 +155,8 @@ class ParaatDocument {
   }
 }
 
-class ParaatVideo {
-  const ParaatVideo({
+class IkRedMeVideo {
+  const IkRedMeVideo({
     required this.id,
     required this.title,
     required this.summary,
@@ -167,7 +169,7 @@ class ParaatVideo {
   final String id;
   final String title;
   final String summary;
-  final ParaatCategory category;
+  final IkRedMeCategory category;
   final String relativePath;
   final String durationLabel;
   final List<String> tags;
@@ -175,12 +177,12 @@ class ParaatVideo {
   bool matchesQuery(String lowerQuery) =>
       _matchesMetadata(lowerQuery, title, summary, tags);
 
-  factory ParaatVideo.fromJson(Map<String, dynamic> json) {
-    return ParaatVideo(
+  factory IkRedMeVideo.fromJson(Map<String, dynamic> json) {
+    return IkRedMeVideo(
       id: json['id'] as String,
       title: json['title'] as String,
       summary: json['summary'] as String? ?? '',
-      category: ParaatCategory.fromId(json['category'] as String? ?? ''),
+      category: IkRedMeCategory.fromId(json['category'] as String? ?? ''),
       relativePath: json['path'] as String,
       durationLabel: json['duration'] as String? ?? '',
       tags: (json['tags'] as List<dynamic>? ?? const [])
@@ -190,8 +192,8 @@ class ParaatVideo {
   }
 }
 
-class ParaatMapConfig {
-  const ParaatMapConfig({
+class IkRedMeMapConfig {
+  const IkRedMeMapConfig({
     required this.title,
     required this.pmtilesPath,
     required this.placesIndexPath,
@@ -211,8 +213,8 @@ class ParaatMapConfig {
   final double minZoom;
   final double maxZoom;
 
-  factory ParaatMapConfig.fromJson(Map<String, dynamic> json) {
-    return ParaatMapConfig(
+  factory IkRedMeMapConfig.fromJson(Map<String, dynamic> json) {
+    return IkRedMeMapConfig(
       title: json['title'] as String? ?? 'Offline Kaart Nederland',
       pmtilesPath:
           json['pmtilesPath'] as String? ??
@@ -222,13 +224,13 @@ class ParaatMapConfig {
           '04_Kaarten/plaatsen_nederland.json',
       centerLat:
           (json['centerLat'] as num?)?.toDouble() ??
-          ParaatConstants.defaultCenterLat,
+          IkRedMeConstants.defaultCenterLat,
       centerLng:
           (json['centerLng'] as num?)?.toDouble() ??
-          ParaatConstants.defaultCenterLng,
+          IkRedMeConstants.defaultCenterLng,
       defaultZoom:
           (json['defaultZoom'] as num?)?.toDouble() ??
-          ParaatConstants.defaultMapZoom,
+          IkRedMeConstants.defaultMapZoom,
       minZoom: (json['minZoom'] as num?)?.toDouble() ?? 6.0,
       maxZoom: (json['maxZoom'] as num?)?.toDouble() ?? 9.0,
     );
@@ -237,8 +239,8 @@ class ParaatMapConfig {
 
 enum SearchHitKind { handbookTopic, guide, document, video, place }
 
-class ParaatSearchHit {
-  const ParaatSearchHit({
+class IkRedMeSearchHit {
+  const IkRedMeSearchHit({
     required this.kind,
     required this.title,
     required this.subtitle,
@@ -253,10 +255,20 @@ class ParaatSearchHit {
   final SearchHitKind kind;
   final String title;
   final String subtitle;
-  final ParaatCategory category;
+  final IkRedMeCategory category;
   final HandbookTopic? handbookTopic;
-  final ParaatGuide? guide;
-  final ParaatDocument? document;
-  final ParaatVideo? video;
-  final ParaatPlace? place;
+  final IkRedMeGuide? guide;
+  final IkRedMeDocument? document;
+  final IkRedMeVideo? video;
+  final IkRedMePlace? place;
+
+  IconData get icon {
+    return switch (kind) {
+      SearchHitKind.handbookTopic => handbookTopic?.urgency.icon ?? category.icon,
+      SearchHitKind.guide => category.icon,
+      SearchHitKind.document => Icons.picture_as_pdf_rounded,
+      SearchHitKind.video => Icons.play_circle_fill_rounded,
+      SearchHitKind.place => place?.kindIcon ?? Icons.place_rounded,
+    };
+  }
 }

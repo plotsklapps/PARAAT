@@ -1,15 +1,15 @@
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../models/paraat_place.dart';
+import '../models/ikredme_place.dart';
 import '../models/routing_models.dart';
 import '../services/location/pdok_location_service.dart';
 import '../utils/external_launcher.dart';
-import 'paraat_bottom_sheet.dart';
+import 'ikredme_bottom_sheet.dart';
 
 Future<void> showMapPoiDetailSheet(
   BuildContext context, {
-  required ParaatPlace place,
+  required IkRedMePlace place,
   required LatLng? gpsPosition,
   required ValueChanged<RouteTravelMode> onCalculateDistance,
 }) {
@@ -27,7 +27,7 @@ Future<void> showMapPoiDetailSheet(
             ),
         ];
 
-  return showParaatModalBottomSheet<void>(
+  return showIkRedMeModalBottomSheet<void>(
     context: context,
     builder: (sheetCtx) {
       final theme = Theme.of(sheetCtx);
@@ -35,7 +35,7 @@ Future<void> showMapPoiDetailSheet(
       final placeColor = place.kindColorFor(scheme);
       final firstEstimate = gpsEstimates?.first;
 
-      return ParaatBottomSheetFrame(
+      return IkRedMeBottomSheetFrame(
         header: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

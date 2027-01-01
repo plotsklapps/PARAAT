@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../models/paraat_place.dart';
+import '../../../models/ikredme_place.dart';
 
 class MapSearchResultsCard extends StatelessWidget {
   const MapSearchResultsCard({
@@ -9,8 +9,8 @@ class MapSearchResultsCard extends StatelessWidget {
     required this.onSelectPlace,
   });
 
-  final List<ParaatPlace> hits;
-  final ValueChanged<ParaatPlace> onSelectPlace;
+  final List<IkRedMePlace> hits;
+  final ValueChanged<IkRedMePlace> onSelectPlace;
 
   @override
   Widget build(BuildContext context) {

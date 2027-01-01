@@ -3,19 +3,19 @@ import 'package:material_ui/material_ui.dart';
 import '../../../constants/app_constants.dart';
 import '../../../modals/stick_settings_modal.dart';
 import '../../../modals/update_center_modal/update_center_modal.dart';
-import '../../../state/paraat_scope.dart';
+import '../../../state/ikredme_scope.dart';
 import '../../../utils/ui_helpers.dart';
 import '../../../widgets/online_status_badge.dart';
 import '../../searchscreen/search_screen.dart';
 
 /// Zijmenu (Drawer) linksboven in IkRedMe met alle verplaatste AppBar-acties,
 /// thema-instelling, bronnen/disclaimer en tijdelijke placeholders.
-class ParaatDrawer extends StatelessWidget {
-  const ParaatDrawer({super.key});
+class IkRedMeDrawer extends StatelessWidget {
+  const IkRedMeDrawer({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final appState = ParaatScope.of(context);
+    final appState = IkRedMeScope.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = appState.theme.isDark;
@@ -47,7 +47,7 @@ class ParaatDrawer extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              ParaatConstants.appName,
+                              IkRedMeConstants.appName,
                               style: theme.textTheme.titleLarge?.copyWith(
                                 color: scheme.primary,
                                 fontWeight: FontWeight.w900,
@@ -98,7 +98,7 @@ class ParaatDrawer extends StatelessWidget {
               ),
               onTap: () {
                 Navigator.of(context).pop();
-                showParaatUpdateCenterSheet(context);
+                showIkRedMeUpdateCenterSheet(context);
               },
             ),
             ListTile(
@@ -107,7 +107,7 @@ class ParaatDrawer extends StatelessWidget {
               subtitle: const Text('Gidsen, PDF’s, video’s & noodlocaties'),
               onTap: () {
                 Navigator.of(context).pop();
-                pushParaatPage<void>(context, const SearchScreen());
+                pushIkRedMePage<void>(context, const SearchScreen());
               },
             ),
             SwitchListTile(

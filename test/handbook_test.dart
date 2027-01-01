@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ikredme/models/paraat_handbook.dart';
+import 'package:ikredme/models/ikredme_handbook.dart';
 import 'package:ikredme/screens/handbookscreen/handbook_screen.dart';
 import 'package:ikredme/screens/handbookscreen/handbook_topic_screen.dart';
 import 'package:ikredme/screens/handbookscreen/widgets/handbook_illustration_card.dart';
 import 'package:ikredme/state/handbook_controller.dart';
-import 'package:ikredme/state/paraat_app_state.dart';
-import 'package:ikredme/state/paraat_scope.dart';
+import 'package:ikredme/state/ikredme_app_state.dart';
+import 'package:ikredme/state/ikredme_scope.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -113,12 +113,12 @@ void main() {
   testWidgets(
     'HandbookScreen navigeert in EHBO van hoofdstuk naar onderwerp-detail',
     (tester) async {
-      final appState = ParaatAppState(autoFetchLive: false);
+      final appState = IkRedMeAppState(autoFetchLive: false);
       addTearDown(appState.dispose);
       await tester.runAsync(appState.initialize);
 
       await tester.pumpWidget(
-        ParaatScope(
+        IkRedMeScope(
           state: appState,
           child: const MaterialApp(
             home: Scaffold(body: HandbookScreen(kind: HandbookKind.ehbo)),
@@ -142,12 +142,12 @@ void main() {
   testWidgets(
     'HandbookScreen navigeert in Overleven van hoofdstuk naar detail & checklist',
     (tester) async {
-      final appState = ParaatAppState(autoFetchLive: false);
+      final appState = IkRedMeAppState(autoFetchLive: false);
       addTearDown(appState.dispose);
       await tester.runAsync(appState.initialize);
 
       await tester.pumpWidget(
-        ParaatScope(
+        IkRedMeScope(
           state: appState,
           child: const MaterialApp(
             home: Scaffold(body: HandbookScreen(kind: HandbookKind.overleven)),
@@ -209,7 +209,7 @@ void main() {
   testWidgets(
     'HandbookTopicScreen toont swipebare illustratie-galerij op de juiste plek',
     (tester) async {
-      final appState = ParaatAppState(autoFetchLive: false);
+      final appState = IkRedMeAppState(autoFetchLive: false);
       addTearDown(appState.dispose);
       await tester.runAsync(appState.initialize);
 
@@ -218,7 +218,7 @@ void main() {
       )!;
 
       await tester.pumpWidget(
-        ParaatScope(
+        IkRedMeScope(
           state: appState,
           child: MaterialApp(home: HandbookTopicScreen(topic: knopenTopic)),
         ),

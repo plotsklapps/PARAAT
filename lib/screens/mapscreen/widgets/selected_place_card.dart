@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../models/paraat_place.dart';
+import '../../../models/ikredme_place.dart';
 
 class SelectedPlaceCard extends StatelessWidget {
   const SelectedPlaceCard({
@@ -10,7 +10,7 @@ class SelectedPlaceCard extends StatelessWidget {
     required this.onClose,
   });
 
-  final ParaatPlace place;
+  final IkRedMePlace place;
   final VoidCallback onCalculateDistance;
   final VoidCallback onClose;
 

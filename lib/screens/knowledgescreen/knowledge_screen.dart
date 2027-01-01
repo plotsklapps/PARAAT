@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../models/paraat_category.dart';
-import '../../state/paraat_scope.dart';
-import '../../widgets/paraat_hero_card.dart';
-import '../../widgets/paraat_page_container.dart';
+import '../../models/ikredme_category.dart';
+import '../../state/ikredme_scope.dart';
+import '../../utils/ui_helpers.dart';
+import '../../widgets/ikredme_hero_card.dart';
+import '../../widgets/ikredme_page_container.dart';
 import '../guidesscreen/guide_reader_screen.dart';
 import 'pdf_viewer_screen.dart';
 import 'video_screen.dart';
@@ -22,7 +23,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final appState = ParaatScope.of(context);
+    final appState = IkRedMeScope.of(context);
     final manifest = appState.library.manifest;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -31,17 +32,17 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
       return const Center(child: Text('Geen kennisbank geladen.'));
     }
 
-    final kbArticles = manifest.guidesForCategory(ParaatCategory.kennisbank);
+    final kbArticles = manifest.guidesForCategory(IkRedMeCategory.kennisbank);
     final docs = manifest.documents;
     final videos = manifest.videos;
 
-    return ParaatPageContainer(
+    return IkRedMePageContainer(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
-          ParaatHeroCard(
-            accentColor: ParaatCategory.kennisbank.colorFor(scheme),
-            icon: ParaatCategory.kennisbank.icon,
+          IkRedMeHeroCard(
+            accentColor: IkRedMeCategory.kennisbank.colorFor(scheme),
+            icon: IkRedMeCategory.kennisbank.icon,
             title: 'Kennisbank',
             subtitle:
                 'Naslagwerken, rampenzenders, PDF-handboeken & offline video’s',
@@ -94,13 +95,10 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
                   ),
                   isThreeLine: true,
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => PdfViewerScreen(document: doc),
-                      ),
-                    );
-                  },
+                  onTap: () => pushIkRedMePage<void>(
+                    context,
+                    PdfViewerScreen(document: doc),
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
@@ -135,13 +133,8 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
                   ),
                   isThreeLine: true,
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => VideoScreen(video: video),
-                      ),
-                    );
-                  },
+                  onTap: () =>
+                      pushIkRedMePage<void>(context, VideoScreen(video: video)),
                 ),
               ),
               const SizedBox(height: 10),
@@ -163,10 +156,10 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
                 child: ListTile(
                   leading: CircleAvatar(
                     radius: 22,
-                    backgroundColor: ParaatCategory.kennisbank
+                    backgroundColor: IkRedMeCategory.kennisbank
                         .colorFor(scheme)
                         .withValues(alpha: 0.16),
-                    foregroundColor: ParaatCategory.kennisbank.colorFor(scheme),
+                    foregroundColor: IkRedMeCategory.kennisbank.colorFor(scheme),
                     child: const Icon(Icons.article_rounded),
                   ),
                   title: Text(
@@ -175,13 +168,10 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
                   ),
                   subtitle: Text(article.summary),
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => GuideReaderScreen(guide: article),
-                      ),
-                    );
-                  },
+                  onTap: () => pushIkRedMePage<void>(
+                    context,
+                    GuideReaderScreen(guide: article),
+                  ),
                 ),
               ),
               const SizedBox(height: 10),

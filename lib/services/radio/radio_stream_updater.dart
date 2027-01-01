@@ -74,7 +74,7 @@ class RadioStreamUpdateService {
         .get(
           uri,
           headers: const {
-            'User-Agent': ParaatConstants.userAgent,
+            'User-Agent': IkRedMeConstants.userAgent,
             'Accept': 'application/json',
           },
         )
@@ -115,7 +115,7 @@ class RadioStreamUpdateService {
       }
     }
 
-    const stations = ParaatRadioStations.all;
+    const stations = IkRedMeRadioStations.all;
     var checked = 0;
     var reachable = 0;
     final unreachableNames = <String>[];
@@ -157,7 +157,7 @@ class RadioStreamUpdateService {
     if (uri == null) return false;
     try {
       final request = http.Request('GET', uri)
-        ..headers['User-Agent'] = ParaatConstants.userAgent
+        ..headers['User-Agent'] = IkRedMeConstants.userAgent
         ..headers['Icy-MetaData'] = '0';
       final response = await _client.send(request).timeout(_timeout);
       // Sluit de livestream direct na ontvangst van de HTTP-statuscode.

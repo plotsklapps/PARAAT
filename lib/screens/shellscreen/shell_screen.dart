@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../constants/app_constants.dart';
+import '../../state/ikredme_scope.dart';
 import '../../state/navigation_controller.dart';
-import '../../state/paraat_scope.dart';
 import '../../widgets/appbar_radio_chip.dart';
-import '../../widgets/paraat_home_action_button.dart';
-import 'widgets/paraat_drawer.dart';
+import '../../widgets/ikredme_home_action_button.dart';
+import 'widgets/ikredme_drawer.dart';
 import 'widgets/shell_tab_body.dart';
 
 class ShellScreen extends StatefulWidget {
@@ -25,7 +25,7 @@ class _ShellScreenState extends State<ShellScreen>
   void initState() {
     super.initState();
     _tabController = TabController(
-      length: ParaatTab.values.length,
+      length: IkRedMeTab.values.length,
       vsync: this,
     );
     _tabController.addListener(_handleTabControllerChange);
@@ -34,7 +34,7 @@ class _ShellScreenState extends State<ShellScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final nav = ParaatScope.of(context).navigation;
+    final nav = IkRedMeScope.of(context).navigation;
     if (!identical(_attachedNav, nav)) {
       _attachedNav?.removeListener(_syncTabFromNavigation);
       _attachedNav = nav;
@@ -47,7 +47,7 @@ class _ShellScreenState extends State<ShellScreen>
     final nav = _attachedNav;
     if (nav == null) return;
     final idx = _tabController.index;
-    if (idx == ParaatTab.kaarten.index && !_mapTabVisited) {
+    if (idx == IkRedMeTab.kaarten.index && !_mapTabVisited) {
       setState(() => _mapTabVisited = true);
     }
     if (nav.selectedIndex != idx) {
@@ -58,8 +58,8 @@ class _ShellScreenState extends State<ShellScreen>
   void _syncTabFromNavigation() {
     final nav = _attachedNav;
     if (nav == null) return;
-    final target = nav.selectedIndex.clamp(0, ParaatTab.values.length - 1);
-    if (target == ParaatTab.kaarten.index && !_mapTabVisited) {
+    final target = nav.selectedIndex.clamp(0, IkRedMeTab.values.length - 1);
+    if (target == IkRedMeTab.kaarten.index && !_mapTabVisited) {
       _mapTabVisited = true;
     }
     if (_tabController.index != target) {
@@ -78,13 +78,13 @@ class _ShellScreenState extends State<ShellScreen>
 
   @override
   Widget build(BuildContext context) {
-    final appState = ParaatScope.of(context);
-    if (appState.navigation.selectedIndex == ParaatTab.kaarten.index) {
+    final appState = IkRedMeScope.of(context);
+    if (appState.navigation.selectedIndex == IkRedMeTab.kaarten.index) {
       _mapTabVisited = true;
     }
 
     return Scaffold(
-      drawer: const ParaatDrawer(),
+      drawer: const IkRedMeDrawer(),
       appBar: AppBar(
         centerTitle: true,
         leading: Builder(
@@ -98,15 +98,15 @@ class _ShellScreenState extends State<ShellScreen>
             ),
           ),
         ),
-        title: const ParaatAppBarTitle(),
-        actions: const [ParaatHomeActionButton(), SizedBox(width: 4)],
+        title: const IkRedMeAppBarTitle(),
+        actions: const [IkRedMeHomeActionButton(), SizedBox(width: 4)],
         bottom: TabBar(
           controller: _tabController,
           isScrollable: true,
           tabAlignment: TabAlignment.start,
           indicatorWeight: 3,
           tabs: [
-            for (final tab in ParaatTab.values)
+            for (final tab in IkRedMeTab.values)
               Tab(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,

@@ -5,26 +5,26 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'constants/app_constants.dart';
 import 'screens/shellscreen/shell_screen.dart';
-import 'state/paraat_app_state.dart';
-import 'state/paraat_scope.dart';
+import 'state/ikredme_app_state.dart';
+import 'state/ikredme_scope.dart';
 import 'theme/flexscheme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const ParaatApp());
+  runApp(const IkRedMeApp());
 }
 
-class ParaatApp extends StatefulWidget {
-  const ParaatApp({super.key, this.state});
+class IkRedMeApp extends StatefulWidget {
+  const IkRedMeApp({super.key, this.state});
 
-  final ParaatAppState? state;
+  final IkRedMeAppState? state;
 
   @override
-  State<ParaatApp> createState() => _ParaatAppState();
+  State<IkRedMeApp> createState() => _IkRedMeAppState();
 }
 
-class _ParaatAppState extends State<ParaatApp> with WidgetsBindingObserver {
-  late final ParaatAppState _appState;
+class _IkRedMeAppState extends State<IkRedMeApp> with WidgetsBindingObserver {
+  late final IkRedMeAppState _appState;
   late final bool _ownsState;
 
   @override
@@ -33,7 +33,7 @@ class _ParaatAppState extends State<ParaatApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     unawaited(_enableWakelock());
     _ownsState = widget.state == null;
-    _appState = widget.state ?? ParaatAppState();
+    _appState = widget.state ?? IkRedMeAppState();
     if (_appState.library.manifest == null) {
       unawaited(_appState.initialize());
     }
@@ -65,13 +65,13 @@ class _ParaatAppState extends State<ParaatApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return ParaatScope(
+    return IkRedMeScope(
       state: _appState,
       child: ValueListenableBuilder<ThemeMode>(
         valueListenable: _appState.theme,
         builder: (context, themeMode, _) {
           return MaterialApp(
-            title: ParaatConstants.appName,
+            title: IkRedMeConstants.appName,
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,

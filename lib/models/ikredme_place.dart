@@ -114,8 +114,8 @@ enum EmergencyPoiKind {
   static EmergencyPoiKind? tryFromId(String id) => _byId[id];
 }
 
-class ParaatPlace {
-  const ParaatPlace({
+class IkRedMePlace {
+  const IkRedMePlace({
     required this.name,
     required this.region,
     required this.country,
@@ -161,8 +161,8 @@ class ParaatPlace {
         (address?.toLowerCase().contains(lowerQuery) ?? false);
   }
 
-  factory ParaatPlace.fromJson(Map<String, dynamic> json) {
-    return ParaatPlace(
+  factory IkRedMePlace.fromJson(Map<String, dynamic> json) {
+    return IkRedMePlace(
       name: json['name'] as String,
       region: json['region'] as String? ?? '',
       country: json['country'] as String? ?? '',

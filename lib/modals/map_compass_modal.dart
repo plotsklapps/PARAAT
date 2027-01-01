@@ -7,12 +7,12 @@ import 'package:material_ui/material_ui.dart';
 import '../services/location/compass_service.dart';
 import '../utils/formatters.dart';
 import '../utils/ui_helpers.dart';
-import '../widgets/paraat_button_spinner.dart';
-import 'paraat_bottom_sheet.dart';
+import '../widgets/ikredme_button_spinner.dart';
+import 'ikredme_bottom_sheet.dart';
 
 /// Live momentopname van het kompas, GPS en eventuele bestemming B voor het grote kompasscherm.
-class ParaatCompassSnapshot {
-  const ParaatCompassSnapshot({
+class IkRedMeCompassSnapshot {
+  const IkRedMeCompassSnapshot({
     this.deviceHeadingDegrees,
     this.mapRotationDegrees = 0,
     this.gpsPosition,
@@ -40,11 +40,11 @@ class ParaatCompassSnapshot {
 /// Opent het grote, losse Noodkompas als `ModalBottomSheet` (eenvoudig omhoog/omlaag te sliden).
 Future<void> showMapCompassSheet(
   BuildContext context, {
-  required ValueListenable<ParaatCompassSnapshot> stateListenable,
+  required ValueListenable<IkRedMeCompassSnapshot> stateListenable,
   required VoidCallback onStartGps,
   required VoidCallback onResetMapNorth,
 }) {
-  return showParaatModalBottomSheet<void>(
+  return showIkRedMeModalBottomSheet<void>(
     context: context,
     builder: (sheetCtx) => _MapCompassSheetBody(
       stateListenable: stateListenable,
@@ -61,7 +61,7 @@ class _MapCompassSheetBody extends StatelessWidget {
     required this.onResetMapNorth,
   });
 
-  final ValueListenable<ParaatCompassSnapshot> stateListenable;
+  final ValueListenable<IkRedMeCompassSnapshot> stateListenable;
   final VoidCallback onStartGps;
   final VoidCallback onResetMapNorth;
 
@@ -69,9 +69,9 @@ class _MapCompassSheetBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final successColor = paraatSuccessColor(scheme);
+    final successColor = ikRedMeSuccessColor(scheme);
 
-    return ValueListenableBuilder<ParaatCompassSnapshot>(
+    return ValueListenableBuilder<IkRedMeCompassSnapshot>(
       valueListenable: stateListenable,
       builder: (context, state, _) {
         final heading = state.deviceHeadingDegrees;
@@ -99,7 +99,7 @@ class _MapCompassSheetBody extends StatelessWidget {
         final showFooter =
             !state.trackingGps || state.mapRotationDegrees.abs() > 0.5;
 
-        return ParaatBottomSheetFrame(
+        return IkRedMeBottomSheetFrame(
           icon: Icons.explore_rounded,
           title: 'Noodkompas',
           subtitle:
@@ -114,7 +114,7 @@ class _MapCompassSheetBody extends StatelessWidget {
                       FilledButton.icon(
                         onPressed: state.locatingGps ? null : onStartGps,
                         icon: state.locatingGps
-                            ? const ParaatButtonSpinner(size: 18)
+                            ? const IkRedMeButtonSpinner(size: 18)
                             : const Icon(Icons.my_location_rounded, size: 18),
                         label: Text(
                           state.locatingGps
@@ -251,7 +251,7 @@ class _MapCompassSheetBody extends StatelessWidget {
                 Card(
                   child: ListTile(
                     leading: state.locatingGps
-                        ? ParaatButtonSpinner(size: 22, color: scheme.primary)
+                        ? IkRedMeButtonSpinner(size: 22, color: scheme.primary)
                         : Icon(
                             state.gpsPosition != null
                                 ? Icons.gps_fixed_rounded

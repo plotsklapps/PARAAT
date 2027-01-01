@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../services/location/compass_service.dart';
 import '../utils/formatters.dart';
 
+enum RoutePickTarget { none, from, to }
+
 enum RouteTravelMode {
   car(
     id: 'car',
@@ -43,8 +45,8 @@ enum RouteTravelMode {
 }
 
 /// Eén stap uit de Nederlandse ANWB-stappenlijst van OpenRouteService.
-class ParaatRouteStep {
-  const ParaatRouteStep({
+class IkRedMeRouteStep {
+  const IkRedMeRouteStep({
     required this.instruction,
     required this.roadName,
     required this.distanceMeters,
@@ -78,8 +80,8 @@ class ParaatRouteStep {
 
 /// Berekende route (online over echte wegen/fietspaden via OpenRouteService,
 /// of offline directe afstands-, kompas- en reistijdschatting als vangnet).
-class ParaatDistanceEstimate {
-  const ParaatDistanceEstimate({
+class IkRedMeDistanceEstimate {
+  const IkRedMeDistanceEstimate({
     required this.points,
     required this.directMeters,
     required this.estimatedRoadMeters,
@@ -101,7 +103,7 @@ class ParaatDistanceEstimate {
   final String fromLabel;
   final String toLabel;
   final bool isOfflineFallback;
-  final List<ParaatRouteStep> steps;
+  final List<IkRedMeRouteStep> steps;
 
   LatLng get destination => points.last;
 

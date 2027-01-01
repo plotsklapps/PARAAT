@@ -7,7 +7,7 @@ import '../../constants/app_constants.dart';
 import '../../models/routing_models.dart';
 import '../../utils/external_launcher.dart';
 import '../../utils/ui_helpers.dart';
-import '../paraat_bottom_sheet.dart';
+import '../ikredme_bottom_sheet.dart';
 import 'widgets/route_step_tile.dart';
 
 /// Opent de "ANWB-stappenlijst" als modal bottom sheet, zodat gebruikers een
@@ -15,14 +15,14 @@ import 'widgets/route_step_tile.dart';
 /// te besparen, direct het Noodkompas kunnen openen of extern kunnen navigeren.
 Future<void> showMapRouteStepsModal(
   BuildContext context, {
-  required ParaatDistanceEstimate estimate,
+  required IkRedMeDistanceEstimate estimate,
   required VoidCallback onOpenCompass,
 }) {
   final steps = estimate.steps;
 
   String buildPlainTextSummary() {
     final buf = StringBuffer()
-      ..writeln('${ParaatConstants.appName} Route (${estimate.mode.label})')
+      ..writeln('${IkRedMeConstants.appName} Route (${estimate.mode.label})')
       ..writeln('Van: ${estimate.fromLabel}')
       ..writeln('Naar: ${estimate.toLabel}')
       ..writeln(
@@ -38,12 +38,12 @@ Future<void> showMapRouteStepsModal(
     return buf.toString().trim();
   }
 
-  return showParaatModalBottomSheet<void>(
+  return showIkRedMeModalBottomSheet<void>(
     context: context,
     builder: (sheetCtx) {
       final theme = Theme.of(sheetCtx);
       final scheme = theme.colorScheme;
-      return ParaatBottomSheetFrame(
+      return IkRedMeBottomSheetFrame(
         icon: Icons.format_list_numbered_rounded,
         title: 'Routebeschrijving (${estimate.mode.label})',
         subtitle:
@@ -111,7 +111,7 @@ Future<void> showMapRouteStepsModal(
                       ClipboardData(text: buildPlainTextSummary()),
                     ),
                   );
-                  showParaatSnackBar(
+                  showIkRedMeSnackBar(
                     sheetCtx,
                     'Routebeschrijving gekopieerd naar klembord.',
                   );

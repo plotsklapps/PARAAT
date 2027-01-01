@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../models/paraat_handbook.dart';
+import '../../models/ikredme_handbook.dart';
 import '../../utils/ui_helpers.dart';
-import '../../widgets/paraat_home_action_button.dart';
-import '../../widgets/paraat_page_container.dart';
+import '../../widgets/ikredme_home_action_button.dart';
+import '../../widgets/ikredme_page_container.dart';
 import 'widgets/handbook_illustration_card.dart';
 import 'widgets/handbook_scenario_card.dart';
 import 'widgets/handbook_section_card.dart';
@@ -46,14 +46,14 @@ class _HandbookTopicScreenState extends State<HandbookTopicScreen> {
                 : null,
             icon: const Icon(Icons.text_increase_rounded),
           ),
-          const ParaatHomeActionButton(),
+          const IkRedMeHomeActionButton(),
           const SizedBox(width: 4),
         ],
       ),
       body: MediaQuery(
         data: MediaQuery.of(context)
             .copyWith(textScaler: TextScaler.linear(_textScale)),
-        child: ParaatPageContainer(
+        child: IkRedMePageContainer(
           maxWidth: 820,
           child: SelectionArea(
             child: ListView(
@@ -85,7 +85,7 @@ class _HandbookTopicScreenState extends State<HandbookTopicScreen> {
                   title: 'Doe dit',
                   subtitle: topic.kind.doThisSubtitle,
                   icon: Icons.check_circle_rounded,
-                  accentColor: paraatSuccessColor(scheme),
+                  accentColor: ikRedMeSuccessColor(scheme),
                   items: topic.doThis,
                   numbered: true,
                   tintBackground: true,

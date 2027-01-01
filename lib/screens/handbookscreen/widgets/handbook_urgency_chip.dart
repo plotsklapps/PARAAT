@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../models/paraat_handbook.dart';
+import '../../../models/ikredme_handbook.dart';
 
 /// Compacte Material-chip voor het urgentieniveau van een handboekonderwerp.
 class HandbookUrgencyChip extends StatelessWidget {

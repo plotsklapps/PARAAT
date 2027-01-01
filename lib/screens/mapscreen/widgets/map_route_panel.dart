@@ -1,10 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../models/routing_models.dart';
-import '../../../widgets/paraat_button_spinner.dart';
-import '../../../widgets/paraat_inline_loading_banner.dart';
-
-enum RoutePickTarget { none, from, to }
+import '../../../widgets/ikredme_button_spinner.dart';
+import '../../../widgets/ikredme_inline_loading_banner.dart';
 
 /// Paneel om 100% offline de afstand, windrichting en geschatte reistijd tussen A en B te berekenen.
 class MapRoutePanel extends StatelessWidget {
@@ -72,7 +70,7 @@ class MapRoutePanel extends StatelessWidget {
                       : 'Gebruik mijn huidige GPS-locatie als A',
                   onPressed: locatingGps ? null : onUseGpsAsFrom,
                   icon: locatingGps
-                      ? const ParaatButtonSpinner(size: 18)
+                      ? const IkRedMeButtonSpinner(size: 18)
                       : const Icon(Icons.my_location_rounded, size: 18),
                 ),
                 const SizedBox(width: 6),
@@ -124,7 +122,7 @@ class MapRoutePanel extends StatelessWidget {
             ),
             if (locatingGps || calculatingRoute) ...[
               const SizedBox(height: 8),
-              ParaatInlineLoadingBanner(
+              IkRedMeInlineLoadingBanner(
                 message: locatingGps
                     ? 'GPS-locatie ophalen...'
                     : 'Route berekenen (${travelMode.label})...',

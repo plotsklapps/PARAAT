@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../models/paraat_handbook.dart';
+import '../../../models/ikredme_handbook.dart';
 import '../../../utils/ui_helpers.dart';
 import '../handbook_topic_screen.dart';
 import 'handbook_urgency_chip.dart';
@@ -26,7 +26,7 @@ class HandbookTopicCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () =>
-            pushParaatPage<void>(context, HandbookTopicScreen(topic: topic)),
+            pushIkRedMePage<void>(context, HandbookTopicScreen(topic: topic)),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(

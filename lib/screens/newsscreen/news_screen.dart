@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../state/paraat_scope.dart';
+import '../../state/ikredme_scope.dart';
 import '../../utils/formatters.dart';
-import '../../widgets/paraat_hero_card.dart';
-import '../../widgets/paraat_inline_loading_banner.dart';
-import '../../widgets/paraat_page_container.dart';
+import '../../widgets/ikredme_hero_card.dart';
+import '../../widgets/ikredme_inline_loading_banner.dart';
+import '../../widgets/ikredme_page_container.dart';
 import 'widgets/featured_news_card.dart';
 import 'widgets/news_article_card.dart';
 
@@ -13,43 +13,9 @@ import 'widgets/news_article_card.dart';
 class NewsScreen extends StatelessWidget {
   const NewsScreen({super.key});
 
-  String _formatPubDate(String raw) {
-    final trimmed = raw.trim();
-    if (trimmed.isEmpty) return '';
-    final iso = DateTime.tryParse(trimmed);
-    if (iso != null) return formatDutchDateTimeShort(iso);
-
-    // RFC-822 formaat zoals "Mon, 28 Dec 2026 14:35:00 +0100"
-    final match = RegExp(
-      r'(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})\s+(\d{2}):(\d{2})',
-    ).firstMatch(trimmed);
-    if (match == null) return trimmed;
-
-    const months = <String, String>{
-      'jan': '01',
-      'feb': '02',
-      'mar': '03',
-      'apr': '04',
-      'may': '05',
-      'jun': '06',
-      'jul': '07',
-      'aug': '08',
-      'sep': '09',
-      'oct': '10',
-      'nov': '11',
-      'dec': '12',
-    };
-    final day = match.group(1)!.padLeft(2, '0');
-    final month = months[match.group(2)!.toLowerCase()];
-    if (month == null) return trimmed;
-    final hour = match.group(4)!;
-    final minute = match.group(5)!;
-    return '$day-$month $hour:$minute';
-  }
-
   @override
   Widget build(BuildContext context) {
-    final live = ParaatScope.of(context).live;
+    final live = IkRedMeScope.of(context).live;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final items = live.snapshot.govNews;
@@ -60,21 +26,21 @@ class NewsScreen extends StatelessWidget {
         ? 'Actueel binnenlands nieuws (Publieke Omroep) • Bijgewerkt om ${formatHourMinute(lastSynced)}'
         : 'Actueel binnenlands nieuws van de NOS (Publieke Omroep)';
 
-    return ParaatPageContainer(
+    return IkRedMePageContainer(
       child: RefreshIndicator(
         onRefresh: live.refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
           children: [
-            ParaatHeroCard(
+            IkRedMeHeroCard(
               icon: Icons.newspaper_rounded,
               title: 'NOS Nieuws (Binnenland)',
               subtitle: subtitle,
             ),
             if (live.isRefreshing) ...[
               const SizedBox(height: 12),
-              const ParaatInlineLoadingBanner(
+              const IkRedMeInlineLoadingBanner(
                 message: 'NOS Binnenland-nieuws & afbeeldingen ophalen...',
               ),
             ],
@@ -136,13 +102,13 @@ class NewsScreen extends StatelessWidget {
             else ...[
               FeaturedNewsCard(
                 item: items.first,
-                formattedDate: _formatPubDate(items.first.publishedAt),
+                formattedDate: formatRssPubDate(items.first.publishedAt),
               ),
               const SizedBox(height: 12),
               for (final item in items.skip(1)) ...[
                 NewsArticleCard(
                   item: item,
-                  formattedDate: _formatPubDate(item.publishedAt),
+                  formattedDate: formatRssPubDate(item.publishedAt),
                 ),
                 const SizedBox(height: 10),
               ],

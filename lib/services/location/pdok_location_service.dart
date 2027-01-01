@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import '../../constants/app_constants.dart';
-import '../../models/paraat_place.dart';
+import '../../models/ikredme_place.dart';
 import '../../models/routing_models.dart';
 
 /// Nederlandse adreszoeker via PDOK Locatieserver (Kadaster / BZK) en
@@ -13,23 +13,23 @@ import '../../models/routing_models.dart';
 class PdokLocationService {
   PdokLocationService({http.Client? client, String? orsApiKey})
     : _client = client ?? http.Client(),
-      _orsApiKey = orsApiKey ?? ParaatConstants.orsApiKey;
+      _orsApiKey = orsApiKey ?? IkRedMeConstants.orsApiKey;
 
   final http.Client _client;
   final String _orsApiKey;
-  final Map<String, ParaatDistanceEstimate> _routeCache = {};
+  final Map<String, IkRedMeDistanceEstimate> _routeCache = {};
 
   static const Distance _geodesic = Distance();
   static const Duration _timeout = Duration(seconds: 10);
   static const Map<String, String> _pdokHeaders = {
-    'User-Agent': ParaatConstants.userAgent,
+    'User-Agent': IkRedMeConstants.userAgent,
     'Accept': 'application/json',
   };
 
   /// Berekent de echte route over wegen/fietspaden/voetpaden via OpenRouteService
   /// (`api.heigit.org`, hard-capped op 2.000/dag). Valt bij offline status, fouten
   /// of daglimiet (HTTP 429) automatisch terug op de offline berekening.
-  Future<ParaatDistanceEstimate> calculateRoute({
+  Future<IkRedMeDistanceEstimate> calculateRoute({
     required LatLng from,
     required LatLng to,
     required RouteTravelMode mode,
@@ -42,7 +42,7 @@ class PdokLocationService {
         '|${to.latitude.toStringAsFixed(4)},${to.longitude.toStringAsFixed(4)}';
     final cached = _routeCache[cacheKey];
     if (cached != null) {
-      return ParaatDistanceEstimate(
+      return IkRedMeDistanceEstimate(
         points: cached.points,
         directMeters: cached.directMeters,
         estimatedRoadMeters: cached.estimatedRoadMeters,
@@ -58,7 +58,7 @@ class PdokLocationService {
 
     if (allowOnline && _orsApiKey.isNotEmpty) {
       final uri = Uri.parse(
-        '${ParaatConstants.orsDirectionsBaseUrl}/${mode.orsProfile}/geojson',
+        '${IkRedMeConstants.orsDirectionsBaseUrl}/${mode.orsProfile}/geojson',
       );
       try {
         final resp = await _client
@@ -68,7 +68,7 @@ class PdokLocationService {
                 'Authorization': _orsApiKey,
                 'Content-Type': 'application/json',
                 'Accept': 'application/geo+json, application/json',
-                'User-Agent': ParaatConstants.userAgent,
+                'User-Agent': IkRedMeConstants.userAgent,
               },
               body: jsonEncode({
                 'coordinates': [
@@ -112,8 +112,8 @@ class PdokLocationService {
     );
   }
 
-  /// Parset een OpenRouteService v2 GeoJSON directions-respons naar een `ParaatDistanceEstimate`.
-  static ParaatDistanceEstimate? parseOrsGeoJson(
+  /// Parset een OpenRouteService v2 GeoJSON directions-respons naar een `IkRedMeDistanceEstimate`.
+  static IkRedMeDistanceEstimate? parseOrsGeoJson(
     String jsonString, {
     required LatLng from,
     required LatLng to,
@@ -149,7 +149,7 @@ class PdokLocationService {
         ? properties['summary'] as Map<String, dynamic>?
         : null;
 
-    final steps = <ParaatRouteStep>[];
+    final steps = <IkRedMeRouteStep>[];
     if (properties is Map<String, dynamic>) {
       final segments = properties['segments'];
       if (segments is List) {
@@ -163,7 +163,7 @@ class PdokLocationService {
             if (instruction.isEmpty) continue;
             final roadName = (raw['name'] as String? ?? '').trim();
             steps.add(
-              ParaatRouteStep(
+              IkRedMeRouteStep(
                 instruction: instruction,
                 roadName: roadName == '-' ? '' : roadName,
                 distanceMeters: (raw['distance'] as num?)?.toDouble() ?? 0,
@@ -184,7 +184,7 @@ class PdokLocationService {
         (roadMeters / (mode.offlineSpeedKmh * 1000.0 / 3600.0));
     final bearing = _geodesic.bearing(from, to);
 
-    return ParaatDistanceEstimate(
+    return IkRedMeDistanceEstimate(
       points: points,
       directMeters: directMeters,
       estimatedRoadMeters: roadMeters,
@@ -200,7 +200,7 @@ class PdokLocationService {
 
   /// Berekent direct en volledig offline de hemelsbrede afstand, geschatte
   /// weglengte (~1,2x in Nederland), reistijd en windrichting tussen A en B.
-  static ParaatDistanceEstimate calculateOfflineEstimate({
+  static IkRedMeDistanceEstimate calculateOfflineEstimate({
     required LatLng from,
     required LatLng to,
     required RouteTravelMode mode,
@@ -213,7 +213,7 @@ class PdokLocationService {
     final estimatedSeconds = estimatedRoadMeters / metersPerSecond;
     final bearing = _geodesic.bearing(from, to);
 
-    return ParaatDistanceEstimate(
+    return IkRedMeDistanceEstimate(
       points: [from, to],
       directMeters: directMeters,
       estimatedRoadMeters: estimatedRoadMeters,
@@ -227,7 +227,7 @@ class PdokLocationService {
   }
 
   /// Online Nederlandse adres-, straat-, postcode- en plaatszoeker via PDOK Locatieserver v3.1.
-  Future<List<ParaatPlace>> searchNetherlandsOnline(String query) async {
+  Future<List<IkRedMePlace>> searchNetherlandsOnline(String query) async {
     final trimmed = query.trim();
     if (trimmed.length < 3) return const [];
 
@@ -254,7 +254,7 @@ class PdokLocationService {
     r'POINT\(\s*([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s*\)',
   );
 
-  static List<ParaatPlace> parsePdokLocatieserverJson(String jsonString) {
+  static List<IkRedMePlace> parsePdokLocatieserverJson(String jsonString) {
     final decoded = jsonDecode(jsonString);
     if (decoded is! Map<String, dynamic>) return const [];
 
@@ -264,7 +264,7 @@ class PdokLocationService {
     final docs = response['docs'];
     if (docs is! List) return const [];
 
-    final results = <ParaatPlace>[];
+    final results = <IkRedMePlace>[];
     for (final item in docs) {
       if (item is! Map<String, dynamic>) continue;
       final centroide = item['centroide_ll'] as String?;
@@ -291,7 +291,7 @@ class PdokLocationService {
       ].where((s) => s.isNotEmpty).toSet().join(', ');
 
       results.add(
-        ParaatPlace(
+        IkRedMePlace(
           name: title,
           region: region.isNotEmpty ? region : 'Nederland',
           country: 'Nederland',

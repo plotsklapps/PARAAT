@@ -99,7 +99,7 @@ class EmergencyRadioController extends ChangeNotifier {
   List<String> get favoriteIds => List.unmodifiable(_favoriteIds);
 
   List<EmergencyRadioStation> get favoriteStations => _favoriteIds
-      .map(ParaatRadioStations.byId)
+      .map(IkRedMeRadioStations.byId)
       .whereType<EmergencyRadioStation>()
       .toList(growable: false);
 
@@ -114,8 +114,8 @@ class EmergencyRadioController extends ChangeNotifier {
 
   void loadSavedFavorites(List<String> ids) {
     _favoriteIds = ids
-        .where((id) => ParaatRadioStations.byId(id) != null)
-        .take(ParaatRadioStations.maxFavorites)
+        .where((id) => IkRedMeRadioStations.byId(id) != null)
+        .take(IkRedMeRadioStations.maxFavorites)
         .toList();
     notifyListeners();
   }
@@ -144,7 +144,7 @@ class EmergencyRadioController extends ChangeNotifier {
       await onSaveFavorites?.call(_favoriteIds);
       return true;
     }
-    if (_favoriteIds.length >= ParaatRadioStations.maxFavorites) {
+    if (_favoriteIds.length >= IkRedMeRadioStations.maxFavorites) {
       return false;
     }
     _favoriteIds = [..._favoriteIds, station.id];
@@ -156,8 +156,8 @@ class EmergencyRadioController extends ChangeNotifier {
   /// Past alleen de visuele FM-frequentie aan tijdens het draaien aan de knop.
   void previewFrequency(double mhz) {
     final clamped = mhz.clamp(
-      ParaatRadioStations.minFmMhz,
-      ParaatRadioStations.maxFmMhz,
+      IkRedMeRadioStations.minFmMhz,
+      IkRedMeRadioStations.maxFmMhz,
     );
     if ((_tunedFrequencyMhz - clamped).abs() < 0.05) return;
     _tunedFrequencyMhz = (clamped * 10).round() / 10.0;
@@ -169,7 +169,7 @@ class EmergencyRadioController extends ChangeNotifier {
     double mhz, {
     required bool isOffline,
   }) async {
-    final nearest = ParaatRadioStations.nearestOnFmBand(mhz);
+    final nearest = IkRedMeRadioStations.nearestOnFmBand(mhz);
     await playStation(nearest, isOffline: isOffline);
     return nearest;
   }
@@ -179,10 +179,10 @@ class EmergencyRadioController extends ChangeNotifier {
     int delta, {
     required bool isOffline,
   }) async {
-    final list = ParaatRadioStations.fmTunerStations;
+    final list = IkRedMeRadioStations.fmTunerStations;
     var index = list.indexWhere((s) => s.id == _currentStation?.id);
     if (index < 0) {
-      final nearest = ParaatRadioStations.nearestOnFmBand(_tunedFrequencyMhz);
+      final nearest = IkRedMeRadioStations.nearestOnFmBand(_tunedFrequencyMhz);
       index = list.indexWhere((s) => s.id == nearest.id);
     }
     final nextIndex = (index + delta) % list.length;

@@ -24,7 +24,7 @@ class LocationController extends ChangeNotifier {
   /// direct op de juiste regio aansluiten.
   void updateLocation(double lat, double lng) {
     final prevRegion = _detectedRegion;
-    final nextRegion = ParaatRadioStations.detectByLocation(lat, lng);
+    final nextRegion = IkRedMeRadioStations.detectByLocation(lat, lng);
     final regionChanged =
         prevRegion == null ||
         prevRegion.station.id != nextRegion.station.id ||

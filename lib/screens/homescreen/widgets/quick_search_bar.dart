@@ -13,7 +13,7 @@ class QuickSearchBar extends StatelessWidget {
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => pushParaatPage<void>(context, const SearchScreen()),
+        onTap: () => pushIkRedMePage<void>(context, const SearchScreen()),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
           child: Row(

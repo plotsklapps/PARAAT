@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../models/paraat_handbook.dart';
-import '../../widgets/paraat_hero_card.dart';
-import '../../widgets/paraat_home_action_button.dart';
-import '../../widgets/paraat_page_container.dart';
+import '../../models/ikredme_handbook.dart';
+import '../../widgets/ikredme_hero_card.dart';
+import '../../widgets/ikredme_home_action_button.dart';
+import '../../widgets/ikredme_page_container.dart';
 import 'widgets/handbook_topic_card.dart';
 
 /// Onderwerpenoverzicht voor één gekozen hoofdstuk uit een IkRedMe-handboek.
@@ -43,13 +43,13 @@ class _HandbookCategoryScreenState extends State<HandbookCategoryScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(category.name),
-        actions: const [ParaatHomeActionButton(), SizedBox(width: 4)],
+        actions: const [IkRedMeHomeActionButton(), SizedBox(width: 4)],
       ),
-      body: ParaatPageContainer(
+      body: IkRedMePageContainer(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
           children: [
-            ParaatHeroCard(
+            IkRedMeHeroCard(
               accentColor: accent,
               icon: category.icon,
               title: category.name,

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../theme/flexscheme.dart';
+
 /// Volledig scherm zoombare weergave voor een handboek-illustratie (of reeks).
 class HandbookIllustrationViewer extends StatefulWidget {
   const HandbookIllustrationViewer({
@@ -58,7 +60,7 @@ class _HandbookIllustrationViewerState
               minScale: 1.0,
               maxScale: 4.0,
               child: ColoredBox(
-                color: Colors.white,
+                color: AppTheme.light.canvasColor,
                 child: Image.asset(
                   widget.assetPaths[index],
                   fit: BoxFit.contain,

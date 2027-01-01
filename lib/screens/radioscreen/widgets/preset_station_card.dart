@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../models/radio_station.dart';
-import '../../../widgets/paraat_button_spinner.dart';
+import '../../../widgets/ikredme_button_spinner.dart';
 
 class PresetStationCard extends StatelessWidget {
   const PresetStationCard({
@@ -58,7 +58,7 @@ class PresetStationCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (isConnecting)
-                  ParaatButtonSpinner(size: 16, color: fgColor)
+                  IkRedMeButtonSpinner(size: 16, color: fgColor)
                 else
                   Icon(
                     isPlaying

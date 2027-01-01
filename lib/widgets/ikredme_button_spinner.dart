@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Compacte Material 3 spinner voor in knoppen, chips en icon-buttons.
-class ParaatButtonSpinner extends StatelessWidget {
-  const ParaatButtonSpinner({
+class IkRedMeButtonSpinner extends StatelessWidget {
+  const IkRedMeButtonSpinner({
     super.key,
     this.size = 18,
     this.strokeWidth = 2.2,

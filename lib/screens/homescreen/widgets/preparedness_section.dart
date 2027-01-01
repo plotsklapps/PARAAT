@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../constants/app_constants.dart';
-import '../../../models/paraat_guide.dart';
-import '../../../state/paraat_app_state.dart';
+import '../../../models/ikredme_guide.dart';
+import '../../../state/ikredme_app_state.dart';
 import '../../../utils/ui_helpers.dart';
 import '../../guidesscreen/guide_reader_screen.dart';
 import 'quick_action_card.dart';
@@ -14,8 +14,8 @@ class PreparednessSection extends StatelessWidget {
     required this.checklistGuide,
   });
 
-  final ParaatAppState appState;
-  final ParaatGuide? checklistGuide;
+  final IkRedMeAppState appState;
+  final IkRedMeGuide? checklistGuide;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +33,7 @@ class PreparednessSection extends StatelessWidget {
           subtitle:
               '${province.broadcaster} (${province.frequencies.split(' • ').first})',
           footnote: '${plan.filledStepsCount} van 5 onderdelen ingevuld',
-          onTap: () => appState.navigation.selectTab(ParaatTab.noodplan.index),
+          onTap: () => appState.navigation.selectTab(IkRedMeTab.noodplan.index),
         );
 
         final checklistCard = QuickActionCard(
@@ -45,7 +45,7 @@ class PreparednessSection extends StatelessWidget {
           footnote: 'Tik om af te vinken',
           onTap: checklistGuide == null
               ? null
-              : () => pushParaatPage<void>(
+              : () => pushIkRedMePage<void>(
                   context,
                   GuideReaderScreen(guide: checklistGuide!),
                 ),

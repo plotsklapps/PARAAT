@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../widgets/paraat_button_spinner.dart';
+import '../../../widgets/ikredme_button_spinner.dart';
 
 class MapZoomControls extends StatelessWidget {
   const MapZoomControls({
@@ -49,7 +49,7 @@ class MapZoomControls extends StatelessWidget {
               : (trackingGps ? scheme.onPrimaryContainer : null),
           onPressed: locatingGps ? null : onLocateGps,
           child: locatingGps
-              ? const ParaatButtonSpinner(size: 18)
+              ? const IkRedMeButtonSpinner(size: 18)
               : Icon(gpsIcon),
         ),
         const SizedBox(height: 8),

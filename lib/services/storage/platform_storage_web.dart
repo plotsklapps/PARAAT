@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:web/web.dart' as web;
 
 import '../../utils/formatters.dart';
-import 'paraat_storage.dart';
+import 'ikredme_storage.dart';
 import 'random_access_source.dart';
 
 String get platformStickHint =>
@@ -24,7 +24,7 @@ extension type _JsFileHandle(JSObject _) implements JSObject {
   external JSPromise<web.File> getFile();
 }
 
-Future<StickPickerResult> pickParaatStick() async {
+Future<StickPickerResult> pickIkRedMeStick() async {
   final hasPicker = web.window.hasProperty('showDirectoryPicker'.toJS).toDart;
   if (!hasPicker) {
     return const StickPickerResult(
@@ -41,7 +41,7 @@ Future<StickPickerResult> pickParaatStick() async {
     final resolved = await _resolveStickRoot(dirHandle);
     if (resolved == null) {
       return const StickPickerResult(
-        message: 'Geen paraat.json gevonden in de gekozen map. Kies de hoofdmap van je IkRedMe USB-stick.',
+        message: 'Geen ikredme.json gevonden in de gekozen map. Kies de hoofdmap van je IkRedMe USB-stick.',
       );
     }
 
@@ -55,19 +55,19 @@ Future<StickPickerResult> pickParaatStick() async {
   }
 }
 
-Future<ParaatStorageSource?> openPersistedStick(String path) async {
+Future<IkRedMeStorageSource?> openPersistedStick(String path) async {
   // Browsers staan geen automatische heropening van USB-mappen zonder gebruikersactie toe.
   return null;
 }
 
 Future<_JsDirectoryHandle?> _resolveStickRoot(_JsDirectoryHandle dir) async {
   try {
-    await dir.getFileHandle('paraat.json').toDart;
+    await dir.getFileHandle('ikredme.json').toDart;
     return dir;
   } catch (_) {
     try {
-      final sub = await dir.getDirectoryHandle('PARAAT').toDart;
-      await sub.getFileHandle('paraat.json').toDart;
+      final sub = await dir.getDirectoryHandle('IkRedMe').toDart;
+      await sub.getFileHandle('ikredme.json').toDart;
       return sub;
     } catch (_) {
       return null;
@@ -75,7 +75,7 @@ Future<_JsDirectoryHandle?> _resolveStickRoot(_JsDirectoryHandle dir) async {
   }
 }
 
-class WebDirectoryStorageSource extends ParaatStorageSource {
+class WebDirectoryStorageSource extends IkRedMeStorageSource {
   WebDirectoryStorageSource._(this._root);
 
   final _JsDirectoryHandle _root;

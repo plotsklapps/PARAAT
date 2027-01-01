@@ -1,18 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../constants/app_constants.dart';
-import '../../models/paraat_place.dart';
+import '../../models/ikredme_place.dart';
 import '../../utils/external_launcher.dart';
-import '../paraat_bottom_sheet.dart';
+import '../ikredme_bottom_sheet.dart';
 import 'widgets/legend_row.dart';
 
 Future<void> showMapLegendModal(BuildContext context) {
-  return showParaatModalBottomSheet<void>(
+  return showIkRedMeModalBottomSheet<void>(
     context: context,
     builder: (sheetCtx) {
       final theme = Theme.of(sheetCtx);
       final scheme = theme.colorScheme;
-      return ParaatBottomSheetFrame(
+      return IkRedMeBottomSheetFrame(
         icon: Icons.layers_rounded,
         title: 'Kaartlegenda & Bronnen (Nederland)',
         body: Column(
@@ -31,7 +31,7 @@ Future<void> showMapLegendModal(BuildContext context) {
             ),
             const SizedBox(height: 14),
             Text(
-              'Online gebruikt ${ParaatConstants.appName} de officiële Kadaster BRT-Achtergrondkaart en '
+              'Online gebruikt ${IkRedMeConstants.appName} de officiële Kadaster BRT-Achtergrondkaart en '
               'PDOK Locatieserver (CC-BY 4.0) en OpenRouteService (HeiGIT) voor routeberekening. '
               'Zonder internet schakelt de app automatisch over naar de lokale offline kaart en directe schatting.',
               style: theme.textTheme.bodySmall,
@@ -46,7 +46,7 @@ Future<void> showMapLegendModal(BuildContext context) {
                   label: const Text('© Kadaster / PDOK (CC-BY 4.0)'),
                   onPressed: () => launchExternalUrl(
                     sheetCtx,
-                    ParaatConstants.pdokCopyrightUrl,
+                    IkRedMeConstants.pdokCopyrightUrl,
                   ),
                 ),
                 ActionChip(
@@ -54,7 +54,7 @@ Future<void> showMapLegendModal(BuildContext context) {
                   label: const Text('openrouteservice.org (HeiGIT)'),
                   onPressed: () => launchExternalUrl(
                     sheetCtx,
-                    ParaatConstants.orsCopyrightUrl,
+                    IkRedMeConstants.orsCopyrightUrl,
                   ),
                 ),
                 ActionChip(
@@ -62,7 +62,7 @@ Future<void> showMapLegendModal(BuildContext context) {
                   label: const Text('© OpenStreetMap-bijdragers (ODbL)'),
                   onPressed: () => launchExternalUrl(
                     sheetCtx,
-                    ParaatConstants.osmCopyrightUrl,
+                    IkRedMeConstants.osmCopyrightUrl,
                   ),
                 ),
               ],

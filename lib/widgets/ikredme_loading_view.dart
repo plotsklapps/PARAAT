@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Gecentreerde Material 3 laadstatus met duidelijke toelichting.
-class ParaatLoadingView extends StatelessWidget {
-  const ParaatLoadingView({super.key, required this.message, this.textColor});
+class IkRedMeLoadingView extends StatelessWidget {
+  const IkRedMeLoadingView({super.key, required this.message, this.textColor});
 
   final String message;
   final Color? textColor;

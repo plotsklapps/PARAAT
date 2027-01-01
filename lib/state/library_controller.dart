@@ -5,35 +5,35 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constants/app_constants.dart';
-import '../models/paraat_category.dart';
-import '../models/paraat_guide.dart';
-import '../models/paraat_place.dart';
+import '../models/ikredme_category.dart';
+import '../models/ikredme_guide.dart';
+import '../models/ikredme_place.dart';
 import '../services/maps/map_download_service.dart';
 import '../services/storage/demo_storage_source.dart';
-import '../services/storage/paraat_storage.dart';
+import '../services/storage/ikredme_storage.dart';
 import '../services/storage/platform_storage.dart';
 
 /// Beheert de offline IkRedMe-bibliotheek (ingebouwd of vanaf een gekoppelde
 /// USB-stick), noodgidsen, plaatsen-index en offline zoekfunctie.
 class LibraryController extends ChangeNotifier {
-  LibraryController({ParaatStorageSource? initialStorage})
+  LibraryController({IkRedMeStorageSource? initialStorage})
     : _storage = initialStorage ?? DemoStorageSource();
 
-  static const _prefStickPath = 'paraat_stick_path';
+  static const _prefStickPath = 'ikredme_stick_path';
 
   SharedPreferences? _prefs;
-  ParaatStorageSource _storage;
-  ParaatManifest? _manifest;
-  List<ParaatPlace> _places = const [];
-  List<ParaatPlace> _emergencyPois = const [];
+  IkRedMeStorageSource _storage;
+  IkRedMeManifest? _manifest;
+  List<IkRedMePlace> _places = const [];
+  List<IkRedMePlace> _emergencyPois = const [];
   final Map<String, String> _guideTextCache = {};
   bool _isLoading = true;
   String? _errorMessage;
 
-  ParaatStorageSource get storage => _storage;
-  ParaatManifest? get manifest => _manifest;
-  List<ParaatPlace> get places => _places;
-  List<ParaatPlace> get emergencyPois => _emergencyPois;
+  IkRedMeStorageSource get storage => _storage;
+  IkRedMeManifest? get manifest => _manifest;
+  List<IkRedMePlace> get places => _places;
+  List<IkRedMePlace> get emergencyPois => _emergencyPois;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
@@ -54,7 +54,7 @@ class LibraryController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<String> loadGuideMarkdown(ParaatGuide guide) async {
+  Future<String> loadGuideMarkdown(IkRedMeGuide guide) async {
     final cached = _guideTextCache[guide.id];
     if (cached != null) return cached;
     final text = await _storage.readText(guide.relativePath);
@@ -63,7 +63,7 @@ class LibraryController extends ChangeNotifier {
   }
 
   Future<String?> connectExternalStick() async {
-    final result = await pickParaatStick();
+    final result = await pickIkRedMeStick();
     if (result.cancelled) return null;
     if (result.source == null) {
       return result.message ?? 'Kon externe map of USB-stick niet koppelen.';
@@ -90,12 +90,12 @@ class LibraryController extends ChangeNotifier {
     await _loadCurrentStorage();
   }
 
-  List<ParaatSearchHit> search(String rawQuery) {
+  List<IkRedMeSearchHit> search(String rawQuery) {
     final query = rawQuery.trim().toLowerCase();
     final m = _manifest;
     if (query.isEmpty || m == null) return const [];
 
-    final hits = <ParaatSearchHit>[];
+    final hits = <IkRedMeSearchHit>[];
 
     for (final guide in m.guides) {
       if (guide.matchesQuery(
@@ -103,7 +103,7 @@ class LibraryController extends ChangeNotifier {
         cachedBody: _guideTextCache[guide.id] ?? '',
       )) {
         hits.add(
-          ParaatSearchHit(
+          IkRedMeSearchHit(
             kind: SearchHitKind.guide,
             title: guide.title,
             subtitle: guide.summary,
@@ -117,7 +117,7 @@ class LibraryController extends ChangeNotifier {
     for (final doc in m.documents) {
       if (doc.matchesQuery(query)) {
         hits.add(
-          ParaatSearchHit(
+          IkRedMeSearchHit(
             kind: SearchHitKind.document,
             title: doc.title,
             subtitle: '${doc.summary} • PDF (${doc.pages} pag.)',
@@ -131,7 +131,7 @@ class LibraryController extends ChangeNotifier {
     for (final video in m.videos) {
       if (video.matchesQuery(query)) {
         hits.add(
-          ParaatSearchHit(
+          IkRedMeSearchHit(
             kind: SearchHitKind.video,
             title: video.title,
             subtitle: '${video.summary} • Video (${video.durationLabel})',
@@ -146,11 +146,11 @@ class LibraryController extends ChangeNotifier {
     for (final place in _places) {
       if (place.matchesQuery(query)) {
         hits.add(
-          ParaatSearchHit(
+          IkRedMeSearchHit(
             kind: SearchHitKind.place,
             title: place.name,
             subtitle: '${place.subtitle} • Toon op kaart van Nederland',
-            category: ParaatCategory.kaarten,
+            category: IkRedMeCategory.kaarten,
             place: place,
           ),
         );
@@ -170,9 +170,9 @@ class LibraryController extends ChangeNotifier {
     }
 
     try {
-      final rawManifest = await _storage.readText('paraat.json');
+      final rawManifest = await _storage.readText('ikredme.json');
       final decoded = jsonDecode(rawManifest) as Map<String, dynamic>;
-      _manifest = ParaatManifest.fromJson(decoded);
+      _manifest = IkRedMeManifest.fromJson(decoded);
 
       await _loadPlacesFromBestSource();
 
@@ -185,23 +185,23 @@ class LibraryController extends ChangeNotifier {
         } catch (_) {}
       }
     } catch (e) {
-      _errorMessage = 'Kon ${ParaatConstants.appName}-inhoud niet laden: $e';
+      _errorMessage = 'Kon ${IkRedMeConstants.appName}-inhoud niet laden: $e';
     } finally {
       _isLoading = false;
       notifyListeners();
     }
   }
 
-  void _setPlaces(List<ParaatPlace> loaded) {
+  void _setPlaces(List<IkRedMePlace> loaded) {
     _places = loaded;
     _emergencyPois = loaded.where((p) => p.isEmergencyPoi).toList()
       ..sort((a, b) => a.mapPriority.compareTo(b.mapPriority));
   }
 
-  List<ParaatPlace> _decodePlacesList(String rawJson) {
+  List<IkRedMePlace> _decodePlacesList(String rawJson) {
     final decoded = jsonDecode(rawJson) as List<dynamic>;
     return decoded
-        .map((e) => ParaatPlace.fromJson(e as Map<String, dynamic>))
+        .map((e) => IkRedMePlace.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 

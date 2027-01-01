@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import '../models/paraat_handbook.dart';
+import '../models/ikredme_handbook.dart';
 
 /// Laadt en beheert de offline IkRedMe-handboeken (EHBO en Overleven) uit
 /// `assets/handbook/`.
@@ -13,15 +13,15 @@ class HandbookController extends ChangeNotifier {
 
   final Future<String> Function(String key) _assetLoader;
 
-  final Map<HandbookKind, ParaatHandbook> _handbooks = {};
+  final Map<HandbookKind, IkRedMeHandbook> _handbooks = {};
   final Map<HandbookKind, String> _errors = {};
   bool _isLoading = false;
 
   bool get isLoading => _isLoading;
 
-  ParaatHandbook? get ehbo => _handbooks[HandbookKind.ehbo];
-  ParaatHandbook? get overleven => _handbooks[HandbookKind.overleven];
-  ParaatHandbook? byKind(HandbookKind kind) => _handbooks[kind];
+  IkRedMeHandbook? get ehbo => _handbooks[HandbookKind.ehbo];
+  IkRedMeHandbook? get overleven => _handbooks[HandbookKind.overleven];
+  IkRedMeHandbook? byKind(HandbookKind kind) => _handbooks[kind];
 
   bool isLoaded(HandbookKind kind) => _handbooks.containsKey(kind);
   String? errorFor(HandbookKind kind) => _errors[kind];
@@ -55,7 +55,7 @@ class HandbookController extends ChangeNotifier {
     try {
       final raw = await _assetLoader(kind.assetPath);
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      _handbooks[kind] = ParaatHandbook.fromJson(decoded, kind: kind);
+      _handbooks[kind] = IkRedMeHandbook.fromJson(decoded, kind: kind);
     } catch (_) {
       _handbooks.remove(kind);
       _errors[kind] =

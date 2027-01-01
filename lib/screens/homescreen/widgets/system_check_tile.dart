@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../utils/ui_helpers.dart';
-import '../../../widgets/paraat_button_spinner.dart';
+import '../../../widgets/ikredme_button_spinner.dart';
 
 enum CheckTileState { ok, warning, error, loading, neutral }
 
@@ -28,7 +28,7 @@ class SystemCheckTile extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    final successColor = paraatSuccessColor(scheme);
+    final successColor = ikRedMeSuccessColor(scheme);
     final isWarning = state == CheckTileState.warning;
     final isError = state == CheckTileState.error;
     final isHighlighted = isWarning || isError;
@@ -77,7 +77,7 @@ class SystemCheckTile extends StatelessWidget {
         size: 16,
         color: scheme.onError,
       ),
-      CheckTileState.loading => const ParaatButtonSpinner(size: 14),
+      CheckTileState.loading => const IkRedMeButtonSpinner(size: 14),
       CheckTileState.neutral => const Icon(
         Icons.radio_button_unchecked_rounded,
         size: 15,

@@ -40,7 +40,7 @@ class OfficialGovLink {
   final String badge;
 }
 
-class ParaatNetherlandsData {
+class IkRedMeNetherlandsData {
   static const String appStoreDisclaimer =
       'IkRedMe (ikredme.nl) is een onafhankelijke Nederlandse app voor noodvoorbereiding en is '
       'GEEN officiële applicatie van de Nederlandse overheid, het KNMI of een veiligheidsregio. '

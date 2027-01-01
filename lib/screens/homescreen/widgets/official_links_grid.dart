@@ -18,7 +18,7 @@ class OfficialLinksGrid extends StatelessWidget {
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: ParaatNetherlandsData.officialLinks.length,
+          itemCount: IkRedMeNetherlandsData.officialLinks.length,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
             mainAxisSpacing: 10,
@@ -26,7 +26,7 @@ class OfficialLinksGrid extends StatelessWidget {
             mainAxisExtent: 98,
           ),
           itemBuilder: (context, index) {
-            final link = ParaatNetherlandsData.officialLinks[index];
+            final link = IkRedMeNetherlandsData.officialLinks[index];
             return Card(
               clipBehavior: Clip.antiAlias,
               child: InkWell(

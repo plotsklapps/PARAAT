@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'random_access_source.dart';
 
 /// Platform-onafhankelijke toegang tot een IkRedMe USB-stick, lokale map of ingebouwde demo-stick.
-abstract class ParaatStorageSource {
+abstract class IkRedMeStorageSource {
   String get sourceName;
   bool get isDemo;
   String? get persistedPath;
@@ -28,7 +28,7 @@ abstract class ParaatStorageSource {
 class StickPickerResult {
   const StickPickerResult({this.source, this.message, this.cancelled = false});
 
-  final ParaatStorageSource? source;
+  final IkRedMeStorageSource? source;
   final String? message;
   final bool cancelled;
 }

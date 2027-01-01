@@ -61,7 +61,7 @@ class MapDownloadService {
         .get(
           uri,
           headers: const {
-            'User-Agent': ParaatConstants.userAgent,
+            'User-Agent': IkRedMeConstants.userAgent,
             'Accept': 'application/json',
           },
         )

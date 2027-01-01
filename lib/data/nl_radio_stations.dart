@@ -18,7 +18,7 @@ class _RegionAnchor {
   final double lng;
 }
 
-class ParaatRadioStations {
+class IkRedMeRadioStations {
   static const int maxFavorites = 6;
   static const double minFmMhz = 87.5;
   static const double maxFmMhz = 108.0;

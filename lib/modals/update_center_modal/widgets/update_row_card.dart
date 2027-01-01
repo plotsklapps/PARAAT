@@ -1,54 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../models/update_item_state.dart';
 import '../../../utils/ui_helpers.dart';
-import '../../../widgets/paraat_button_spinner.dart';
-
-enum UpdateItemStatus {
-  checking,
-  upToDate,
-  updateAvailable,
-  updating,
-  done,
-  error,
-  unavailable,
-}
-
-class UpdateItemState {
-  const UpdateItemState({
-    required this.status,
-    required this.subtitle,
-    this.detail,
-    this.progress,
-  });
-
-  final UpdateItemStatus status;
-  final String subtitle;
-  final String? detail;
-  final double? progress;
-
-  bool get needsUpdate =>
-      status == UpdateItemStatus.updateAvailable ||
-      status == UpdateItemStatus.error;
-
-  bool get isCompleted =>
-      status == UpdateItemStatus.upToDate || status == UpdateItemStatus.done;
-
-  UpdateItemState copyWith({
-    UpdateItemStatus? status,
-    String? subtitle,
-    String? detail,
-    double? progress,
-    bool clearDetail = false,
-    bool clearProgress = false,
-  }) {
-    return UpdateItemState(
-      status: status ?? this.status,
-      subtitle: subtitle ?? this.subtitle,
-      detail: clearDetail ? null : (detail ?? this.detail),
-      progress: clearProgress ? null : (progress ?? this.progress),
-    );
-  }
-}
+import '../../../widgets/ikredme_button_spinner.dart';
 
 class UpdateRowCard extends StatelessWidget {
   const UpdateRowCard({
@@ -73,16 +27,16 @@ class UpdateRowCard extends StatelessWidget {
 
     switch (state.status) {
       case UpdateItemStatus.checking:
-        statusLeading = const ParaatButtonSpinner(size: 18);
+        statusLeading = const IkRedMeButtonSpinner(size: 18);
         statusTag = 'Controleren';
         tagColor = null;
       case UpdateItemStatus.updating:
-        statusLeading = const ParaatButtonSpinner(size: 18);
+        statusLeading = const IkRedMeButtonSpinner(size: 18);
         statusTag = 'Bezig...';
         tagColor = scheme.primary;
       case UpdateItemStatus.upToDate:
       case UpdateItemStatus.done:
-        final okColor = paraatSuccessColor(scheme);
+        final okColor = ikRedMeSuccessColor(scheme);
         statusLeading = Icon(
           Icons.check_circle_rounded,
           color: okColor,

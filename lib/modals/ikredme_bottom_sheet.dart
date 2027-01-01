@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 /// Standaard helper om alle modal bottom sheets in IkRedMe op een uniforme,
 /// overflow-vrije manier te openen.
 ///
-/// Gebruik in de `builder` bij voorkeur [ParaatBottomSheetFrame] zodat:
+/// Gebruik in de `builder` bij voorkeur [IkRedMeBottomSheetFrame] zodat:
 /// - de sheet altijd de **minimale verticale ruimte** inneemt;
 /// - lange inhoud automatisch **scrollbaar** wordt (nooit overflow, ook bij toetsenbord of landscape);
 /// - de drag handle gecentreerd bovenaan staat met de **sluitknop (X)** netjes rechts ervan op één lijn.
-Future<T?> showParaatModalBottomSheet<T>({
+Future<T?> showIkRedMeModalBottomSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
 }) {
@@ -21,8 +21,8 @@ Future<T?> showParaatModalBottomSheet<T>({
 }
 
 /// Herbruikbare template-wrapper voor alle IkRedMe modal bottom sheets.
-class ParaatBottomSheetFrame extends StatelessWidget {
-  const ParaatBottomSheetFrame({
+class IkRedMeBottomSheetFrame extends StatelessWidget {
+  const IkRedMeBottomSheetFrame({
     super.key,
     required this.body,
     this.title,

@@ -2,13 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_constants.dart';
 import '../data/nl_provinces.dart';
-import '../state/paraat_scope.dart';
+import '../state/ikredme_scope.dart';
 import '../utils/external_launcher.dart';
-import '../widgets/paraat_button_spinner.dart';
-import 'paraat_bottom_sheet.dart';
+import '../widgets/ikredme_button_spinner.dart';
+import 'ikredme_bottom_sheet.dart';
 
 Future<void> showStickSettingsSheet(BuildContext context) {
-  return showParaatModalBottomSheet<void>(
+  return showIkRedMeModalBottomSheet<void>(
     context: context,
     builder: (context) => const _AppInfoAndSettingsSheet(),
   );
@@ -31,7 +31,7 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
       _busy = true;
       _statusMessage = null;
     });
-    final library = ParaatScope.read(context).library;
+    final library = IkRedMeScope.read(context).library;
     final error = await library.connectExternalStick();
     if (!mounted) return;
     setState(() {
@@ -45,7 +45,7 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
       _busy = true;
       _statusMessage = null;
     });
-    await ParaatScope.read(context).library.useBuiltInLibrary();
+    await IkRedMeScope.read(context).library.useBuiltInLibrary();
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -56,7 +56,7 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final appState = ParaatScope.of(context);
+    final appState = IkRedMeScope.of(context);
     final library = appState.library;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -66,10 +66,10 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
     final overlevenTopicCount =
         appState.handbook.overleven?.totalTopicCount ?? 0;
 
-    return ParaatBottomSheetFrame(
+    return IkRedMeBottomSheetFrame(
       icon: Icons.shield_rounded,
-      title: 'Over ${ParaatConstants.appName} & Bronnen',
-      subtitle: ParaatConstants.websiteUrl,
+      title: 'Over ${IkRedMeConstants.appName} & Bronnen',
+      subtitle: IkRedMeConstants.websiteUrl,
       body: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,7 +95,7 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    ParaatNetherlandsData.appStoreDisclaimer,
+                    IkRedMeNetherlandsData.appStoreDisclaimer,
                     style: theme.textTheme.bodySmall?.copyWith(height: 1.45),
                   ),
                 ],
@@ -115,12 +115,12 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
               children: [
                 for (
                   var i = 0;
-                  i < ParaatNetherlandsData.officialLinks.length;
+                  i < IkRedMeNetherlandsData.officialLinks.length;
                   i++
                 ) ...[
                   Builder(
                     builder: (context) {
-                      final link = ParaatNetherlandsData.officialLinks[i];
+                      final link = IkRedMeNetherlandsData.officialLinks[i];
                       return ListTile(
                         dense: true,
                         title: Text(
@@ -136,7 +136,7 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
                       );
                     },
                   ),
-                  if (i < ParaatNetherlandsData.officialLinks.length - 1)
+                  if (i < IkRedMeNetherlandsData.officialLinks.length - 1)
                     const Divider(height: 1),
                 ],
                 const Divider(height: 1),
@@ -147,12 +147,12 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: const Text(
-                    '${ParaatConstants.pdokCopyrightUrl} • CC-BY 4.0',
+                    '${IkRedMeConstants.pdokCopyrightUrl} • CC-BY 4.0',
                   ),
                   trailing: const Icon(Icons.open_in_new_rounded, size: 18),
                   onTap: () => launchExternalUrl(
                     context,
-                    ParaatConstants.pdokCopyrightUrl,
+                    IkRedMeConstants.pdokCopyrightUrl,
                   ),
                 ),
                 const Divider(height: 1),
@@ -163,12 +163,12 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: const Text(
-                    '${ParaatConstants.orsCopyrightUrl} • Auto, Fiets & Lopen',
+                    '${IkRedMeConstants.orsCopyrightUrl} • Auto, Fiets & Lopen',
                   ),
                   trailing: const Icon(Icons.open_in_new_rounded, size: 18),
                   onTap: () => launchExternalUrl(
                     context,
-                    ParaatConstants.orsCopyrightUrl,
+                    IkRedMeConstants.orsCopyrightUrl,
                   ),
                 ),
                 const Divider(height: 1),
@@ -179,12 +179,12 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: const Text(
-                    '${ParaatConstants.osmCopyrightUrl} • ODbL 1.0',
+                    '${IkRedMeConstants.osmCopyrightUrl} • ODbL 1.0',
                   ),
                   trailing: const Icon(Icons.open_in_new_rounded, size: 18),
                   onTap: () => launchExternalUrl(
                     context,
-                    ParaatConstants.osmCopyrightUrl,
+                    IkRedMeConstants.osmCopyrightUrl,
                   ),
                 ),
               ],
@@ -234,8 +234,8 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
             ),
             children: [
               Text(
-                'Standaard gebruikt ${ParaatConstants.appName} de volledig ingebouwde Nederlandse bibliotheek. '
-                'Optioneel kun je hier een externe ${ParaatConstants.appName}-map of USB-stick koppelen.',
+                'Standaard gebruikt ${IkRedMeConstants.appName} de volledig ingebouwde Nederlandse bibliotheek. '
+                'Optioneel kun je hier een externe ${IkRedMeConstants.appName}-map of USB-stick koppelen.',
                 style: theme.textTheme.bodySmall,
               ),
               if (_statusMessage != null) ...[
@@ -255,7 +255,7 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
                     child: OutlinedButton.icon(
                       onPressed: _busy ? null : _connectStick,
                       icon: _busy
-                          ? const ParaatButtonSpinner(size: 18)
+                          ? const IkRedMeButtonSpinner(size: 18)
                           : const Icon(Icons.folder_open_rounded),
                       label: Text(
                         _busy ? 'Externe map laden...' : 'Externe map kiezen',

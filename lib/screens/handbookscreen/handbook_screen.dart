@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../models/paraat_category.dart';
-import '../../models/paraat_handbook.dart';
-import '../../state/paraat_scope.dart';
+import '../../models/ikredme_category.dart';
+import '../../models/ikredme_handbook.dart';
+import '../../state/ikredme_scope.dart';
 import '../../utils/ui_helpers.dart';
-import '../../widgets/paraat_hero_card.dart';
-import '../../widgets/paraat_loading_view.dart';
-import '../../widgets/paraat_page_container.dart';
+import '../../widgets/ikredme_hero_card.dart';
+import '../../widgets/ikredme_loading_view.dart';
+import '../../widgets/ikredme_page_container.dart';
 import '../guidesscreen/guide_reader_screen.dart';
 import '../knowledgescreen/pdf_viewer_screen.dart';
 import 'widgets/handbook_category_card.dart';
@@ -35,14 +35,14 @@ class _HandbookScreenState extends State<HandbookScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final appState = ParaatScope.of(context);
+    final appState = IkRedMeScope.of(context);
     final handbookCtrl = appState.handbook;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final kind = widget.kind;
 
     if (handbookCtrl.isLoading) {
-      return ParaatLoadingView(message: '${kind.shortLabel}-handboek laden...');
+      return IkRedMeLoadingView(message: '${kind.shortLabel}-handboek laden...');
     }
 
     final handbook = handbookCtrl.byKind(kind);
@@ -76,7 +76,7 @@ class _HandbookScreenState extends State<HandbookScreen> {
     final manifest = appState.library.manifest;
     final extraDocs = kind == HandbookKind.ehbo
         ? (manifest?.documents
-                  .where((d) => d.category == ParaatCategory.ehbo)
+                  .where((d) => d.category == IkRedMeCategory.ehbo)
                   .toList() ??
               const [])
         : const [];
@@ -84,11 +84,11 @@ class _HandbookScreenState extends State<HandbookScreen> {
         ? manifest?.guideById('nood-checklist')
         : null;
 
-    return ParaatPageContainer(
+    return IkRedMePageContainer(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
         children: [
-          ParaatHeroCard(
+          IkRedMeHeroCard(
             accentColor: kind.heroAccentColor(scheme),
             icon: kind.icon,
             title: kind.tabTitle,
@@ -212,7 +212,7 @@ class _HandbookScreenState extends State<HandbookScreen> {
                   ),
                   subtitle: Text(checklistGuide.summary),
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => pushParaatPage<void>(
+                  onTap: () => pushIkRedMePage<void>(
                     context,
                     GuideReaderScreen(guide: checklistGuide),
                   ),
@@ -242,7 +242,7 @@ class _HandbookScreenState extends State<HandbookScreen> {
                     ),
                     subtitle: Text('${doc.summary} • ${doc.pages} pag.'),
                     trailing: const Icon(Icons.open_in_new_rounded),
-                    onTap: () => pushParaatPage<void>(
+                    onTap: () => pushIkRedMePage<void>(
                       context,
                       PdfViewerScreen(document: doc),
                     ),

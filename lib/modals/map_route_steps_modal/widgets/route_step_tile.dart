@@ -6,7 +6,7 @@ class RouteStepTile extends StatelessWidget {
   const RouteStepTile({super.key, required this.index, required this.step});
 
   final int index;
-  final ParaatRouteStep step;
+  final IkRedMeRouteStep step;
 
   @override
   Widget build(BuildContext context) {

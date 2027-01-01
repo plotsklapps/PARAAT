@@ -3,9 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/news_item.dart';
 import '../../services/media/news_image_cache.dart';
 import '../../utils/external_launcher.dart';
-import '../../widgets/paraat_button_spinner.dart';
-import '../../widgets/paraat_home_action_button.dart';
-import '../../widgets/paraat_page_container.dart';
+import '../../widgets/ikredme_button_spinner.dart';
+import '../../widgets/ikredme_home_action_button.dart';
+import '../../widgets/ikredme_page_container.dart';
+import 'widgets/structured_article_body.dart';
 
 /// Volledige in-app nieuwslezer voor een NOS-artikel (inclusief lokaal
 /// gecachete foto, alinea's, tussenkopjes en tekstschaling — volledig offline leesbaar).
@@ -59,11 +60,11 @@ class _NewsArticleScreenState extends State<NewsArticleScreen> {
                 : null,
             icon: const Icon(Icons.text_increase_rounded),
           ),
-          const ParaatHomeActionButton(),
+          const IkRedMeHomeActionButton(),
           const SizedBox(width: 4),
         ],
       ),
-      body: ParaatPageContainer(
+      body: IkRedMePageContainer(
         maxWidth: 820,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
@@ -86,7 +87,7 @@ class _NewsArticleScreenState extends State<NewsArticleScreen> {
                               return child;
                             }
                             return const Center(
-                              child: ParaatButtonSpinner(size: 22),
+                              child: IkRedMeButtonSpinner(size: 22),
                             );
                           },
                       errorBuilder: (_, _, _) => const Center(
@@ -130,7 +131,7 @@ class _NewsArticleScreenState extends State<NewsArticleScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            _StructuredArticleBody(
+            StructuredArticleBody(
               markdownBody: item.readableBody,
               textScale: _textScale,
               bodyStyle: bodyStyle,
@@ -146,82 +147,6 @@ class _NewsArticleScreenState extends State<NewsArticleScreen> {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _StructuredArticleBody extends StatelessWidget {
-  const _StructuredArticleBody({
-    required this.markdownBody,
-    required this.textScale,
-    required this.bodyStyle,
-  });
-
-  final String markdownBody;
-  final double textScale;
-  final TextStyle? bodyStyle;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final headingStyle = theme.textTheme.titleMedium?.copyWith(
-      fontSize: (theme.textTheme.titleMedium?.fontSize ?? 18) * textScale,
-      fontWeight: FontWeight.w800,
-      color: scheme.primary,
-      height: 1.3,
-    );
-
-    final blocks = markdownBody
-        .split('\n\n')
-        .map((b) => b.trim())
-        .where((b) => b.isNotEmpty)
-        .toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final block in blocks)
-          if (block.startsWith('## '))
-            Padding(
-              padding: const EdgeInsets.only(top: 10, bottom: 8),
-              child: SelectableText(
-                block.substring(3).trim(),
-                style: headingStyle,
-              ),
-            )
-          else if (block.startsWith('- '))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final line in block.split('\n'))
-                    if (line.trim().isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('•  ', style: bodyStyle),
-                            Expanded(
-                              child: SelectableText(
-                                line.trim().replaceFirst(RegExp(r'^- '), ''),
-                                style: bodyStyle,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                ],
-              ),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: SelectableText(block, style: bodyStyle),
-            ),
-      ],
     );
   }
 }

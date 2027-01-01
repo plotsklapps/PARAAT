@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../constants/app_constants.dart';
-import '../../state/paraat_scope.dart';
-import '../../widgets/paraat_page_container.dart';
-import '../../widgets/paraat_section_header.dart';
+import '../../state/ikredme_scope.dart';
+import '../../widgets/ikredme_page_container.dart';
+import '../../widgets/ikredme_section_header.dart';
 import 'widgets/disclaimer_card.dart';
 import 'widgets/live_command_card.dart';
 import 'widgets/official_links_grid.dart';
@@ -16,12 +16,12 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appState = ParaatScope.of(context);
+    final appState = IkRedMeScope.of(context);
     final manifest = appState.library.manifest;
 
     if (manifest == null) {
       return const Center(
-        child: Text('Geen ${ParaatConstants.appName}-inhoud geladen.'),
+        child: Text('Geen ${IkRedMeConstants.appName}-inhoud geladen.'),
       );
     }
 
@@ -31,7 +31,7 @@ class HomeScreen extends StatelessWidget {
     final totalOfflineTopics =
         manifest.guides.length + appState.handbook.allTopics.length;
 
-    return ParaatPageContainer(
+    return IkRedMePageContainer(
       maxWidth: 1024,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
@@ -45,7 +45,7 @@ class HomeScreen extends StatelessWidget {
             checklistGuide: checklistGuide,
           ),
           const SizedBox(height: 24),
-          ParaatSectionHeader(
+          IkRedMeSectionHeader(
             icon: Icons.emergency_rounded,
             iconColor: Theme.of(context).colorScheme.error,
             title: 'Direct handelen (Spoed)',
@@ -56,7 +56,7 @@ class HomeScreen extends StatelessWidget {
             guides: urgentGuides,
           ),
           const SizedBox(height: 26),
-          const ParaatSectionHeader(
+          const IkRedMeSectionHeader(
             icon: Icons.public_rounded,
             title: 'Officiële overheidswebsites (NL)',
           ),

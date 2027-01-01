@@ -1,34 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/knmi_alert.dart';
-import '../state/paraat_app_state.dart';
+import '../state/ikredme_app_state.dart';
 import '../utils/formatters.dart';
 import '../utils/ui_helpers.dart';
-import 'paraat_bottom_sheet.dart';
-
-Color knmiAlertColor(KnmiAlertLevel level, ColorScheme scheme) {
-  return switch (level) {
-    KnmiAlertLevel.green => paraatSuccessColor(scheme),
-    KnmiAlertLevel.yellow => scheme.secondary,
-    KnmiAlertLevel.orange => scheme.secondary,
-    KnmiAlertLevel.red => scheme.error,
-  };
-}
-
-Color knmiAlertOnColor(KnmiAlertLevel level, ColorScheme scheme) {
-  return switch (level) {
-    KnmiAlertLevel.green => scheme.onPrimary,
-    KnmiAlertLevel.yellow => scheme.onSecondary,
-    KnmiAlertLevel.orange => scheme.onSecondary,
-    KnmiAlertLevel.red => scheme.onError,
-  };
-}
+import 'ikredme_bottom_sheet.dart';
 
 Future<void> showKnmiAlertsModal(
   BuildContext context, {
-  required ParaatAppState appState,
+  required IkRedMeAppState appState,
 }) {
-  return showParaatModalBottomSheet<void>(
+  return showIkRedMeModalBottomSheet<void>(
     context: context,
     builder: (sheetCtx) {
       return ListenableBuilder(
@@ -42,7 +23,7 @@ Future<void> showKnmiAlertsModal(
               ? recentAlerts
               : activeAlerts;
 
-          return ParaatBottomSheetFrame(
+          return IkRedMeBottomSheetFrame(
             icon: Icons.thunderstorm_rounded,
             title: 'KNMI-weerwaarschuwingen',
             subtitle: 'Actuele en laatste 20 KNMI-meldingen in Nederland',
@@ -52,7 +33,7 @@ Future<void> showKnmiAlertsModal(
               children: [
                 if (combined.isEmpty)
                   Card(
-                    color: paraatSuccessColor(scheme).withValues(alpha: 0.14),
+                    color: ikRedMeSuccessColor(scheme).withValues(alpha: 0.14),
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Row(
@@ -60,7 +41,7 @@ Future<void> showKnmiAlertsModal(
                         children: [
                           Icon(
                             Icons.check_circle_rounded,
-                            color: paraatSuccessColor(scheme),
+                            color: ikRedMeSuccessColor(scheme),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
@@ -99,11 +80,8 @@ Future<void> showKnmiAlertsModal(
                               a.area == alert.area &&
                               a.validFrom == alert.validFrom,
                         );
-                        final badgeColor = knmiAlertColor(alert.level, scheme);
-                        final onBadgeColor = knmiAlertOnColor(
-                          alert.level,
-                          scheme,
-                        );
+                        final badgeColor = alert.level.colorFor(scheme);
+                        final onBadgeColor = alert.level.onColorFor(scheme);
                         final validUntilText = formatDutchDateTimeShort(
                           alert.validUntilAt,
                         );

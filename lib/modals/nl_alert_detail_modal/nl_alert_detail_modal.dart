@@ -4,10 +4,10 @@ import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/nl_radio_stations.dart';
+import '../../models/ikredme_place.dart';
 import '../../models/nl_alert.dart';
-import '../../models/paraat_place.dart';
 import '../../utils/formatters.dart';
-import '../paraat_bottom_sheet.dart';
+import '../ikredme_bottom_sheet.dart';
 import 'widgets/meta_info_row.dart';
 
 /// Opent een modal bottom sheet met de volledige details en chronologische
@@ -16,7 +16,7 @@ Future<void> showNlAlertDetailModal(
   BuildContext context, {
   required NlAlertItem alert,
   required List<NlAlertItem> allAlerts,
-  required List<ParaatPlace> places,
+  required List<IkRedMePlace> places,
 }) {
   final thread = NlAlertItem.buildIncidentThread(alert, allAlerts);
   final locationLabel = _resolveLocationLabel(alert.centerPoint, places);
@@ -41,13 +41,13 @@ Future<void> showNlAlertDetailModal(
 
   final center = alert.centerPoint;
 
-  return showParaatModalBottomSheet<void>(
+  return showIkRedMeModalBottomSheet<void>(
     context: context,
     builder: (sheetCtx) {
       final theme = Theme.of(sheetCtx);
       final scheme = theme.colorScheme;
 
-      return ParaatBottomSheetFrame(
+      return IkRedMeBottomSheetFrame(
         icon: Icons.campaign_rounded,
         title: locationLabel != null ? 'NL-Alert • $locationLabel' : 'NL-Alert',
         subtitle:
@@ -79,7 +79,7 @@ Future<void> showNlAlertDetailModal(
                       MetaInfoRow(
                         icon: Icons.schedule_rounded,
                         label: 'Starttijd',
-                        value: _formatFullDateTime(firstStart),
+                        value: formatDutchDateTimeFull(firstStart),
                       ),
                     ],
                     if (lastStop != null) ...[
@@ -87,7 +87,7 @@ Future<void> showNlAlertDetailModal(
                       MetaInfoRow(
                         icon: Icons.event_available_rounded,
                         label: 'Eindtijd',
-                        value: _formatFullDateTime(lastStop),
+                        value: formatDutchDateTimeFull(lastStop),
                       ),
                     ],
                   ],
@@ -167,7 +167,7 @@ Future<void> showNlAlertDetailModal(
                               ),
                               if (item.startAt != null)
                                 Text(
-                                  _formatFullDateTime(item.startAt!),
+                                  formatDutchDateTimeFull(item.startAt!),
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -177,7 +177,7 @@ Future<void> showNlAlertDetailModal(
                           if (item.stopAt != null) ...[
                             const SizedBox(height: 4),
                             Text(
-                              'Geldig t/m ${_formatFullDateTime(item.stopAt!)}',
+                              'Geldig t/m ${formatDutchDateTimeFull(item.stopAt!)}',
                               style: theme.textTheme.labelSmall,
                             ),
                           ],
@@ -218,15 +218,10 @@ String _stepBadgeLabel({
   return 'UPDATE $index';
 }
 
-String _formatFullDateTime(DateTime dt) {
-  final local = dt.toLocal();
-  return '${formatDutchDate(local)} om ${formatHourMinute(local)}';
-}
-
-String? _resolveLocationLabel(LatLng? center, List<ParaatPlace> places) {
+String? _resolveLocationLabel(LatLng? center, List<IkRedMePlace> places) {
   if (center == null) return null;
 
-  ParaatPlace? nearestPlace;
+  IkRedMePlace? nearestPlace;
   var bestKm = double.infinity;
   final cosLat = math.cos(center.latitude * math.pi / 180.0);
 
@@ -241,7 +236,7 @@ String? _resolveLocationLabel(LatLng? center, List<ParaatPlace> places) {
     }
   }
 
-  final region = ParaatRadioStations.detectByLocation(
+  final region = IkRedMeRadioStations.detectByLocation(
     center.latitude,
     center.longitude,
   );

@@ -10,7 +10,7 @@ Future<void> launchExternalUrl(BuildContext context, String url) async {
   if (uri == null) return;
   final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
   if (!launched && context.mounted) {
-    showParaatSnackBar(context, 'Kon link niet openen: $url');
+    showIkRedMeSnackBar(context, 'Kon link niet openen: $url');
   }
 }
 
@@ -21,7 +21,7 @@ Future<void> launchPhoneCall(BuildContext context, String phoneNumber) async {
   final uri = Uri(scheme: 'tel', path: cleaned);
   final launched = await launchUrl(uri);
   if (!launched && context.mounted) {
-    showParaatSnackBar(context, 'Kon telefoonnummer niet bellen: $phoneNumber');
+    showIkRedMeSnackBar(context, 'Kon telefoonnummer niet bellen: $phoneNumber');
   }
 }
 
@@ -67,7 +67,7 @@ Future<void> launchExternalNavigation(
     mode: LaunchMode.externalApplication,
   );
   if (!launched && context.mounted) {
-    showParaatSnackBar(
+    showIkRedMeSnackBar(
       context,
       'Geen externe navigatie-app beschikbaar op dit toestel.',
     );

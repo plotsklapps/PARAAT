@@ -13,21 +13,22 @@ import '../../modals/map_poi_detail_modal.dart';
 import '../../modals/map_route_steps_modal/map_route_steps_modal.dart';
 import '../../modals/nl_alert_detail_modal/nl_alert_detail_modal.dart';
 import '../../modals/update_center_modal/update_center_modal.dart';
+import '../../models/ikredme_place.dart';
 import '../../models/nl_alert.dart';
-import '../../models/paraat_place.dart';
 import '../../models/routing_models.dart';
 import '../../services/location/compass_service.dart';
-import '../../services/location/pdok_location_service.dart';
 import '../../services/maps/map_download_service.dart';
 import '../../services/maps/pmtiles_reader.dart';
 import '../../services/maps/pmtiles_tile_provider.dart';
-import '../../services/storage/paraat_storage.dart';
-import '../../state/paraat_app_state.dart';
-import '../../state/paraat_scope.dart';
+import '../../services/storage/ikredme_storage.dart';
+import '../../state/ikredme_app_state.dart';
+import '../../state/ikredme_scope.dart';
 import '../../utils/external_launcher.dart';
 import '../../utils/ui_helpers.dart';
-import '../../widgets/paraat_inline_loading_banner.dart';
-import '../../widgets/paraat_loading_view.dart';
+import '../../widgets/ikredme_inline_loading_banner.dart';
+import '../../widgets/ikredme_loading_view.dart';
+import 'map_marker_builder.dart';
+import 'map_route_controller.dart';
 import 'widgets/basic_map_upgrade_banner.dart';
 import 'widgets/distance_estimate_card.dart';
 import 'widgets/map_compass_overlay.dart';
@@ -51,12 +52,12 @@ class MapScreen extends StatefulWidget {
 class _MapScreenState extends State<MapScreen> {
   final MapController _mapController = MapController();
   final TextEditingController _searchController = TextEditingController();
-  final PdokLocationService _locationService = PdokLocationService();
+  final MapRouteController _route = MapRouteController();
   final MapDownloadService _mapDownloadService = MapDownloadService();
-  final ParaatCompassService _compassService = ParaatCompassService();
+  final IkRedMeCompassService _compassService = IkRedMeCompassService();
   final Distance _distanceCalc = const Distance();
 
-  ParaatStorageSource? _loadedStorage;
+  IkRedMeStorageSource? _loadedStorage;
   int _loadedMapRevision = -1;
   PmtilesReader? _reader;
   PmtilesTileProvider? _tileProvider;
@@ -69,22 +70,13 @@ class _MapScreenState extends State<MapScreen> {
   bool _forceOfflineMap = false;
   bool _dismissedBasicMapBanner = false;
 
-  double _currentZoom = ParaatConstants.defaultMapZoom;
+  double _currentZoom = IkRedMeConstants.defaultMapZoom;
   double _mapRotation = 0;
   LatLng _currentCenter = const LatLng(
-    ParaatConstants.defaultCenterLat,
-    ParaatConstants.defaultCenterLng,
+    IkRedMeConstants.defaultCenterLat,
+    IkRedMeConstants.defaultCenterLng,
   );
   LatLngBounds? _visibleBounds;
-
-  // Zoeken (lokaal + live PDOK Locatieserver NL)
-  String _placeQuery = '';
-  List<ParaatPlace> _onlineSearchHits = const [];
-  bool _searchingOnline = false;
-  Timer? _searchDebounce;
-  final Set<EmergencyPoiKind> _enabledPoiKinds = EmergencyPoiKind.values
-      .toSet();
-  ParaatPlace? _selectedPlace;
 
   // Live GPS ("Waar ben ik nu?") & Kompas
   LatLng? _gpsPosition;
@@ -97,22 +89,23 @@ class _MapScreenState extends State<MapScreen> {
   String? _gpsStatusMessage;
   StreamSubscription<Position>? _gpsSub;
   StreamSubscription<double>? _compassSub;
-  final ValueNotifier<ParaatCompassSnapshot> _compassSheetNotifier =
-      ValueNotifier<ParaatCompassSnapshot>(const ParaatCompassSnapshot());
+  final ValueNotifier<IkRedMeCompassSnapshot> _compassSheetNotifier =
+      ValueNotifier<IkRedMeCompassSnapshot>(const IkRedMeCompassSnapshot());
 
   double? get _effectiveHeading => _deviceHeading ?? _gpsHeading;
 
   void _syncCompassSheetState() {
-    final targetBearing = (_gpsPosition != null && _pointTo != null)
+    final pointTo = _route.pointTo;
+    final targetBearing = (_gpsPosition != null && pointTo != null)
         ? normalizeHeadingDegrees(
-            _distanceCalc.bearing(_gpsPosition!, _pointTo!),
+            _distanceCalc.bearing(_gpsPosition!, pointTo),
           )
         : null;
-    final targetDistance = (_gpsPosition != null && _pointTo != null)
-        ? _distanceCalc.as(LengthUnit.Meter, _gpsPosition!, _pointTo!)
+    final targetDistance = (_gpsPosition != null && pointTo != null)
+        ? _distanceCalc.as(LengthUnit.Meter, _gpsPosition!, pointTo)
         : null;
 
-    _compassSheetNotifier.value = ParaatCompassSnapshot(
+    _compassSheetNotifier.value = IkRedMeCompassSnapshot(
       deviceHeadingDegrees: _effectiveHeading,
       mapRotationDegrees: _mapRotation,
       gpsPosition: _gpsPosition,
@@ -120,7 +113,7 @@ class _MapScreenState extends State<MapScreen> {
       locatingGps: _locatingGps,
       trackingGps: _trackingGps,
       gpsStatusMessage: _gpsStatusMessage,
-      targetLabel: _pointToLabel.isEmpty ? null : _pointToLabel,
+      targetLabel: _route.pointToLabel.isEmpty ? null : _route.pointToLabel,
       targetBearingDegrees: targetBearing,
       targetDistanceMeters: targetDistance,
     );
@@ -136,26 +129,10 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
-  // A-naar-B Routeberekening (online via OpenRouteService, offline directe schatting)
-  bool _distancePanelOpen = false;
-  RouteTravelMode _travelMode = RouteTravelMode.car;
-  LatLng? _pointFrom;
-  String _pointFromLabel = '';
-  LatLng? _pointTo;
-  String _pointToLabel = '';
-  RoutePickTarget _pickTarget = RoutePickTarget.none;
-  bool _calculatingRoute = false;
-  ParaatDistanceEstimate? _activeEstimate;
-
-  // Vrij afstand meten over meerdere punten
-  bool _measureMode = false;
-  final List<LatLng> _measurePoints = [];
-  NlAlertItem? _highlightedNlAlert;
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final appState = ParaatScope.of(context);
+    final appState = IkRedMeScope.of(context);
     final library = appState.library;
     final updates = appState.updates;
     final navigation = appState.navigation;
@@ -195,12 +172,9 @@ class _MapScreenState extends State<MapScreen> {
 
   void _focusNlAlert(NlAlertItem alert) {
     final center = alert.centerPoint;
-    setState(() {
-      _highlightedNlAlert = alert;
-      _selectedPlace = null;
-    });
+    _route.setHighlightedNlAlert(alert);
     if (center == null) return;
-    final onlinePdok = _isUsingOnlinePdok(ParaatScope.of(context));
+    final onlinePdok = _isUsingOnlinePdok(IkRedMeScope.read(context));
     final maxZoom = onlinePdok
         ? 19.0
         : (_reader?.header.maxZoom.toDouble() ?? 13.0);
@@ -210,7 +184,7 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
-  Future<void> _loadPmtiles(ParaatAppState appState) async {
+  Future<void> _loadPmtiles(IkRedMeAppState appState) async {
     final oldReader = _reader;
     setState(() {
       _loadingMap = true;
@@ -223,7 +197,6 @@ class _MapScreenState extends State<MapScreen> {
     await oldReader?.close();
 
     try {
-      // 1. Gebruik eerst een lokaal gedownloade uitgebreide Nederland-kaart (GitHub Releases)
       final downloaded = await _mapDownloadService.openLocalDownloadedMap();
       if (downloaded != null) {
         try {
@@ -244,7 +217,6 @@ class _MapScreenState extends State<MapScreen> {
         }
       }
 
-      // 2. Fallback: ingebouwde offline kaart van Nederland
       final cfg = appState.library.manifest?.mapConfig;
       final path = cfg?.pmtilesPath ?? '04_Kaarten/nederland_offline.pmtiles';
       final raf = await appState.library.storage.openRandomAccess(path);
@@ -278,45 +250,23 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   void dispose() {
-    _searchDebounce?.cancel();
     unawaited(_gpsSub?.cancel());
     unawaited(_compassSub?.cancel());
     _compassSheetNotifier.dispose();
     unawaited(_reader?.close());
-    _locationService.dispose();
+    _route.dispose();
     _mapDownloadService.dispose();
     _searchController.dispose();
     _mapController.dispose();
     super.dispose();
   }
 
-  bool _isUsingOnlinePdok(ParaatAppState appState) {
+  bool _isUsingOnlinePdok(IkRedMeAppState appState) {
     return !_forceOfflineMap && appState.live.isOnline != false;
   }
 
-  void _onSearchChanged(String value, ParaatAppState appState) {
-    setState(() => _placeQuery = value);
-    _searchDebounce?.cancel();
-    if (value.trim().length < 3 || appState.live.isOnline == false) {
-      setState(() {
-        _onlineSearchHits = const [];
-        _searchingOnline = false;
-      });
-      return;
-    }
-    setState(() => _searchingOnline = true);
-    _searchDebounce = Timer(const Duration(milliseconds: 300), () async {
-      final hits = await _locationService.searchNetherlandsOnline(value);
-      if (!mounted || _placeQuery.trim() != value.trim()) return;
-      setState(() {
-        _onlineSearchHits = hits;
-        _searchingOnline = false;
-      });
-    });
-  }
-
-  void _focusPlace(ParaatPlace place) {
-    final appState = ParaatScope.of(context);
+  void _focusPlace(IkRedMePlace place) {
+    final appState = IkRedMeScope.read(context);
     final onlinePdok = _isUsingOnlinePdok(appState);
     final maxZ = onlinePdok
         ? 19.0
@@ -327,46 +277,31 @@ class _MapScreenState extends State<MapScreen> {
     );
     final target = LatLng(place.lat, place.lng);
 
-    if (_pickTarget != RoutePickTarget.none) {
-      final isFrom = _pickTarget == RoutePickTarget.from;
-      setState(() {
-        if (isFrom) {
-          _pointFrom = target;
-          _pointFromLabel = place.name;
-        } else {
-          _pointTo = target;
-          _pointToLabel = place.name;
-        }
-        _pickTarget = RoutePickTarget.none;
-        _placeQuery = '';
-        _onlineSearchHits = const [];
-        _searchController.clear();
-      });
+    if (_route.pickTarget != RoutePickTarget.none) {
+      _route.applyPickedPoint(target, place.name);
+      _searchController.clear();
       _moveMapSafe(target, targetZoom);
       unawaited(_updateEstimate());
       return;
     }
 
-    setState(() {
-      _selectedPlace = place;
-      _placeQuery = '';
-      _onlineSearchHits = const [];
-      _searchController.clear();
-    });
+    _route.selectPlace(place);
+    _route.clearSearch();
+    _searchController.clear();
     _moveMapSafe(target, targetZoom);
     if (place.isEmergencyPoi) {
       _openPoiDetailSheet(place);
     }
   }
 
-  void _openPoiDetailSheet(ParaatPlace place) {
+  void _openPoiDetailSheet(IkRedMePlace place) {
     unawaited(
       showMapPoiDetailSheet(
         context,
         place: place,
         gpsPosition: _gpsPosition,
         onCalculateDistance: (mode) {
-          setState(() => _travelMode = mode);
+          _route.setTravelMode(mode);
           unawaited(_calculateDistanceToPlace(place));
         },
       ),
@@ -376,40 +311,23 @@ class _MapScreenState extends State<MapScreen> {
   Future<void> _setFromGps() async {
     final pos = await _locateMe(moveCamera: false);
     if (pos == null || !mounted) return;
-    setState(() {
-      _pointFrom = pos;
-      _pointFromLabel = 'Mijn GPS-locatie';
-      _pickTarget = RoutePickTarget.none;
-    });
+    _route.setPointFrom(pos, 'Mijn GPS-locatie');
     await _updateEstimate();
   }
 
-  Future<void> _calculateDistanceToPlace(ParaatPlace place) async {
-    setState(() {
-      _distancePanelOpen = true;
-      _measureMode = false;
-      _measurePoints.clear();
-      _selectedPlace = null;
-      _pointTo = LatLng(place.lat, place.lng);
-      _pointToLabel = place.name;
-    });
+  Future<void> _calculateDistanceToPlace(IkRedMePlace place) async {
+    _route.prepareRouteToPlace(place);
 
-    if (_pointFrom == null) {
+    if (_route.pointFrom == null) {
       if (_gpsPosition != null) {
-        setState(() {
-          _pointFrom = _gpsPosition;
-          _pointFromLabel = 'Mijn GPS-locatie';
-        });
+        _route.setPointFrom(_gpsPosition!, 'Mijn GPS-locatie');
       } else {
         final gps = await _locateMe(moveCamera: false, quiet: true);
         if (gps != null && mounted) {
-          setState(() {
-            _pointFrom = gps;
-            _pointFromLabel = 'Mijn GPS-locatie';
-          });
+          _route.setPointFrom(gps, 'Mijn GPS-locatie');
         } else if (mounted) {
-          setState(() => _pickTarget = RoutePickTarget.from);
-          showParaatSnackBar(
+          _route.setPickTarget(RoutePickTarget.from);
+          showIkRedMeSnackBar(
             context,
             'Kies startpunt (A) via de zoekbalk of tik op de kaart.',
           );
@@ -421,54 +339,25 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Future<void> _updateEstimate() async {
-    final from = _pointFrom;
-    final to = _pointTo;
-    if (from == null || to == null) return;
-
-    final appState = ParaatScope.of(context);
-    setState(() => _calculatingRoute = true);
-    try {
-      final estimate = await _locationService.calculateRoute(
-        from: from,
-        to: to,
-        mode: _travelMode,
-        fromLabel: _pointFromLabel.isEmpty ? 'Startpunt A' : _pointFromLabel,
-        toLabel: _pointToLabel.isEmpty ? 'Bestemming B' : _pointToLabel,
-        allowOnline: _isUsingOnlinePdok(appState),
+    final appState = IkRedMeScope.read(context);
+    final estimate = await _route.calculateRoute(
+      allowOnline: _isUsingOnlinePdok(appState),
+    );
+    if (!mounted || estimate == null) return;
+    _syncCompassSheetState();
+    if (_isMapReady) {
+      final bounds = LatLngBounds.fromPoints(estimate.points);
+      _mapController.fitCamera(
+        CameraFit.bounds(
+          bounds: bounds,
+          padding: const EdgeInsets.fromLTRB(48, 220, 48, 170),
+        ),
       );
-      if (!mounted) return;
-      setState(() {
-        _activeEstimate = estimate;
-        _calculatingRoute = false;
-      });
-      _syncCompassSheetState();
-      _fitEstimateOnMap(estimate);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _calculatingRoute = false);
     }
   }
 
-  void _fitEstimateOnMap(ParaatDistanceEstimate estimate) {
-    if (!_isMapReady) return;
-    final bounds = LatLngBounds.fromPoints(estimate.points);
-    _mapController.fitCamera(
-      CameraFit.bounds(
-        bounds: bounds,
-        padding: const EdgeInsets.fromLTRB(48, 220, 48, 170),
-      ),
-    );
-  }
-
   void _clearEstimate() {
-    setState(() {
-      _pointFrom = null;
-      _pointTo = null;
-      _pointFromLabel = '';
-      _pointToLabel = '';
-      _activeEstimate = null;
-      _pickTarget = RoutePickTarget.none;
-    });
+    _route.clearEstimate();
     _syncCompassSheetState();
   }
 
@@ -483,7 +372,7 @@ class _MapScreenState extends State<MapScreen> {
           if (_isMapReady) {
             _mapController.rotate(0);
           }
-          showParaatSnackBar(context, 'Kaart teruggezet op Noord.');
+          showIkRedMeSnackBar(context, 'Kaart teruggezet op Noord.');
         },
       ),
     );
@@ -495,9 +384,7 @@ class _MapScreenState extends State<MapScreen> {
       const msg = 'GPS/Locatieservices staan uit op dit apparaat.';
       _gpsStatusMessage = msg;
       _syncCompassSheetState();
-      if (!quiet && mounted) {
-        showParaatSnackBar(context, msg);
-      }
+      if (!quiet && mounted) showIkRedMeSnackBar(context, msg);
       return false;
     }
 
@@ -511,9 +398,7 @@ class _MapScreenState extends State<MapScreen> {
           'Locatietoestemming geweigerd. De kaart werkt ook zonder GPS.';
       _gpsStatusMessage = msg;
       _syncCompassSheetState();
-      if (!quiet && mounted) {
-        showParaatSnackBar(context, msg);
-      }
+      if (!quiet && mounted) showIkRedMeSnackBar(context, msg);
       return false;
     }
     return true;
@@ -528,17 +413,16 @@ class _MapScreenState extends State<MapScreen> {
     setState(() {
       _gpsPosition = point;
       _gpsAccuracyMeters = pos.accuracy > 0 ? pos.accuracy : null;
-      if (movingHeading != null) {
-        _gpsHeading = movingHeading;
-      }
+      if (movingHeading != null) _gpsHeading = movingHeading;
     });
     if (mounted) {
-      ParaatScope.read(context).location
-          .updateLocation(pos.latitude, pos.longitude);
+      IkRedMeScope.read(
+        context,
+      ).location.updateLocation(pos.latitude, pos.longitude);
     }
     _syncCompassSheetState();
     if (moveCamera && mounted) {
-      final onlinePdok = _isUsingOnlinePdok(ParaatScope.of(context));
+      final onlinePdok = _isUsingOnlinePdok(IkRedMeScope.read(context));
       final maxZ = onlinePdok
           ? 19.0
           : (_reader?.header.maxZoom.toDouble() ?? 9.0);
@@ -554,7 +438,7 @@ class _MapScreenState extends State<MapScreen> {
     if (_trackingGps) {
       if (!_followGps && _gpsPosition != null) {
         setState(() => _followGps = true);
-        final onlinePdok = _isUsingOnlinePdok(ParaatScope.of(context));
+        final onlinePdok = _isUsingOnlinePdok(IkRedMeScope.read(context));
         final maxZ = onlinePdok
             ? 19.0
             : (_reader?.header.maxZoom.toDouble() ?? 9.0);
@@ -595,15 +479,10 @@ class _MapScreenState extends State<MapScreen> {
               accuracy: LocationAccuracy.high,
               distanceFilter: 3,
             ),
-          ).listen(
-            (update) {
-              if (!mounted) return;
-              _applyGpsPosition(update, moveCamera: _followGps);
-            },
-            onError: (_) {
-              // Houd laatst bekende GPS-positie zichtbaar bij tijdelijk wegvallen signaal.
-            },
-          );
+          ).listen((update) {
+            if (!mounted) return;
+            _applyGpsPosition(update, moveCamera: _followGps);
+          }, onError: (_) {});
 
       if (!mounted) return;
       setState(() {
@@ -612,7 +491,7 @@ class _MapScreenState extends State<MapScreen> {
         _gpsStatusMessage = null;
       });
       _syncCompassSheetState();
-      showParaatSnackBar(
+      showIkRedMeSnackBar(
         context,
         'Live GPS actief — je positie en looprichting bewegen mee op de kaart.',
       );
@@ -621,9 +500,7 @@ class _MapScreenState extends State<MapScreen> {
           'Kon GPS-locatie niet bepalen (buiten ontvangst of geen GPS-ontvanger).';
       _gpsStatusMessage = msg;
       _syncCompassSheetState();
-      if (mounted) {
-        showParaatSnackBar(context, msg);
-      }
+      if (mounted) showIkRedMeSnackBar(context, msg);
     } finally {
       if (mounted) {
         setState(() => _locatingGps = false);
@@ -642,7 +519,7 @@ class _MapScreenState extends State<MapScreen> {
       _gpsStatusMessage = null;
     });
     _syncCompassSheetState();
-    showParaatSnackBar(context, 'Live GPS-volgen gestopt.');
+    showIkRedMeSnackBar(context, 'Live GPS-volgen gestopt.');
   }
 
   Future<LatLng?> _locateMe({
@@ -666,7 +543,7 @@ class _MapScreenState extends State<MapScreen> {
       if (!mounted) return null;
       _applyGpsPosition(pos, moveCamera: moveCamera);
       if (!quiet) {
-        showParaatSnackBar(
+        showIkRedMeSnackBar(
           context,
           'GPS-positie gevonden (${pos.latitude.toStringAsFixed(4)}, ${pos.longitude.toStringAsFixed(4)})',
         );
@@ -677,9 +554,7 @@ class _MapScreenState extends State<MapScreen> {
           'Kon GPS-locatie niet bepalen (buiten ontvangst of geen GPS-ontvanger).';
       _gpsStatusMessage = msg;
       _syncCompassSheetState();
-      if (!quiet && mounted) {
-        showParaatSnackBar(context, msg);
-      }
+      if (!quiet && mounted) showIkRedMeSnackBar(context, msg);
       return null;
     } finally {
       if (mounted) {
@@ -689,188 +564,27 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
-  double _totalMeasuredMeters() {
-    if (_measurePoints.length < 2) return 0;
-    var total = 0.0;
-    for (var i = 0; i < _measurePoints.length - 1; i++) {
-      total += _distanceCalc.as(
-        LengthUnit.Meter,
-        _measurePoints[i],
-        _measurePoints[i + 1],
-      );
-    }
-    return total;
-  }
-
-  List<Marker> _buildMarkers(
-    List<ParaatPlace> emergencyPois,
-    ColorScheme scheme,
-  ) {
-    final bounds = _visibleBounds;
-    final singleCategoryFocused = _enabledPoiKinds.length == 1;
-    final maxMarkersOnScreen = _currentZoom >= 12.0
-        ? 350
-        : (_currentZoom >= 9.5 ? 200 : 120);
-
-    final displayedPois = <ParaatPlace>[];
-    for (final place in emergencyPois) {
-      final kind = place.emergencyKind;
-      if (kind == null || !_enabledPoiKinds.contains(kind)) continue;
-      if (!singleCategoryFocused && _currentZoom < kind.minOverviewZoom) {
-        continue;
-      }
-      if (bounds != null && !bounds.contains(LatLng(place.lat, place.lng))) {
-        continue;
-      }
-      displayedPois.add(place);
-      if (displayedPois.length >= maxMarkersOnScreen) break;
-    }
-
-    return <Marker>[
-      for (final place in displayedPois)
-        Marker(
-          point: LatLng(place.lat, place.lng),
-          width: _selectedPlace == place ? 42 : (_currentZoom >= 11 ? 34 : 28),
-          height: _selectedPlace == place ? 42 : (_currentZoom >= 11 ? 34 : 28),
-          child: GestureDetector(
-            onTap: () {
-              if (_pickTarget != RoutePickTarget.none) {
-                _focusPlace(place);
-              } else {
-                setState(() => _selectedPlace = place);
-                _openPoiDetailSheet(place);
-              }
-            },
-            child: Tooltip(
-              message: '${place.name} (${place.kindLabel})',
-              child: Container(
-                decoration: BoxDecoration(
-                  color: place.kindColorFor(scheme),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: scheme.surface, width: 2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: scheme.shadow.withValues(alpha: 0.45),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  place.kindIcon,
-                  size: _selectedPlace == place
-                      ? 22
-                      : (_currentZoom >= 11 ? 18 : 14),
-                  color: scheme.onPrimary,
-                ),
-              ),
-            ),
-          ),
-        ),
-      if (_pointFrom != null)
-        _buildPinMarker(_pointFrom!, 'A', paraatSuccessColor(scheme), scheme),
-      if (_pointTo != null)
-        _buildPinMarker(_pointTo!, 'B', scheme.primary, scheme),
-      if (_gpsPosition != null)
-        Marker(
-          point: _gpsPosition!,
-          width: 56,
-          height: 56,
-          child: LiveGpsMarkerWidget(headingDegrees: _effectiveHeading),
-        ),
-      for (var i = 0; i < _measurePoints.length; i++)
-        Marker(
-          point: _measurePoints[i],
-          width: 24,
-          height: 24,
-          child: Container(
-            decoration: BoxDecoration(
-              color: scheme.primary,
-              shape: BoxShape.circle,
-              border: Border.all(color: scheme.surface, width: 2),
-            ),
-            child: Center(
-              child: Text(
-                '${i + 1}',
-                style: TextStyle(
-                  color: scheme.onPrimary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ),
-        ),
-    ];
-  }
-
-  Marker _buildPinMarker(
-    LatLng point,
-    String letter,
-    Color color,
-    ColorScheme scheme,
-  ) {
-    return Marker(
-      point: point,
-      width: 36,
-      height: 36,
-      child: Container(
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: Border.all(color: scheme.surface, width: 2.5),
-          boxShadow: [
-            BoxShadow(
-              color: scheme.shadow.withValues(alpha: 0.54),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Center(
-          child: Text(
-            letter,
-            style: TextStyle(
-              color: scheme.onPrimary,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   void _handleMapTap(LatLng latLng) {
-    if (_pickTarget != RoutePickTarget.none) {
+    if (_route.pickTarget != RoutePickTarget.none) {
       final coordLabel =
           '${latLng.latitude.toStringAsFixed(3)}, ${latLng.longitude.toStringAsFixed(3)}';
-      final isFrom = _pickTarget == RoutePickTarget.from;
-      setState(() {
-        if (isFrom) {
-          _pointFrom = latLng;
-          _pointFromLabel = coordLabel;
-        } else {
-          _pointTo = latLng;
-          _pointToLabel = coordLabel;
-        }
-        _pickTarget = RoutePickTarget.none;
-      });
+      _route.applyPickedPoint(latLng, coordLabel);
       unawaited(_updateEstimate());
-    } else if (_measureMode) {
-      setState(() => _measurePoints.add(latLng));
-    } else if (_selectedPlace != null) {
-      setState(() => _selectedPlace = null);
+    } else if (_route.measureMode) {
+      _route.addMeasurePoint(latLng);
+    } else if (_route.selectedPlace != null) {
+      _route.selectPlace(null);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final appState = ParaatScope.of(context);
+    final appState = IkRedMeScope.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
     if (_loadingMap) {
-      return const ParaatLoadingView(message: 'Kaart van Nederland openen...');
+      return const IkRedMeLoadingView(message: 'Kaart van Nederland openen...');
     }
 
     if (_mapError != null || _tileProvider == null || _reader == null) {
@@ -903,415 +617,373 @@ class _MapScreenState extends State<MapScreen> {
     final minZoom = _reader!.header.minZoom.toDouble();
     final maxZoom = onlinePdok ? 19.0 : _reader!.header.maxZoom.toDouble();
 
-    final queryLower = _placeQuery.trim().toLowerCase();
-    final localMatches = queryLower.isEmpty
-        ? const <ParaatPlace>[]
-        : appState.library.places
-              .where((p) => p.matchesQuery(queryLower))
-              .take(6)
-              .toList();
-    final combinedSearchHits = <ParaatPlace>[
-      ...localMatches,
-      ..._onlineSearchHits.where(
-        (online) => !localMatches.any(
-          (l) => l.name.toLowerCase() == online.name.toLowerCase(),
-        ),
-      ),
-    ].take(8).toList();
+    return ListenableBuilder(
+      listenable: _route,
+      builder: (context, _) {
+        final combinedSearchHits = _route.combinedSearchHits(
+          appState.library.places,
+        );
+        final visibleMarkers = MapMarkerBuilder.buildMarkers(
+          emergencyPois: appState.library.emergencyPois,
+          enabledPoiKinds: _route.enabledPoiKinds,
+          visibleBounds: _visibleBounds,
+          currentZoom: _currentZoom,
+          selectedPlace: _route.selectedPlace,
+          pointFrom: _route.pointFrom,
+          pointTo: _route.pointTo,
+          gpsPosition: _gpsPosition,
+          effectiveHeading: _effectiveHeading,
+          measurePoints: _route.measurePoints,
+          scheme: scheme,
+          onTapPlace: (place) {
+            if (_route.pickTarget != RoutePickTarget.none) {
+              _focusPlace(place);
+            } else {
+              _route.selectPlace(place);
+              _openPoiDetailSheet(place);
+            }
+          },
+        );
+        final nlAlertPolygons = MapMarkerBuilder.buildNlAlertPolygons(
+          activeNlAlerts: appState.live.activeNlAlerts,
+          highlightedAlert: _route.highlightedNlAlert,
+          scheme: scheme,
+        );
+        final scaleBar = computeMapScaleBar(
+          latitude: _currentCenter.latitude,
+          zoom: _currentZoom,
+        );
+        final activeEstimate = _route.activeEstimate;
+        final hasRouteCard = activeEstimate != null && !_route.measureMode;
+        final hasBottomCard =
+            _route.selectedPlace != null || _route.measureMode || hasRouteCard;
+        final bottomOverlayOffset = hasRouteCard
+            ? 162.0
+            : (hasBottomCard ? 128.0 : 20.0);
+        final pointTo = _route.pointTo;
+        final targetBearing = (_gpsPosition != null && pointTo != null)
+            ? normalizeHeadingDegrees(
+                _distanceCalc.bearing(_gpsPosition!, pointTo),
+              )
+            : null;
+        final targetDistance = (_gpsPosition != null && pointTo != null)
+            ? _distanceCalc.as(LengthUnit.Meter, _gpsPosition!, pointTo)
+            : null;
 
-    final visibleMarkers = _buildMarkers(
-      appState.library.emergencyPois,
-      scheme,
-    );
-    final nlAlertPolygons = <Polygon>[
-      for (final alert in {
-        ...appState.live.activeNlAlerts,
-        ?_highlightedNlAlert,
-      })
-        if (alert.polygon.length >= 3)
-          Polygon(
-            points: alert.polygon,
-            color: scheme.error.withValues(alpha: 0.24),
-            borderColor: scheme.error,
-            borderStrokeWidth: 2.5,
-          ),
-    ];
-    final scaleBar = computeMapScaleBar(
-      latitude: _currentCenter.latitude,
-      zoom: _currentZoom,
-    );
-    final hasRouteCard = _activeEstimate != null && !_measureMode;
-    final hasBottomCard =
-        _selectedPlace != null || _measureMode || hasRouteCard;
-    final bottomOverlayOffset = hasRouteCard
-        ? 162.0
-        : (hasBottomCard ? 128.0 : 20.0);
-    final targetBearing = (_gpsPosition != null && _pointTo != null)
-        ? normalizeHeadingDegrees(
-            _distanceCalc.bearing(_gpsPosition!, _pointTo!),
-          )
-        : null;
-    final targetDistance = (_gpsPosition != null && _pointTo != null)
-        ? _distanceCalc.as(LengthUnit.Meter, _gpsPosition!, _pointTo!)
-        : null;
-
-    return Stack(
-      children: [
-        FlutterMap(
-          mapController: _mapController,
-          options: MapOptions(
-            initialCenter: _currentCenter,
-            initialZoom: _currentZoom,
-            minZoom: minZoom,
-            maxZoom: maxZoom,
-            backgroundColor: scheme.surfaceContainerLowest,
-            onMapReady: () {
-              _isMapReady = true;
-              _mapController.move(_currentCenter, _currentZoom);
-            },
-            onPositionChanged: (camera, hasGesture) {
-              setState(() {
-                _currentZoom = camera.zoom;
-                _currentCenter = camera.center;
-                _visibleBounds = camera.visibleBounds;
-                _mapRotation = camera.rotation;
-                if (hasGesture && _followGps) {
-                  _followGps = false;
-                }
-              });
-              _syncCompassSheetState();
-            },
-            onTap: (_, latLng) => _handleMapTap(latLng),
-          ),
+        return Stack(
           children: [
-            // Basis: lokale offline PMTiles kaart van Nederland (altijd geladen als onderlaag)
-            TileLayer(
-              urlTemplate: 'pmtiles://{z}/{x}/{y}',
-              tileProvider: _tileProvider!,
-              minZoom: minZoom,
-              maxZoom: _reader!.header.maxZoom.toDouble(),
-              minNativeZoom: _reader!.header.minZoom,
-              maxNativeZoom: _reader!.header.maxZoom,
-            ),
-            // Wanneer online (en niet geforceerd offline): officiële Kadaster PDOK BRT-Achtergrondkaart
-            if (onlinePdok)
-              TileLayer(
-                urlTemplate: ParaatConstants.pdokBrtTileUrl,
-                userAgentPackageName: ParaatConstants.packageName,
+            FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: _currentCenter,
+                initialZoom: _currentZoom,
                 minZoom: minZoom,
-                maxZoom: 19,
+                maxZoom: maxZoom,
+                backgroundColor: scheme.surfaceContainerLowest,
+                onMapReady: () {
+                  _isMapReady = true;
+                  _mapController.move(_currentCenter, _currentZoom);
+                },
+                onPositionChanged: (camera, hasGesture) {
+                  setState(() {
+                    _currentZoom = camera.zoom;
+                    _currentCenter = camera.center;
+                    _visibleBounds = camera.visibleBounds;
+                    _mapRotation = camera.rotation;
+                    if (hasGesture && _followGps) _followGps = false;
+                  });
+                  _syncCompassSheetState();
+                },
+                onTap: (_, latLng) => _handleMapTap(latLng),
               ),
-            if (nlAlertPolygons.isNotEmpty)
-              PolygonLayer(polygons: nlAlertPolygons),
-            if (_gpsPosition != null && _gpsAccuracyMeters != null)
-              CircleLayer(
-                circles: [
-                  CircleMarker(
-                    point: _gpsPosition!,
-                    radius: _gpsAccuracyMeters!.clamp(6.0, 250.0),
-                    useRadiusInMeter: true,
-                    color: scheme.tertiary.withValues(alpha: 0.16),
-                    borderColor: scheme.tertiary.withValues(alpha: 0.45),
-                    borderStrokeWidth: 1.5,
+              children: [
+                TileLayer(
+                  urlTemplate: 'pmtiles://{z}/{x}/{y}',
+                  tileProvider: _tileProvider!,
+                  minZoom: minZoom,
+                  maxZoom: _reader!.header.maxZoom.toDouble(),
+                  minNativeZoom: _reader!.header.minZoom,
+                  maxNativeZoom: _reader!.header.maxZoom,
+                ),
+                if (onlinePdok)
+                  TileLayer(
+                    urlTemplate: IkRedMeConstants.pdokBrtTileUrl,
+                    userAgentPackageName: IkRedMeConstants.packageName,
+                    minZoom: minZoom,
+                    maxZoom: 19,
                   ),
-                ],
-              ),
-            if (_activeEstimate != null && _activeEstimate!.points.length >= 2)
-              PolylineLayer(
-                polylines: [
-                  Polyline(
-                    points: _activeEstimate!.points,
-                    color: _activeEstimate!.isOfflineFallback
-                        ? scheme.onSecondaryContainer
-                        : scheme.onPrimaryContainer,
-                    strokeWidth: 9,
+                if (nlAlertPolygons.isNotEmpty)
+                  PolygonLayer(polygons: nlAlertPolygons),
+                if (_gpsPosition != null && _gpsAccuracyMeters != null)
+                  CircleLayer(
+                    circles: [
+                      CircleMarker(
+                        point: _gpsPosition!,
+                        radius: _gpsAccuracyMeters!.clamp(6.0, 250.0),
+                        useRadiusInMeter: true,
+                        color: scheme.tertiary.withValues(alpha: 0.16),
+                        borderColor: scheme.tertiary.withValues(alpha: 0.45),
+                        borderStrokeWidth: 1.5,
+                      ),
+                    ],
                   ),
-                  Polyline(
-                    points: _activeEstimate!.points,
-                    color: _activeEstimate!.isOfflineFallback
-                        ? scheme.secondary
-                        : scheme.primary,
-                    strokeWidth: 5,
+                if (activeEstimate != null && activeEstimate.points.length >= 2)
+                  PolylineLayer(
+                    polylines: MapMarkerBuilder.buildRoutePolylines(
+                      estimate: activeEstimate,
+                      scheme: scheme,
+                    ),
                   ),
-                ],
-              ),
-            if (_measurePoints.length >= 2)
-              PolylineLayer(
-                polylines: [
-                  Polyline(
-                    points: _measurePoints,
-                    color: scheme.tertiary,
-                    strokeWidth: 4,
+                if (_route.measurePoints.length >= 2)
+                  PolylineLayer(
+                    polylines: [
+                      Polyline(
+                        points: _route.measurePoints,
+                        color: scheme.tertiary,
+                        strokeWidth: 4,
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            MarkerLayer(markers: visibleMarkers),
-          ],
-        ),
+                MarkerLayer(markers: visibleMarkers),
+              ],
+            ),
 
-        // Bovenste zoekbalk, filters & A→B afstands-/tijdberekening
-        Positioned(
-          top: 10,
-          left: 12,
-          right: 12,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 680),
+            // Bovenste zoekbalk, filters & A→B afstands-/tijdberekening
+            Positioned(
+              top: 10,
+              left: 12,
+              right: 12,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      MapSearchBar(
+                        controller: _searchController,
+                        pickTarget: _route.pickTarget,
+                        onlinePdok: onlinePdok,
+                        searchingOnline: _route.searchingOnline,
+                        hasQuery: _route.placeQuery.isNotEmpty,
+                        onChanged: (v) => _route.onSearchChanged(
+                          v,
+                          isOffline: appState.live.isOnline == false,
+                        ),
+                        onClear: () {
+                          _searchController.clear();
+                          _route.clearSearch();
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      MapFilterBar(
+                        locatingGps: _locatingGps,
+                        trackingGps: _trackingGps,
+                        distancePanelOpen: _route.distancePanelOpen,
+                        onlinePdok: onlinePdok,
+                        usingDownloadedPmtiles: _usingDownloadedPmtiles,
+                        enabledPoiKinds: _route.enabledPoiKinds,
+                        measureMode: _route.measureMode,
+                        onToggleGps: _toggleOrRecenterGps,
+                        onToggleDistancePanel: _route.toggleDistancePanel,
+                        onToggleOfflineMap: () {
+                          setState(() {
+                            _forceOfflineMap = !_forceOfflineMap;
+                            if (!_isUsingOnlinePdok(appState) &&
+                                _currentZoom > _reader!.header.maxZoom) {
+                              _moveMapSafe(
+                                _currentCenter,
+                                _reader!.header.maxZoom.toDouble(),
+                              );
+                            }
+                          });
+                        },
+                        onTogglePoiKind: _route.togglePoiKind,
+                        onToggleMeasureMode: _route.toggleMeasureMode,
+                        onOpenLegend: () => showMapLegendModal(context),
+                      ),
+                      if (_route.highlightedNlAlert != null) ...[
+                        const SizedBox(height: 8),
+                        MapNlAlertBanner(
+                          alert: _route.highlightedNlAlert!,
+                          onTap: () => showNlAlertDetailModal(
+                            context,
+                            alert: _route.highlightedNlAlert!,
+                            allAlerts: appState.live.recentNlAlerts,
+                            places: appState.library.places,
+                          ),
+                          onDismiss: () => _route.setHighlightedNlAlert(null),
+                        ),
+                      ],
+                      if (!onlinePdok &&
+                          !_usingDownloadedPmtiles &&
+                          !_dismissedBasicMapBanner &&
+                          !_route.distancePanelOpen &&
+                          combinedSearchHits.isEmpty) ...[
+                        const SizedBox(height: 8),
+                        BasicMapUpgradeBanner(
+                          onDownload: () =>
+                              showIkRedMeUpdateCenterSheet(context),
+                          onDismiss: () =>
+                              setState(() => _dismissedBasicMapBanner = true),
+                        ),
+                      ],
+                      if (_route.searchingOnline &&
+                          combinedSearchHits.isEmpty) ...[
+                        const SizedBox(height: 6),
+                        const IkRedMeInlineLoadingBanner(
+                          message: 'Adressen zoeken via PDOK...',
+                        ),
+                      ],
+                      if (combinedSearchHits.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        MapSearchResultsCard(
+                          hits: combinedSearchHits,
+                          onSelectPlace: _focusPlace,
+                        ),
+                      ],
+                      if (_route.distancePanelOpen) ...[
+                        const SizedBox(height: 8),
+                        MapRoutePanel(
+                          pickTarget: _route.pickTarget,
+                          fromLabel: _route.pointFromLabel,
+                          toLabel: _route.pointToLabel,
+                          travelMode: _route.travelMode,
+                          locatingGps: _locatingGps,
+                          calculatingRoute: _route.calculatingRoute,
+                          hasClearableSelection: _route.hasClearableSelection,
+                          onPickFrom: () {
+                            _route.setPickTarget(RoutePickTarget.from);
+                            showIkRedMeSnackBar(
+                              context,
+                              'Zoek startpunt A of tik op de kaart.',
+                            );
+                          },
+                          onPickTo: () {
+                            _route.setPickTarget(RoutePickTarget.to);
+                            showIkRedMeSnackBar(
+                              context,
+                              'Zoek bestemming B of tik op de kaart.',
+                            );
+                          },
+                          onUseGpsAsFrom: _setFromGps,
+                          onModeChanged: (mode) {
+                            _route.setTravelMode(mode);
+                            unawaited(_updateEstimate());
+                          },
+                          onClear: _clearEstimate,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+            // Rechter kaartbediening (Waar ben ik nu / GPS, zoom, reset)
+            Positioned(
+              right: 12,
+              bottom: bottomOverlayOffset + 4,
+              child: MapZoomControls(
+                locatingGps: _locatingGps,
+                trackingGps: _trackingGps,
+                followingGps: _followGps,
+                onLocateGps: _toggleOrRecenterGps,
+                onZoomIn: () => _moveMapSafe(
+                  _currentCenter,
+                  math.min(maxZoom, _currentZoom + 1),
+                ),
+                onZoomOut: () => _moveMapSafe(
+                  _currentCenter,
+                  math.max(minZoom, _currentZoom - 1),
+                ),
+                onCenterNetherlands: () {
+                  final cfg = appState.library.manifest?.mapConfig;
+                  setState(() => _followGps = false);
+                  _moveMapSafe(
+                    LatLng(
+                      cfg?.centerLat ?? IkRedMeConstants.defaultCenterLat,
+                      cfg?.centerLng ?? IkRedMeConstants.defaultCenterLng,
+                    ),
+                    cfg?.defaultZoom ?? IkRedMeConstants.defaultMapZoom,
+                  );
+                },
+              ),
+            ),
+
+            // Kompas & schaalbalk linksonder
+            Positioned(
+              left: 12,
+              bottom: bottomOverlayOffset,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  MapSearchBar(
-                    controller: _searchController,
-                    pickTarget: _pickTarget,
-                    onlinePdok: onlinePdok,
-                    searchingOnline: _searchingOnline,
-                    hasQuery: _placeQuery.isNotEmpty,
-                    onChanged: (v) => _onSearchChanged(v, appState),
-                    onClear: () {
-                      _searchController.clear();
-                      setState(() {
-                        _placeQuery = '';
-                        _onlineSearchHits = const [];
-                        _searchingOnline = false;
-                      });
-                    },
+                  MapCompassOverlay(
+                    deviceHeadingDegrees: _effectiveHeading,
+                    mapRotationDegrees: _mapRotation,
+                    targetBearingDegrees: targetBearing,
+                    targetDistanceMeters: targetDistance,
+                    onTap: _openCompassSheet,
                   ),
                   const SizedBox(height: 8),
-                  MapFilterBar(
-                    locatingGps: _locatingGps,
-                    trackingGps: _trackingGps,
-                    distancePanelOpen: _distancePanelOpen,
-                    onlinePdok: onlinePdok,
-                    usingDownloadedPmtiles: _usingDownloadedPmtiles,
-                    enabledPoiKinds: _enabledPoiKinds,
-                    measureMode: _measureMode,
-                    onToggleGps: _toggleOrRecenterGps,
-                    onToggleDistancePanel: (v) {
-                      setState(() {
-                        _distancePanelOpen = v;
-                        if (v) {
-                          _measureMode = false;
-                          _measurePoints.clear();
-                        } else {
-                          _pickTarget = RoutePickTarget.none;
-                        }
-                      });
-                    },
-                    onToggleOfflineMap: () {
-                      setState(() {
-                        _forceOfflineMap = !_forceOfflineMap;
-                        if (!_isUsingOnlinePdok(appState) &&
-                            _currentZoom > _reader!.header.maxZoom) {
-                          _moveMapSafe(
-                            _currentCenter,
-                            _reader!.header.maxZoom.toDouble(),
-                          );
-                        }
-                      });
-                    },
-                    onTogglePoiKind: (kind, selected) => setState(() {
-                      if (selected) {
-                        _enabledPoiKinds.add(kind);
-                      } else {
-                        _enabledPoiKinds.remove(kind);
-                      }
-                    }),
-                    onToggleMeasureMode: (v) {
-                      setState(() {
-                        _measureMode = v;
-                        if (v) {
-                          _distancePanelOpen = false;
-                          _pickTarget = RoutePickTarget.none;
-                        } else {
-                          _measurePoints.clear();
-                        }
-                      });
-                    },
-                    onOpenLegend: () => showMapLegendModal(context),
+                  MapScaleBar(
+                    label: scaleBar.label,
+                    widthPx: scaleBar.widthPx,
+                    onTapAttribution: () => showMapLegendModal(context),
                   ),
-                  if (_highlightedNlAlert != null) ...[
-                    const SizedBox(height: 8),
-                    MapNlAlertBanner(
-                      alert: _highlightedNlAlert!,
-                      onTap: () => showNlAlertDetailModal(
-                        context,
-                        alert: _highlightedNlAlert!,
-                        allAlerts: appState.live.recentNlAlerts,
-                        places: appState.library.places,
-                      ),
-                      onDismiss: () =>
-                          setState(() => _highlightedNlAlert = null),
-                    ),
-                  ],
-                  if (!onlinePdok &&
-                      !_usingDownloadedPmtiles &&
-                      !_dismissedBasicMapBanner &&
-                      !_distancePanelOpen &&
-                      combinedSearchHits.isEmpty) ...[
-                    const SizedBox(height: 8),
-                    BasicMapUpgradeBanner(
-                      onDownload: () => showParaatUpdateCenterSheet(context),
-                      onDismiss: () =>
-                          setState(() => _dismissedBasicMapBanner = true),
-                    ),
-                  ],
-                  if (_searchingOnline && combinedSearchHits.isEmpty) ...[
-                    const SizedBox(height: 6),
-                    const ParaatInlineLoadingBanner(
-                      message: 'Adressen zoeken via PDOK...',
-                    ),
-                  ],
-                  if (combinedSearchHits.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    MapSearchResultsCard(
-                      hits: combinedSearchHits,
-                      onSelectPlace: _focusPlace,
-                    ),
-                  ],
-                  if (_distancePanelOpen) ...[
-                    const SizedBox(height: 8),
-                    MapRoutePanel(
-                      pickTarget: _pickTarget,
-                      fromLabel: _pointFromLabel,
-                      toLabel: _pointToLabel,
-                      travelMode: _travelMode,
-                      locatingGps: _locatingGps,
-                      calculatingRoute: _calculatingRoute,
-                      hasClearableSelection:
-                          _activeEstimate != null ||
-                          _pointFrom != null ||
-                          _pointTo != null,
-                      onPickFrom: () {
-                        setState(() => _pickTarget = RoutePickTarget.from);
-                        showParaatSnackBar(
-                          context,
-                          'Zoek startpunt A of tik op de kaart.',
-                        );
-                      },
-                      onPickTo: () {
-                        setState(() => _pickTarget = RoutePickTarget.to);
-                        showParaatSnackBar(
-                          context,
-                          'Zoek bestemming B of tik op de kaart.',
-                        );
-                      },
-                      onUseGpsAsFrom: _setFromGps,
-                      onModeChanged: (mode) {
-                        setState(() => _travelMode = mode);
-                        unawaited(_updateEstimate());
-                      },
-                      onClear: _clearEstimate,
-                    ),
-                  ],
                 ],
               ),
             ),
-          ),
-        ),
 
-        // Rechter kaartbediening (Waar ben ik nu / GPS, zoom, reset)
-        Positioned(
-          right: 12,
-          bottom: bottomOverlayOffset + 4,
-          child: MapZoomControls(
-            locatingGps: _locatingGps,
-            trackingGps: _trackingGps,
-            followingGps: _followGps,
-            onLocateGps: _toggleOrRecenterGps,
-            onZoomIn: () => _moveMapSafe(
-              _currentCenter,
-              math.min(maxZoom, _currentZoom + 1),
-            ),
-            onZoomOut: () => _moveMapSafe(
-              _currentCenter,
-              math.max(minZoom, _currentZoom - 1),
-            ),
-            onCenterNetherlands: () {
-              final cfg = appState.library.manifest?.mapConfig;
-              setState(() => _followGps = false);
-              _moveMapSafe(
-                LatLng(
-                  cfg?.centerLat ?? ParaatConstants.defaultCenterLat,
-                  cfg?.centerLng ?? ParaatConstants.defaultCenterLng,
+            // Onderste infokaart: Route / Meten / Locatie
+            if (hasRouteCard)
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: 14,
+                child: DistanceEstimateCard(
+                  estimate: activeEstimate,
+                  onOpenCompass: _openCompassSheet,
+                  onOpenSteps: () => showMapRouteStepsModal(
+                    context,
+                    estimate: activeEstimate,
+                    onOpenCompass: _openCompassSheet,
+                  ),
+                  onOpenExternalNav: () => launchExternalNavigation(
+                    context,
+                    lat: activeEstimate.destination.latitude,
+                    lng: activeEstimate.destination.longitude,
+                    label: activeEstimate.toLabel,
+                  ),
+                  onClose: _clearEstimate,
                 ),
-                cfg?.defaultZoom ?? ParaatConstants.defaultMapZoom,
-              );
-            },
-          ),
-        ),
-
-        // Kompas & schaalbalk linksonder
-        Positioned(
-          left: 12,
-          bottom: bottomOverlayOffset,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              MapCompassOverlay(
-                deviceHeadingDegrees: _effectiveHeading,
-                mapRotationDegrees: _mapRotation,
-                targetBearingDegrees: targetBearing,
-                targetDistanceMeters: targetDistance,
-                onTap: _openCompassSheet,
+              )
+            else if (_route.measureMode)
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: 14,
+                child: MeasureDistanceCard(
+                  pointCount: _route.measurePoints.length,
+                  totalMeters: _route.totalMeasuredMeters,
+                  onClear: _route.clearMeasurePoints,
+                ),
+              )
+            else if (_route.selectedPlace != null)
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: 14,
+                child: SelectedPlaceCard(
+                  place: _route.selectedPlace!,
+                  onCalculateDistance: () =>
+                      _calculateDistanceToPlace(_route.selectedPlace!),
+                  onClose: () => _route.selectPlace(null),
+                ),
               ),
-              const SizedBox(height: 8),
-              MapScaleBar(
-                label: scaleBar.label,
-                widthPx: scaleBar.widthPx,
-                onTapAttribution: () => showMapLegendModal(context),
-              ),
-            ],
-          ),
-        ),
-
-        // Onderste infokaart: Route (+ Noodkompas / Stappen / Nav-app) / Meten / Locatie
-        if (hasRouteCard)
-          Positioned(
-            left: 12,
-            right: 12,
-            bottom: 14,
-            child: DistanceEstimateCard(
-              estimate: _activeEstimate!,
-              onOpenCompass: _openCompassSheet,
-              onOpenSteps: () => showMapRouteStepsModal(
-                context,
-                estimate: _activeEstimate!,
-                onOpenCompass: _openCompassSheet,
-              ),
-              onOpenExternalNav: () => launchExternalNavigation(
-                context,
-                lat: _activeEstimate!.destination.latitude,
-                lng: _activeEstimate!.destination.longitude,
-                label: _activeEstimate!.toLabel,
-              ),
-              onClose: _clearEstimate,
-            ),
-          )
-        else if (_measureMode)
-          Positioned(
-            left: 12,
-            right: 12,
-            bottom: 14,
-            child: MeasureDistanceCard(
-              pointCount: _measurePoints.length,
-              totalMeters: _totalMeasuredMeters(),
-              onClear: () => setState(_measurePoints.clear),
-            ),
-          )
-        else if (_selectedPlace != null)
-          Positioned(
-            left: 12,
-            right: 12,
-            bottom: 14,
-            child: SelectedPlaceCard(
-              place: _selectedPlace!,
-              onCalculateDistance: () =>
-                  _calculateDistanceToPlace(_selectedPlace!),
-              onClose: () => setState(() => _selectedPlace = null),
-            ),
-          ),
-      ],
+          ],
+        );
+      },
     );
   }
 }

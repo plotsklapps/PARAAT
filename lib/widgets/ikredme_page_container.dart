@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Gecentreerde, responsive paginabreedte-container voor overzichtspagina's.
-class ParaatPageContainer extends StatelessWidget {
-  const ParaatPageContainer({
+class IkRedMePageContainer extends StatelessWidget {
+  const IkRedMePageContainer({
     super.key,
     required this.child,
     this.maxWidth = 960,

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../models/paraat_handbook.dart';
+import '../../../models/ikredme_handbook.dart';
 import '../../../utils/ui_helpers.dart';
 import '../handbook_category_screen.dart';
 
@@ -46,7 +46,7 @@ class HandbookCategoryCard extends StatelessWidget {
           ),
         ),
         trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: () => pushParaatPage<void>(
+        onTap: () => pushIkRedMePage<void>(
           context,
           HandbookCategoryScreen(category: category),
         ),

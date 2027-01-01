@@ -19,7 +19,7 @@ const List<int> _pmtilesV3Magic = [
 
 Future<File> _mapsFile(String fileName) async {
   final dir = await getApplicationSupportDirectory();
-  final mapsDir = Directory(p.join(dir.path, 'paraat_maps'));
+  final mapsDir = Directory(p.join(dir.path, 'ikredme_maps'));
   if (!await mapsDir.exists()) {
     await mapsDir.create(recursive: true);
   }
@@ -78,7 +78,7 @@ Future<int> downloadPlaces(http.Client client, String placesUrl) async {
       .get(
         uri,
         headers: const {
-          'User-Agent': ParaatConstants.userAgent,
+          'User-Agent': IkRedMeConstants.userAgent,
           'Accept': 'application/json',
         },
       )
@@ -135,7 +135,7 @@ Future<DownloadedMapStatus> downloadMap(
   }
 
   final request = http.Request('GET', uri)
-    ..headers['User-Agent'] = ParaatConstants.userAgent;
+    ..headers['User-Agent'] = IkRedMeConstants.userAgent;
   final streamed = await client.send(request);
   if (streamed.statusCode != 200) {
     throw StateError(

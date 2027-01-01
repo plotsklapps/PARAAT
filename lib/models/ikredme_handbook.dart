@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'paraat_category.dart';
+import 'ikredme_category.dart';
 
 /// Welk offline IkRedMe-handboek dit betreft.
 enum HandbookKind {
   ehbo(
-    assetPath: 'assets/handbook/paraat_handboek.json',
+    assetPath: 'assets/handbook/ikredme_handboek.json',
     tabTitle: 'Eerste Hulp (EHBO)',
     shortLabel: 'EHBO',
     searchHint:
@@ -13,7 +13,7 @@ enum HandbookKind {
     doThisSubtitle: 'Directe eerste hulp (stappenplan)',
     whenHelpUnavailableSubtitle: 'Noodzorg wanneer 112 of arts onbereikbaar is',
     icon: Icons.medical_services_rounded,
-    searchCategory: ParaatCategory.ehbo,
+    searchCategory: IkRedMeCategory.ehbo,
     featuredUrgentIds: [
       'reanimeren_volwassenen',
       'levensbedreigend_bloedverlies',
@@ -24,7 +24,7 @@ enum HandbookKind {
     ],
   ),
   overleven(
-    assetPath: 'assets/handbook/paraat_overleven.json',
+    assetPath: 'assets/handbook/ikredme_overleven.json',
     tabTitle: 'Overleven & Noodsituaties',
     shortLabel: 'Overleven',
     searchHint: 'Zoek op noodsituatie of techniek (bijv. brand, water, stroom, schuilen)...',
@@ -32,7 +32,7 @@ enum HandbookKind {
     whenHelpUnavailableSubtitle:
         'Zelfredzaamheid bij langdurige uitval of crisis',
     icon: Icons.forest_rounded,
-    searchCategory: ParaatCategory.survival,
+    searchCategory: IkRedMeCategory.survival,
     featuredUrgentIds: [
       'brand_in_huis',
       'overstroming_en_hoog_water',
@@ -62,7 +62,7 @@ enum HandbookKind {
   final String doThisSubtitle;
   final String whenHelpUnavailableSubtitle;
   final IconData icon;
-  final ParaatCategory searchCategory;
+  final IkRedMeCategory searchCategory;
   final List<String> featuredUrgentIds;
 
   Color heroAccentColor(ColorScheme scheme) => switch (this) {
@@ -301,8 +301,8 @@ class HandbookCategory {
 }
 
 /// Generiek totaalmodel voor elk IkRedMe-handboek JSON-bestand.
-class ParaatHandbook {
-  const ParaatHandbook({
+class IkRedMeHandbook {
+  const IkRedMeHandbook({
     required this.kind,
     required this.app,
     required this.title,
@@ -379,7 +379,7 @@ class ParaatHandbook {
     return scored.map((e) => e.topic).toList(growable: false);
   }
 
-  factory ParaatHandbook.fromJson(
+  factory IkRedMeHandbook.fromJson(
     Map<String, dynamic> json, {
     required HandbookKind kind,
   }) {
@@ -392,7 +392,7 @@ class ParaatHandbook {
         .toList(growable: false);
     categories.sort((a, b) => a.batchNumber.compareTo(b.batchNumber));
 
-    return ParaatHandbook(
+    return IkRedMeHandbook(
       kind: kind,
       app: json['app'] as String? ?? 'IkRedMe',
       title: json['titel'] as String? ?? kind.tabTitle,

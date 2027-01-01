@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../theme/flexscheme.dart';
 import '../../../utils/ui_helpers.dart';
 import 'handbook_illustration_viewer.dart';
 
@@ -86,7 +87,7 @@ class _HandbookIllustrationCardState extends State<HandbookIllustrationCard> {
   }
 
   void _openViewer(List<String> paths, int index) {
-    pushParaatPage<void>(
+    pushIkRedMePage<void>(
       context,
       HandbookIllustrationViewer(
         assetPaths: paths,
@@ -109,6 +110,7 @@ class _HandbookIllustrationCardState extends State<HandbookIllustrationCard> {
 
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final canvasColor = AppTheme.light.canvasColor;
 
     return FutureBuilder<List<String>>(
       future: _assetsFuture,
@@ -130,7 +132,7 @@ class _HandbookIllustrationCardState extends State<HandbookIllustrationCard> {
                   AspectRatio(
                     aspectRatio: 1,
                     child: ColoredBox(
-                      color: Colors.white,
+                      color: canvasColor,
                       child: InkWell(
                         onTap: () => _openViewer(paths, 0),
                         child: Image.asset(paths.first, fit: BoxFit.contain),
@@ -152,7 +154,7 @@ class _HandbookIllustrationCardState extends State<HandbookIllustrationCard> {
                             controller: _carouselController,
                             flexWeights: const [9, 1],
                             itemSnapping: true,
-                            backgroundColor: Colors.white,
+                            backgroundColor: canvasColor,
                             padding: const EdgeInsets.symmetric(horizontal: 4),
                             onIndexChanged: (index) {
                               if (mounted && _currentIndex != index) {
@@ -163,7 +165,7 @@ class _HandbookIllustrationCardState extends State<HandbookIllustrationCard> {
                             children: [
                               for (final path in paths)
                                 ColoredBox(
-                                  color: Colors.white,
+                                  color: canvasColor,
                                   child: Image.asset(path, fit: BoxFit.contain),
                                 ),
                             ],

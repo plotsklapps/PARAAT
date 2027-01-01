@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Herbruikbare gekleurde hero-kaart bovenaan categorie-, kennisbank- en noodplanpagina's.
-class ParaatHeroCard extends StatelessWidget {
-  const ParaatHeroCard({
+class IkRedMeHeroCard extends StatelessWidget {
+  const IkRedMeHeroCard({
     super.key,
     required this.icon,
     required this.title,

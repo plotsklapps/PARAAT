@@ -46,7 +46,7 @@ String compassDirectionFullDutch(double degrees) {
 /// Platform-native kompasstream (Android `SensorManager` / iOS `CLLocationManager`)
 /// zonder externe packages. Op desktop/web (zonder magnetometer) blijft de stream
 /// veilig stil zonder foutmeldingen.
-class ParaatCompassService {
+class IkRedMeCompassService {
   static const EventChannel _channel = EventChannel(
     'dev.plotsklapps.ikredme/compass',
   );

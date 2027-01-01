@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Gedeelde sectiekop met icoon en vette titel.
-class ParaatSectionHeader extends StatelessWidget {
-  const ParaatSectionHeader({
+class IkRedMeSectionHeader extends StatelessWidget {
+  const IkRedMeSectionHeader({
     super.key,
     required this.icon,
     required this.title,

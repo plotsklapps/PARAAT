@@ -1,10 +1,10 @@
 import 'package:video_player/video_player.dart';
 
 import '../storage/demo_storage_source.dart';
-import '../storage/paraat_storage.dart';
+import '../storage/ikredme_storage.dart';
 
 Future<VideoPlayerController> createOfflineVideoController(
-  ParaatStorageSource storage,
+  IkRedMeStorageSource storage,
   String relativePath,
 ) async {
   if (storage.isDemo) {

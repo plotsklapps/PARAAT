@@ -12,7 +12,7 @@ class DistanceEstimateCard extends StatelessWidget {
     required this.onClose,
   });
 
-  final ParaatDistanceEstimate estimate;
+  final IkRedMeDistanceEstimate estimate;
   final VoidCallback onOpenCompass;
   final VoidCallback onOpenSteps;
   final VoidCallback onOpenExternalNav;

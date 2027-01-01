@@ -2,16 +2,16 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ikredme/modals/nl_alert_detail_modal/nl_alert_detail_modal.dart';
+import 'package:ikredme/models/ikredme_place.dart';
 import 'package:ikredme/models/knmi_alert.dart';
 import 'package:ikredme/models/live_gov_snapshot.dart';
 import 'package:ikredme/models/news_item.dart';
 import 'package:ikredme/models/nl_alert.dart';
-import 'package:ikredme/models/paraat_place.dart';
 import 'package:ikredme/screens/homescreen/widgets/live_command_card.dart';
 import 'package:ikredme/services/gov/live_gov_service.dart';
 import 'package:ikredme/state/emergency_radio_controller.dart';
-import 'package:ikredme/state/paraat_app_state.dart';
-import 'package:ikredme/state/paraat_scope.dart';
+import 'package:ikredme/state/ikredme_app_state.dart';
+import 'package:ikredme/state/ikredme_scope.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -111,7 +111,7 @@ void main() {
       );
 
       final fakeRadio = _FakeRadioBackend();
-      final appState = ParaatAppState(
+      final appState = IkRedMeAppState(
         liveService: _FakeAlertLiveService(
           LiveGovSnapshot(
             nlAlerts: activeAlert,
@@ -140,7 +140,7 @@ void main() {
       );
 
       await tester.pumpWidget(
-        ParaatScope(
+        IkRedMeScope(
           state: appState,
           child: MaterialApp(
             home: Scaffold(
@@ -276,7 +276,7 @@ void main() {
           level: KnmiAlertLevel.yellow,
         ),
       ];
-      final appState = ParaatAppState(
+      final appState = IkRedMeAppState(
         liveService: _FakeAlertLiveService(
           LiveGovSnapshot(
             knmiAlerts: knmiAlerts,
@@ -291,7 +291,7 @@ void main() {
       await appState.live.refresh();
 
       await tester.pumpWidget(
-        ParaatScope(
+        IkRedMeScope(
           state: appState,
           child: MaterialApp(
             home: Scaffold(
@@ -401,7 +401,7 @@ void main() {
                     alert: endMsg,
                     allAlerts: allAlerts,
                     places: const [
-                      ParaatPlace(
+                      IkRedMePlace(
                         name: 'Raalte',
                         lat: 52.385,
                         lng: 6.275,

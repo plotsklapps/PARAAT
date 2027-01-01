@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../utils/ui_helpers.dart';
-import 'paraat_button_spinner.dart';
+import 'ikredme_button_spinner.dart';
 
 /// Standaard Material Chip voor live / offline verbindingsstatus.
 class OnlineStatusBadge extends StatelessWidget {
@@ -27,11 +27,11 @@ class OnlineStatusBadge extends StatelessWidget {
     final offline = isOnline == false;
 
     final avatar = isLoading
-        ? ParaatButtonSpinner(size: 14, strokeWidth: 2, color: scheme.primary)
+        ? IkRedMeButtonSpinner(size: 14, strokeWidth: 2, color: scheme.primary)
         : Icon(
             offline ? Icons.cloud_off_rounded : Icons.cloud_done_rounded,
             size: 16,
-            color: offline ? scheme.error : paraatSuccessColor(scheme),
+            color: offline ? scheme.error : ikRedMeSuccessColor(scheme),
           );
 
     final labelWidget = expand

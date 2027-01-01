@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class ThemeController extends ValueNotifier<ThemeMode> {
   ThemeController([super.value = ThemeMode.dark]);
 
-  static const _prefThemeMode = 'paraat_theme_mode';
+  static const _prefThemeMode = 'ikredme_theme_mode';
 
   SharedPreferences? _prefs;
 

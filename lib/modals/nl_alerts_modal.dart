@@ -1,22 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/nl_alert.dart';
-import '../state/paraat_app_state.dart';
+import '../state/ikredme_app_state.dart';
 import '../utils/formatters.dart';
-import 'paraat_bottom_sheet.dart';
+import 'ikredme_bottom_sheet.dart';
 
 Future<void> showRecentNlAlertsModal(
   BuildContext context, {
-  required ParaatAppState appState,
+  required IkRedMeAppState appState,
   required List<NlAlertItem> alerts,
 }) {
-  return showParaatModalBottomSheet<void>(
+  return showIkRedMeModalBottomSheet<void>(
     context: context,
     builder: (sheetCtx) {
       final theme = Theme.of(sheetCtx);
       final scheme = theme.colorScheme;
       final now = DateTime.now();
-      return ParaatBottomSheetFrame(
+      return IkRedMeBottomSheetFrame(
         icon: Icons.campaign_rounded,
         title: 'Recente NL-Alerts in Nederland',
         subtitle:

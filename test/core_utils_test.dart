@@ -3,10 +3,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ikredme/modals/ikredme_bottom_sheet.dart';
 import 'package:ikredme/modals/map_compass_modal.dart';
 import 'package:ikredme/modals/map_route_steps_modal/map_route_steps_modal.dart';
-import 'package:ikredme/modals/paraat_bottom_sheet.dart';
-import 'package:ikredme/models/paraat_place.dart';
+import 'package:ikredme/models/ikredme_place.dart';
 import 'package:ikredme/models/routing_models.dart';
 import 'package:ikredme/screens/mapscreen/widgets/map_compass_overlay.dart';
 import 'package:ikredme/screens/mapscreen/widgets/map_scale_bar.dart';
@@ -58,7 +58,7 @@ void main() {
     );
     expect(EmergencyPoiKind.tryFromId('stad'), isNull);
 
-    const hospital = ParaatPlace(
+    const hospital = IkRedMePlace(
       name: 'UMC Utrecht',
       region: 'Utrecht',
       country: 'Nederland',
@@ -116,8 +116,8 @@ void main() {
   testWidgets('Noodkompas ModalBottomSheet opent en reageert live op koers', (
     tester,
   ) async {
-    final notifier = ValueNotifier<ParaatCompassSnapshot>(
-      const ParaatCompassSnapshot(
+    final notifier = ValueNotifier<IkRedMeCompassSnapshot>(
+      const IkRedMeCompassSnapshot(
         deviceHeadingDegrees: 0,
         targetLabel: 'UMC Utrecht',
         targetBearingDegrees: 50,
@@ -151,7 +151,7 @@ void main() {
     expect(find.text('000° N'), findsOneWidget);
     expect(find.text('Draai 50° naar rechts'), findsOneWidget);
 
-    notifier.value = const ParaatCompassSnapshot(
+    notifier.value = const IkRedMeCompassSnapshot(
       deviceHeadingDegrees: 48,
       targetLabel: 'UMC Utrecht',
       targetBearingDegrees: 50,
@@ -170,8 +170,8 @@ void main() {
   testWidgets(
     'Noodkompas toont direct Material spinner en melding tijdens GPS ophalen',
     (tester) async {
-      final notifier = ValueNotifier<ParaatCompassSnapshot>(
-        const ParaatCompassSnapshot(),
+      final notifier = ValueNotifier<IkRedMeCompassSnapshot>(
+        const IkRedMeCompassSnapshot(),
       );
       addTearDown(notifier.dispose);
 
@@ -184,7 +184,7 @@ void main() {
                   context,
                   stateListenable: notifier,
                   onStartGps: () {
-                    notifier.value = const ParaatCompassSnapshot(
+                    notifier.value = const IkRedMeCompassSnapshot(
                       locatingGps: true,
                     );
                   },
@@ -211,7 +211,7 @@ void main() {
   testWidgets('ANWB-stappenlijst toont genummerde stappen en batterijtip', (
     tester,
   ) async {
-    const estimate = ParaatDistanceEstimate(
+    const estimate = IkRedMeDistanceEstimate(
       points: [LatLng(52.0907, 5.1214), LatLng(52.0980, 5.1350)],
       directMeters: 1200,
       estimatedRoadMeters: 1450,
@@ -222,14 +222,14 @@ void main() {
       toLabel: 'UMC Utrecht',
       isOfflineFallback: false,
       steps: [
-        ParaatRouteStep(
+        IkRedMeRouteStep(
           instruction: 'Vertrek in noordelijke richting op Domplein',
           roadName: 'Domplein',
           distanceMeters: 93,
           durationSeconds: 22,
           type: 11,
         ),
-        ParaatRouteStep(
+        IkRedMeRouteStep(
           instruction: 'Sla linksaf naar Domstraat',
           roadName: 'Domstraat',
           distanceMeters: 226,
@@ -274,7 +274,7 @@ void main() {
   });
 
   testWidgets(
-    'ParaatBottomSheetFrame voorkomt overflow bij lange inhoud op klein scherm',
+    'IkRedMeBottomSheetFrame voorkomt overflow bij lange inhoud op klein scherm',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(360, 480));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -284,9 +284,9 @@ void main() {
           home: Scaffold(
             body: Builder(
               builder: (context) => ElevatedButton(
-                onPressed: () => showParaatModalBottomSheet<void>(
+                onPressed: () => showIkRedMeModalBottomSheet<void>(
                   context: context,
-                  builder: (_) => ParaatBottomSheetFrame(
+                  builder: (_) => IkRedMeBottomSheetFrame(
                     title: 'Lange lijst',
                     body: Column(
                       mainAxisSize: MainAxisSize.min,

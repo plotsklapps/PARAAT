@@ -8,14 +8,14 @@ import 'package:ikredme/models/routing_models.dart';
 import 'package:ikredme/services/gov/live_gov_service.dart';
 import 'package:ikredme/services/maps/map_download_service.dart';
 import 'package:ikredme/services/radio/radio_stream_updater.dart';
-import 'package:ikredme/services/storage/paraat_storage.dart';
+import 'package:ikredme/services/storage/ikredme_storage.dart';
 import 'package:ikredme/services/storage/random_access_source.dart';
-import 'package:ikredme/state/paraat_app_state.dart';
-import 'package:ikredme/state/paraat_scope.dart';
+import 'package:ikredme/state/ikredme_app_state.dart';
+import 'package:ikredme/state/ikredme_scope.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class _InMemoryTestStorage implements ParaatStorageSource {
+class _InMemoryTestStorage implements IkRedMeStorageSource {
   @override
   String get sourceName => 'TestStorage';
 
@@ -122,12 +122,12 @@ class _FakeRadioStreamUpdateService extends RadioStreamUpdateService {
   }) async {
     updateCalls++;
     onProgress?.call(
-      ParaatRadioStations.all.length,
-      ParaatRadioStations.all.length,
+      IkRedMeRadioStations.all.length,
+      IkRedMeRadioStations.all.length,
     );
     return RadioStreamCheckSummary(
-      totalStations: ParaatRadioStations.all.length,
-      reachableStations: ParaatRadioStations.all.length,
+      totalStations: IkRedMeRadioStations.all.length,
+      reachableStations: IkRedMeRadioStations.all.length,
       unreachableNames: const [],
       updatedOverrides: const {
         'npo_radio_1': 'https://icecast.omroep.nl/radio1-bb-mp3',
@@ -165,7 +165,7 @@ void main() {
       );
       final fakeRadio = _FakeRadioStreamUpdateService();
 
-      final appState = ParaatAppState(
+      final appState = IkRedMeAppState(
         liveService: fakeLive,
         initialStorage: _InMemoryTestStorage(),
         autoFetchLive: false,
@@ -179,13 +179,13 @@ void main() {
       );
 
       await tester.pumpWidget(
-        ParaatScope(
+        IkRedMeScope(
           state: appState,
           child: MaterialApp(
             home: Scaffold(
               body: Builder(
                 builder: (context) => ElevatedButton(
-                  onPressed: () => showParaatUpdateCenterSheet(
+                  onPressed: () => showIkRedMeUpdateCenterSheet(
                     context,
                     mapService: fakeMap,
                     radioUpdateService: fakeRadio,
