@@ -48,7 +48,7 @@ String compassDirectionFullDutch(double degrees) {
 /// veilig stil zonder foutmeldingen.
 class ParaatCompassService {
   static const EventChannel _channel = EventChannel(
-    'dev.plotsklapps.paraat/compass',
+    'dev.plotsklapps.ikredme/compass',
   );
 
   Stream<double> headingStream() async* {

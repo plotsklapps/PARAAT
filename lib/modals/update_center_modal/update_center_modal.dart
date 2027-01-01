@@ -15,7 +15,7 @@ import '../../widgets/paraat_inline_loading_banner.dart';
 import '../paraat_bottom_sheet.dart';
 import 'widgets/update_row_card.dart';
 
-/// Opent het gecentraliseerde PARAAT Updatecentrum als ModalBottomSheet.
+/// Opent het gecentraliseerde IkRedMe Updatecentrum als ModalBottomSheet.
 ///
 /// Controleert automatisch welke onderdelen een update nodig hebben (KNMI &
 /// Rijksoverheid, Offline kaart van Nederland, Noodlocaties en Noodradio

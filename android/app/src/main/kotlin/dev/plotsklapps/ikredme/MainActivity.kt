@@ -1,4 +1,4 @@
-package dev.plotsklapps.paraat
+package dev.plotsklapps.ikredme
 
 import android.content.Context
 import android.hardware.Sensor
@@ -22,7 +22,7 @@ class MainActivity : FlutterActivity() {
         compassHandler = handler
         EventChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "dev.plotsklapps.paraat/compass",
+            "dev.plotsklapps.ikredme/compass",
         ).setStreamHandler(handler)
     }
 

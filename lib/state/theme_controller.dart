@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Beheert de lichte/donkere weergavemodus van PARAAT. via Flutter's native
+/// Beheert de lichte/donkere weergavemodus van IkRedMe via Flutter's native
 /// [ValueNotifier].
 class ThemeController extends ValueNotifier<ThemeMode> {
   ThemeController([super.value = ThemeMode.dark]);

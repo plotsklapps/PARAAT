@@ -21,7 +21,7 @@ import 'noodplan_controller.dart';
 import 'theme_controller.dart';
 import 'updates_controller.dart';
 
-/// Centrale, lichte coordinator van PARAAT. die alle losse Flutter-native
+/// Centrale, lichte coordinator van IkRedMe die alle losse Flutter-native
 /// controllers bezit, eenmalig initialiseert en enkele domeinoverstijgende
 /// afgeleide waarden aanbiedt.
 class ParaatAppState extends ChangeNotifier {
@@ -110,7 +110,7 @@ class ParaatAppState extends ChangeNotifier {
     return selectedProvinceInfo.name;
   }
 
-  /// Globale offline zoekfunctie over de PARAAT.-handboeken (EHBO & Overleven)
+  /// Globale offline zoekfunctie over de IkRedMe-handboeken (EHBO & Overleven)
   /// én de overige offline bibliotheek.
   List<ParaatSearchHit> searchAll(String rawQuery) {
     final query = rawQuery.trim();

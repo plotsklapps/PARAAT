@@ -12,7 +12,7 @@ import '../knowledgescreen/pdf_viewer_screen.dart';
 import 'widgets/handbook_category_card.dart';
 import 'widgets/handbook_topic_card.dart';
 
-/// Herbruikbaar hoofdscherm voor elk PARAAT.-handboek (EHBO of Overleven)
+/// Herbruikbaar hoofdscherm voor elk IkRedMe-handboek (EHBO of Overleven)
 /// met hoofdstuk-kaarten, directe zoekbalk en urgentiefilter.
 class HandbookScreen extends StatefulWidget {
   const HandbookScreen({super.key, required this.kind});

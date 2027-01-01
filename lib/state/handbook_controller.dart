@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../models/paraat_handbook.dart';
 
-/// Laadt en beheert de offline PARAAT.-handboeken (EHBO en Overleven) uit
+/// Laadt en beheert de offline IkRedMe-handboeken (EHBO en Overleven) uit
 /// `assets/handbook/`.
 class HandbookController extends ChangeNotifier {
   HandbookController({Future<String> Function(String key)? assetLoader})

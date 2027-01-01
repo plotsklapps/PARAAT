@@ -1,8 +1,8 @@
-# PARAAT Nederland
+# IkRedMe (ikredme.nl)
 
 **Alles wat je moet weten, wanneer je er alleen voor staat.**
 
-PARAAT is een open-source Flutter-app (`dev.plotsklapps.paraat`) voor Android, iOS, macOS, Windows, Linux & Web voor noodvoorbereiding in **Nederland**: online actueel met live KNMI-weerwaarschuwingen, binnenlands nieuws en de officiële Kadaster-kaart (PDOK), en **100% offline bruikbaar** zodra stroom, mobiel netwerk of internet uitvallen.
+IkRedMe is een Flutter-app (`dev.plotsklapps.ikredme`) voor Android, iOS, macOS, Windows, Linux & Web voor noodvoorbereiding in **Nederland**: online actueel met live KNMI-weerwaarschuwingen, NL-Alerts, binnenlands nieuws en de officiële Kadaster-kaart (PDOK), en **100% offline bruikbaar** zodra stroom, mobiel netwerk of internet uitvallen.
 
 ## Belangrijkste functies
 - **Live KNMI-weerwaarschuwingen & online/offline detectie**: Code Groen/Geel/Oranje/Rood via de openbare Meteoalarm NL Atom-feed + actueel NOS Binnenland nieuws, automatisch lokaal gecachet.
@@ -28,7 +28,7 @@ flutter run --dart-define-from-file=secrets.json
 Deze repository bevat een kant-en-klare GitHub Action (`.github/workflows/release-nl-map.yml`) die automatisch de nieuwste Nederland OpenStreetMap-data van Geofabrik verwerkt tot `nederland.pmtiles` + `plaatsen_nederland.json` + `maps_manifest.json` en publiceert onder **Releases**. Zie [docs/GITHUB_MAP_RELEASES.md](docs/GITHUB_MAP_RELEASES.md) voor de 5 stappen.
 
 ## Bronvermelding & Disclaimer
-> **Onafhankelijke app:** PARAAT is een onafhankelijk open-source project en **geen** officiële applicatie van de Nederlandse overheid, het KNMI, het Kadaster of een veiligheidsregio.
+> **Onafhankelijke app:** IkRedMe (`ikredme.nl`) is een onafhankelijk project en **geen** officiële applicatie van de Nederlandse overheid, het KNMI, het Kadaster of een veiligheidsregio.
 >
 > - Noodplannen en voorbereidingsadviezen zijn gebaseerd op openbare teksten van **Rijksoverheid.nl** / **Denk vooruit** (`denkvooruit.nl`, **CC0 1.0 Publiek Domein**).
 > - Online kaart en adreszoeker: **© Kadaster / PDOK** (BRT-Achtergrondkaart & Locatieserver, **CC-BY 4.0**).

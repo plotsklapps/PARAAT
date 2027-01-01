@@ -1,11 +1,11 @@
 {
-    "name": "PARAAT.",
-    "short_name": "PARAAT.",
+    "name": "IkRedMe",
+    "short_name": "IkRedMe",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0E1114",
     "theme_color": "#FF6D00",
-    "description": "PARAAT. - Offline noodpakket-app voor EHBO, noodsituaties, survival, offline kaarten en kennisbank.",
+    "description": "IkRedMe - Offline noodpakket-app voor EHBO, overleven, offline kaarten en kennisbank (ikredme.nl).",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

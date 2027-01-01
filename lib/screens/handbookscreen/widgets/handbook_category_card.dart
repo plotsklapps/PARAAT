@@ -4,7 +4,7 @@ import '../../../models/paraat_handbook.dart';
 import '../../../utils/ui_helpers.dart';
 import '../handbook_category_screen.dart';
 
-/// Hoofdstuk-kaart voor een categorie in een PARAAT.-handboek.
+/// Hoofdstuk-kaart voor een categorie in een IkRedMe-handboek.
 class HandbookCategoryCard extends StatelessWidget {
   const HandbookCategoryCard({super.key, required this.category});
 

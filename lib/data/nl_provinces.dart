@@ -42,7 +42,7 @@ class OfficialGovLink {
 
 class ParaatNetherlandsData {
   static const String appStoreDisclaimer =
-      'PARAAT. is een onafhankelijke Nederlandse app voor noodvoorbereiding en is '
+      'IkRedMe (ikredme.nl) is een onafhankelijke Nederlandse app voor noodvoorbereiding en is '
       'GEEN officiële applicatie van de Nederlandse overheid, het KNMI of een veiligheidsregio. '
       'De opgenomen teksten en noodplannen zijn gebaseerd op openbare overheidsinformatie '
       '(CC0 1.0 Publiek Domein) van Rijksoverheid.nl, Denk vooruit (denkvooruit.nl), '

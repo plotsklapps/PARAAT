@@ -14,7 +14,7 @@ import '../../../utils/ui_helpers.dart';
 import '../../../widgets/online_status_badge.dart';
 import 'system_check_tile.dart';
 
-/// Kritische Live Starttegel (Commandocentrum) op het startscherm van PARAAT.
+/// Kritische Live Starttegel (Commandocentrum) op het startscherm van IkRedMe
 class LiveCommandCard extends StatelessWidget {
   const LiveCommandCard({
     super.key,

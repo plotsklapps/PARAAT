@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ikredme/models/paraat_handbook.dart';
+import 'package:ikredme/screens/handbookscreen/handbook_screen.dart';
+import 'package:ikredme/screens/handbookscreen/handbook_topic_screen.dart';
+import 'package:ikredme/screens/handbookscreen/widgets/handbook_illustration_card.dart';
+import 'package:ikredme/state/handbook_controller.dart';
+import 'package:ikredme/state/paraat_app_state.dart';
+import 'package:ikredme/state/paraat_scope.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:paraat/models/paraat_handbook.dart';
-import 'package:paraat/screens/handbookscreen/handbook_screen.dart';
-import 'package:paraat/screens/handbookscreen/handbook_topic_screen.dart';
-import 'package:paraat/screens/handbookscreen/widgets/handbook_illustration_card.dart';
-import 'package:paraat/state/handbook_controller.dart';
-import 'package:paraat/state/paraat_app_state.dart';
-import 'package:paraat/state/paraat_scope.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

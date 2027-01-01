@@ -28,11 +28,11 @@ class LiveGovService {
   // Meteoalarm NL geeft HTTP 406 op een strikte XML-Accept header; `*/*` werkt
   // zowel voor Meteoalarm Atom/CAP als voor NOS RSS.
   static const Map<String, String> _headers = {
-    'User-Agent': 'PARAAT-Nederland/1.2',
+    'User-Agent': 'IkRedMe-Nederland/1.3 (https://ikredme.nl)',
     'Accept': '*/*',
   };
   static const Map<String, String> _jsonHeaders = {
-    'User-Agent': 'PARAAT-Nederland/1.2',
+    'User-Agent': 'IkRedMe-Nederland/1.3 (https://ikredme.nl)',
     'Accept': 'application/json',
   };
 

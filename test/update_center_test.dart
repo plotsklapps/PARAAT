@@ -1,18 +1,18 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ikredme/data/nl_radio_stations.dart';
+import 'package:ikredme/modals/update_center_modal/update_center_modal.dart';
+import 'package:ikredme/models/live_gov_snapshot.dart';
+import 'package:ikredme/models/routing_models.dart';
+import 'package:ikredme/services/gov/live_gov_service.dart';
+import 'package:ikredme/services/maps/map_download_service.dart';
+import 'package:ikredme/services/radio/radio_stream_updater.dart';
+import 'package:ikredme/services/storage/paraat_storage.dart';
+import 'package:ikredme/services/storage/random_access_source.dart';
+import 'package:ikredme/state/paraat_app_state.dart';
+import 'package:ikredme/state/paraat_scope.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:paraat/data/nl_radio_stations.dart';
-import 'package:paraat/modals/update_center_modal/update_center_modal.dart';
-import 'package:paraat/models/live_gov_snapshot.dart';
-import 'package:paraat/models/routing_models.dart';
-import 'package:paraat/services/gov/live_gov_service.dart';
-import 'package:paraat/services/maps/map_download_service.dart';
-import 'package:paraat/services/radio/radio_stream_updater.dart';
-import 'package:paraat/services/storage/paraat_storage.dart';
-import 'package:paraat/services/storage/random_access_source.dart';
-import 'package:paraat/state/paraat_app_state.dart';
-import 'package:paraat/state/paraat_scope.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _InMemoryTestStorage implements ParaatStorageSource {
@@ -202,7 +202,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // 4 onderdelen hebben updates nodig (NL-Alert/KNMI, NOS Nieuws, Noodlocaties, Radio); kaart is al Actueel!
-      expect(find.text('Updates voor PARAAT.'), findsOneWidget);
+      expect(find.text('Updates voor IkRedMe'), findsOneWidget);
       expect(find.text('NOS Nieuwsberichten'), findsOneWidget);
       expect(find.text('Actueel'), findsOneWidget);
       expect(find.text('Werk updates bij (4)'), findsOneWidget);

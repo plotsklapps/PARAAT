@@ -101,15 +101,15 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.vars.outputs.tag }}
-          name: "PARAAT Nederland Offline Kaart (${{ steps.vars.outputs.version }})"
+          name: "IkRedMe Nederland Offline Kaart (${{ steps.vars.outputs.version }})"
           make_latest: true
           body: |
-            Automatisch gebouwde offline OpenStreetMap-kaart van **Nederland** voor PARAAT.
+            Automatisch gebouwde offline OpenStreetMap-kaart van **Nederland** voor IkRedMe (ikredme.nl).
             - **Bron:** Geofabrik OpenStreetMap (`netherlands-latest.osm.pbf`, © OpenStreetMap-bijdragers, ODbL)
             - **Zoomniveaus:** 6 – ${{ steps.vars.outputs.max_zoom }}
             - **Formaat:** PMTiles v3 (raster PNG)
 
-            Gebruik deze vaste URL in PARAAT → *Kaarten* → *Kaartupdate*:
+            Gebruik deze vaste URL in IkRedMe → *Menu* → *Updates*:
             `https://github.com/${{ github.repository }}/releases/latest/download/maps_manifest.json`
           files: |
             work/release/nederland.pmtiles

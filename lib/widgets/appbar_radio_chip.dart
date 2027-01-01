@@ -8,7 +8,7 @@ import 'paraat_button_spinner.dart';
 
 /// Gecentreerde titel voor de hoofd-AppBar.
 ///
-/// - Wanneer de Noodradio inactief is: toont het woord `PARAAT` in `scheme.primary`.
+/// - Wanneer de Noodradio inactief is: toont het woord `IkRedMe` in `scheme.primary`.
 /// - Wanneer de Noodradio actief is (spelend, verbindend of gepauzeerd): toont
 ///   op exact dezelfde plek de compacte radio-pill met zendernaam en directe
 ///   play/pause-knop. Tikken op de zendernaam opent het Noodradio-tabblad.

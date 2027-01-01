@@ -17,7 +17,7 @@ Future<String?> readDownloadedPlacesText() async => null;
 
 Future<int> downloadPlaces(http.Client client, String placesUrl) async {
   throw UnsupportedError(
-    'Lokale noodlocatie-updates zijn beschikbaar in de native PARAAT.-app.',
+    'Lokale noodlocatie-updates zijn beschikbaar in de native IkRedMe-app.',
   );
 }
 
@@ -28,6 +28,6 @@ Future<DownloadedMapStatus> downloadMap(
   onProgress,
 }) async {
   throw UnsupportedError(
-    'Grote offline kaartdownloads zijn beschikbaar in de native PARAAT.-app (Android, iOS, macOS, Windows, Linux).',
+    'Grote offline kaartdownloads zijn beschikbaar in de native IkRedMe-app (Android, iOS, macOS, Windows, Linux).',
   );
 }

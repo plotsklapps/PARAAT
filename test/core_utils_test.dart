@@ -3,26 +3,26 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ikredme/modals/map_compass_modal.dart';
+import 'package:ikredme/modals/map_route_steps_modal/map_route_steps_modal.dart';
+import 'package:ikredme/modals/paraat_bottom_sheet.dart';
+import 'package:ikredme/models/paraat_place.dart';
+import 'package:ikredme/models/routing_models.dart';
+import 'package:ikredme/screens/mapscreen/widgets/map_compass_overlay.dart';
+import 'package:ikredme/screens/mapscreen/widgets/map_scale_bar.dart';
+import 'package:ikredme/services/location/compass_service.dart';
+import 'package:ikredme/utils/formatters.dart';
+import 'package:ikredme/utils/gzip_decoder.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:paraat/modals/map_compass_modal.dart';
-import 'package:paraat/modals/map_route_steps_modal/map_route_steps_modal.dart';
-import 'package:paraat/modals/paraat_bottom_sheet.dart';
-import 'package:paraat/models/paraat_place.dart';
-import 'package:paraat/models/routing_models.dart';
-import 'package:paraat/screens/mapscreen/widgets/map_compass_overlay.dart';
-import 'package:paraat/screens/mapscreen/widgets/map_scale_bar.dart';
-import 'package:paraat/services/location/compass_service.dart';
-import 'package:paraat/utils/formatters.dart';
-import 'package:paraat/utils/gzip_decoder.dart';
 
 void main() {
   test('gunzipBytes decomprimeert gzip-data zonder externe package', () async {
-    final original = utf8.encode('PARAAT Nederland offline noodpakket');
+    final original = utf8.encode('IkRedMe Nederland offline noodpakket');
     final compressed = Uint8List.fromList(gzip.encode(original));
 
     final decompressed = await gunzipBytes(compressed);
-    expect(utf8.decode(decompressed), 'PARAAT Nederland offline noodpakket');
+    expect(utf8.decode(decompressed), 'IkRedMe Nederland offline noodpakket');
   });
 
   test('formatters geven consistente Nederlandse opmaak terug', () {

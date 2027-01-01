@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'random_access_source.dart';
 
-/// Platform-onafhankelijke toegang tot een PARAAT USB-stick, lokale map of ingebouwde demo-stick.
+/// Platform-onafhankelijke toegang tot een IkRedMe USB-stick, lokale map of ingebouwde demo-stick.
 abstract class ParaatStorageSource {
   String get sourceName;
   bool get isDemo;

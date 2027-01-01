@@ -9,7 +9,7 @@ import 'paraat_storage.dart';
 import 'random_access_source.dart';
 
 String get platformStickHint =>
-    'In Chrome/Edge (PWA) kun je direct de PARAAT. USB-map kiezen via de File System Access API. Op Safari/iOS raden we de native PARAAT.-app aan.';
+    'In Chrome/Edge (PWA) kun je direct de IkRedMe USB-map kiezen via de File System Access API. Op Safari/iOS raden we de native IkRedMe-app aan.';
 
 @JS('showDirectoryPicker')
 external JSPromise<JSObject> _showDirectoryPicker();
@@ -30,7 +30,7 @@ Future<StickPickerResult> pickParaatStick() async {
     return const StickPickerResult(
       message:
           'Deze browser ondersteunt geen directe map-toegang (File System Access API). '
-          'Gebruik Chrome/Edge op desktop of Android, of gebruik de native PARAAT.-app.',
+          'Gebruik Chrome/Edge op desktop of Android, of gebruik de native IkRedMe-app.',
     );
   }
 
@@ -41,7 +41,7 @@ Future<StickPickerResult> pickParaatStick() async {
     final resolved = await _resolveStickRoot(dirHandle);
     if (resolved == null) {
       return const StickPickerResult(
-        message: 'Geen paraat.json gevonden in de gekozen map. Kies de hoofdmap van je PARAAT. USB-stick.',
+        message: 'Geen paraat.json gevonden in de gekozen map. Kies de hoofdmap van je IkRedMe USB-stick.',
       );
     }
 

@@ -38,7 +38,7 @@ class ParaatManifest {
   factory ParaatManifest.fromJson(Map<String, dynamic> json) {
     return ParaatManifest(
       schemaVersion: (json['schemaVersion'] as num?)?.toInt() ?? 1,
-      stickName: json['stickName'] as String? ?? 'PARAAT. Noodstick',
+      stickName: json['stickName'] as String? ?? 'IkRedMe Noodstick',
       contentVersion: json['contentVersion'] as String? ?? '1.0.0',
       createdDate: json['createdDate'] as String? ?? '',
       guides: (json['guides'] as List<dynamic>? ?? const [])

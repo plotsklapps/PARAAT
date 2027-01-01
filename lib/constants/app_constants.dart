@@ -2,14 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 /// Centrale app-constanten zodat versie-, URL- en assetpaden maar op één plek staan.
 abstract final class ParaatConstants {
-  static const String appName = 'PARAAT.';
-  static const String packageName = 'dev.plotsklapps.paraat';
+  static const String appName = 'IkRedMe';
+  static const String packageName = 'dev.plotsklapps.ikredme';
+  static const String websiteUrl = 'https://ikredme.nl';
 
   static const String userAgent =
-      'PARAAT-Nederland/1.3 (dev.plotsklapps.paraat; offline emergency app)';
+      'IkRedMe-Nederland/1.3 (dev.plotsklapps.ikredme; https://ikredme.nl; offline emergency app)';
 
   static const String defaultMapManifestUrl =
-      'https://github.com/plotsklapps/PARAAT/releases/latest/download/maps_manifest.json';
+      'https://github.com/plotsklapps/IkRedMe/releases/latest/download/maps_manifest.json';
 
   static const String pdokBrtTileUrl =
       'https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png';

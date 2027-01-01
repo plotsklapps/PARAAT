@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "stickName": "PARAAT.",
+  "stickName": "IkRedMe",
   "contentVersion": "1.1.0",
   "createdDate": "2026-12-27",
   "map": {
@@ -66,7 +66,7 @@
   "documents": [
     {
       "id": "doc-start-hier",
-      "title": "PARAAT. Startgids (PDF)",
+      "title": "IkRedMe Startgids (PDF)",
       "summary": "De 3 stappen van Denk vooruit, noodnummers en offline overzicht.",
       "category": "kennisbank",
       "path": "START_HIER.pdf",
@@ -75,7 +75,7 @@
     },
     {
       "id": "doc-ehbo-zakgids",
-      "title": "PARAAT. EHBO Zakgids (PDF)",
+      "title": "IkRedMe EHBO Zakgids (PDF)",
       "summary": "Beknopte afdrukbare naslaggids voor reanimatie, bloedingen en brandwonden.",
       "category": "ehbo",
       "path": "05_Kennisbank/handboeken/paraat_ehbo_zakgids.pdf",

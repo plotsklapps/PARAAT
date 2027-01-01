@@ -12,7 +12,7 @@ class DemoStorageSource extends ParaatStorageSource {
       '${ParaatConstants.demoAssetPrefix}${normalizeRelativePath(relativePath)}';
 
   @override
-  String get sourceName => 'Ingebouwde PARAAT. bibliotheek';
+  String get sourceName => 'Ingebouwde IkRedMe bibliotheek';
 
   @override
   bool get isDemo => true;

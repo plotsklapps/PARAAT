@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'paraat_category.dart';
 
-/// Welk offline PARAAT.-handboek dit betreft.
+/// Welk offline IkRedMe-handboek dit betreft.
 enum HandbookKind {
   ehbo(
     assetPath: 'assets/handbook/paraat_handboek.json',
@@ -71,7 +71,7 @@ enum HandbookKind {
   };
 }
 
-/// Urgentieniveau van een onderwerp in een PARAAT.-handboek.
+/// Urgentieniveau van een onderwerp in een IkRedMe-handboek.
 enum HandbookUrgency {
   kritiek('kritiek', 'Kritiek', 0, Icons.crisis_alert_rounded),
   hoog('hoog', 'Hoog', 1, Icons.priority_high_rounded),
@@ -108,7 +108,7 @@ enum HandbookUrgency {
   }
 }
 
-/// Eén onderwerp uit een PARAAT.-handboek (EHBO of Overleven).
+/// Eén onderwerp uit een IkRedMe-handboek (EHBO of Overleven).
 class HandbookTopic {
   const HandbookTopic({
     required this.kind,
@@ -215,7 +215,7 @@ class HandbookTopic {
   }
 }
 
-/// Eén hoofdstuk in een PARAAT.-handboek.
+/// Eén hoofdstuk in een IkRedMe-handboek.
 class HandbookCategory {
   const HandbookCategory({
     required this.kind,
@@ -300,7 +300,7 @@ class HandbookCategory {
   }
 }
 
-/// Generiek totaalmodel voor elk PARAAT.-handboek JSON-bestand.
+/// Generiek totaalmodel voor elk IkRedMe-handboek JSON-bestand.
 class ParaatHandbook {
   const ParaatHandbook({
     required this.kind,
@@ -394,7 +394,7 @@ class ParaatHandbook {
 
     return ParaatHandbook(
       kind: kind,
-      app: json['app'] as String? ?? 'PARAAT.',
+      app: json['app'] as String? ?? 'IkRedMe',
       title: json['titel'] as String? ?? kind.tabTitle,
       version: json['versie'] as String? ?? '1.0',
       sourcesOverview: (json['bronnen_overzicht'] as List<dynamic>? ?? const [])

@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "dev.plotsklapps" "\0"
-            VALUE "FileDescription", "paraat" "\0"
+            VALUE "FileDescription", "IkRedMe" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "paraat" "\0"
+            VALUE "InternalName", "IkRedMe" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 dev.plotsklapps. All rights reserved." "\0"
-            VALUE "OriginalFilename", "paraat.exe" "\0"
-            VALUE "ProductName", "paraat" "\0"
+            VALUE "OriginalFilename", "ikredme.exe" "\0"
+            VALUE "ProductName", "IkRedMe" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

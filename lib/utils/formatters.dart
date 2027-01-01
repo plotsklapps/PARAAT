@@ -1,4 +1,4 @@
-/// Gedeelde opmaak- en pad-hulpfuncties voor PARAAT.
+/// Gedeelde opmaak- en pad-hulpfuncties voor IkRedMe
 String twoDigits(int value) => value.toString().padLeft(2, '0');
 
 String normalizeRelativePath(String relativePath) =>

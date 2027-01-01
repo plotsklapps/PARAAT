@@ -8,7 +8,7 @@ import '../../../utils/ui_helpers.dart';
 import '../../../widgets/online_status_badge.dart';
 import '../../searchscreen/search_screen.dart';
 
-/// Zijmenu (Drawer) linksboven in PARAAT met alle verplaatste AppBar-acties,
+/// Zijmenu (Drawer) linksboven in IkRedMe met alle verplaatste AppBar-acties,
 /// thema-instelling, bronnen/disclaimer en tijdelijke placeholders.
 class ParaatDrawer extends StatelessWidget {
   const ParaatDrawer({super.key});

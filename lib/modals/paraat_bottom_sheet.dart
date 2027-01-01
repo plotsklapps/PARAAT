@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Standaard helper om alle modal bottom sheets in PARAAT op een uniforme,
+/// Standaard helper om alle modal bottom sheets in IkRedMe op een uniforme,
 /// overflow-vrije manier te openen.
 ///
 /// Gebruik in de `builder` bij voorkeur [ParaatBottomSheetFrame] zodat:
@@ -20,7 +20,7 @@ Future<T?> showParaatModalBottomSheet<T>({
   );
 }
 
-/// Herbruikbare template-wrapper voor alle PARAAT modal bottom sheets.
+/// Herbruikbare template-wrapper voor alle IkRedMe modal bottom sheets.
 class ParaatBottomSheetFrame extends StatelessWidget {
   const ParaatBottomSheetFrame({
     super.key,

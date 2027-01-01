@@ -11,15 +11,15 @@ import 'random_access_source.dart';
 
 String get platformStickHint {
   if (Platform.isAndroid || Platform.isIOS) {
-    return 'Sluit je PARAAT. USB-C stick aan en selecteer de PARAAT-map via de bestandenkiezer.';
+    return 'Sluit je IkRedMe USB-C stick aan en selecteer de IkRedMe-map via de bestandenkiezer.';
   }
-  return 'Sluit je PARAAT. USB-stick aan en kies de schijf of map waarin paraat.json staat.';
+  return 'Sluit je IkRedMe USB-stick aan en kies de schijf of map waarin paraat.json staat.';
 }
 
 Future<StickPickerResult> pickParaatStick() async {
   try {
     final selectedUri = await FilePicker.pickDirectory(
-      dialogTitle: 'Selecteer PARAAT. USB-stick of map',
+      dialogTitle: 'Selecteer IkRedMe USB-stick of map',
     );
     if (selectedUri == null) {
       return const StickPickerResult(cancelled: true);
@@ -35,7 +35,7 @@ Future<StickPickerResult> pickParaatStick() async {
     final resolved = await _resolveStickRoot(selectedDir);
     if (resolved == null) {
       return const StickPickerResult(
-        message: 'Geen paraat.json gevonden in de gekozen map. Kies de hoofdmap van je PARAAT. USB-stick.',
+        message: 'Geen paraat.json gevonden in de gekozen map. Kies de hoofdmap van je IkRedMe USB-stick.',
       );
     }
 
@@ -54,6 +54,9 @@ Future<ParaatStorageSource?> openPersistedStick(String path) async {
 Future<String?> _resolveStickRoot(String candidatePath) async {
   final direct = File(p.join(candidatePath, 'paraat.json'));
   if (await direct.exists()) return candidatePath;
+
+  final nestedIkRedMe = File(p.join(candidatePath, 'IkRedMe', 'paraat.json'));
+  if (await nestedIkRedMe.exists()) return p.join(candidatePath, 'IkRedMe');
 
   final nested = File(p.join(candidatePath, 'PARAAT', 'paraat.json'));
   if (await nested.exists()) return p.join(candidatePath, 'PARAAT');

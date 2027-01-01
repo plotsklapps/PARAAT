@@ -18,7 +18,7 @@ import UIKit
     let handler = CompassStreamHandler()
     compassHandler = handler
     let channel = FlutterEventChannel(
-      name: "dev.plotsklapps.paraat/compass",
+      name: "dev.plotsklapps.ikredme/compass",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     )
     channel.setStreamHandler(handler)

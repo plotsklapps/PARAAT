@@ -116,7 +116,7 @@ class _GuideReaderScreenState extends State<GuideReaderScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Kon gids niet laden vanaf de PARAAT.-stick.',
+                      'Kon gids niet laden vanaf de IkRedMe-stick.',
                       style: theme.textTheme.titleMedium,
                       textAlign: TextAlign.center,
                     ),

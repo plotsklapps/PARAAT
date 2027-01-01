@@ -73,7 +73,7 @@ class VideoPlayerRadioBackend implements RadioAudioBackend {
   Future<void> dispose() => stop();
 }
 
-/// App-brede controller voor de Noodradio zodat audio binnen PARAAT blijft
+/// App-brede controller voor de Noodradio zodat audio binnen IkRedMe blijft
 /// doorspelen terwijl de gebruiker andere pagina's bekijkt.
 class EmergencyRadioController extends ChangeNotifier {
   EmergencyRadioController({RadioAudioBackend? backend, this.onSaveFavorites})

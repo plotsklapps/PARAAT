@@ -6,7 +6,7 @@ import '../../widgets/paraat_home_action_button.dart';
 import '../../widgets/paraat_page_container.dart';
 import 'widgets/handbook_topic_card.dart';
 
-/// Onderwerpenoverzicht voor één gekozen hoofdstuk uit een PARAAT.-handboek.
+/// Onderwerpenoverzicht voor één gekozen hoofdstuk uit een IkRedMe-handboek.
 class HandbookCategoryScreen extends StatefulWidget {
   const HandbookCategoryScreen({super.key, required this.category});
 

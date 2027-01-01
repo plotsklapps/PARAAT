@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// De 5 hoofdcategorieën van PARAAT 1.0.
+/// De 5 hoofdcategorieën van IkRedMe 1.0.
 enum ParaatCategory {
   ehbo(
     id: 'ehbo',

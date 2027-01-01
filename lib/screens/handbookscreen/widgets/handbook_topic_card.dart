@@ -5,7 +5,7 @@ import '../../../utils/ui_helpers.dart';
 import '../handbook_topic_screen.dart';
 import 'handbook_urgency_chip.dart';
 
-/// Lijstkaart voor één onderwerp uit een PARAAT.-handboek.
+/// Lijstkaart voor één onderwerp uit een IkRedMe-handboek.
 class HandbookTopicCard extends StatelessWidget {
   const HandbookTopicCard({
     super.key,

@@ -13,7 +13,7 @@ import '../services/storage/demo_storage_source.dart';
 import '../services/storage/paraat_storage.dart';
 import '../services/storage/platform_storage.dart';
 
-/// Beheert de offline PARAAT.-bibliotheek (ingebouwd of vanaf een gekoppelde
+/// Beheert de offline IkRedMe-bibliotheek (ingebouwd of vanaf een gekoppelde
 /// USB-stick), noodgidsen, plaatsen-index en offline zoekfunctie.
 class LibraryController extends ChangeNotifier {
   LibraryController({ParaatStorageSource? initialStorage})

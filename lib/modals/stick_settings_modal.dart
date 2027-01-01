@@ -36,7 +36,7 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _statusMessage = error ?? 'Externe PARAAT.-map of USB-stick gekoppeld.';
+      _statusMessage = error ?? 'Externe IkRedMe-map of USB-stick gekoppeld.';
     });
   }
 
@@ -68,7 +68,8 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
 
     return ParaatBottomSheetFrame(
       icon: Icons.shield_rounded,
-      title: 'Over PARAAT. & Bronnen',
+      title: 'Over ${ParaatConstants.appName} & Bronnen',
+      subtitle: ParaatConstants.websiteUrl,
       body: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -233,8 +234,8 @@ class _AppInfoAndSettingsSheetState extends State<_AppInfoAndSettingsSheet> {
             ),
             children: [
               Text(
-                'Standaard gebruikt PARAAT. de volledig ingebouwde Nederlandse bibliotheek. '
-                'Optioneel kun je hier een externe PARAAT.-map of USB-stick koppelen.',
+                'Standaard gebruikt ${ParaatConstants.appName} de volledig ingebouwde Nederlandse bibliotheek. '
+                'Optioneel kun je hier een externe ${ParaatConstants.appName}-map of USB-stick koppelen.',
                 style: theme.textTheme.bodySmall,
               ),
               if (_statusMessage != null) ...[

@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ikredme/data/nl_provinces.dart';
+import 'package:ikredme/data/nl_radio_stations.dart';
+import 'package:ikredme/screens/radioscreen/radio_screen.dart';
+import 'package:ikredme/state/emergency_radio_controller.dart';
+import 'package:ikredme/state/paraat_app_state.dart';
+import 'package:ikredme/state/paraat_scope.dart';
+import 'package:ikredme/widgets/appbar_radio_chip.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:paraat/data/nl_provinces.dart';
-import 'package:paraat/data/nl_radio_stations.dart';
-import 'package:paraat/screens/radioscreen/radio_screen.dart';
-import 'package:paraat/state/emergency_radio_controller.dart';
-import 'package:paraat/state/paraat_app_state.dart';
-import 'package:paraat/state/paraat_scope.dart';
-import 'package:paraat/widgets/appbar_radio_chip.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeRadioAudioBackend implements RadioAudioBackend {
@@ -148,7 +148,7 @@ void main() {
   });
 
   testWidgets(
-    'ParaatAppBarTitle wisselt gecentreerd tussen PARAAT en live radio-pill',
+    'ParaatAppBarTitle wisselt gecentreerd tussen IkRedMe en live radio-pill',
     (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       await tester.binding.setSurfaceSize(const Size(360, 640));
@@ -178,18 +178,18 @@ void main() {
         ),
       );
 
-      // Inactief: toont PARAAT. in het midden
-      expect(find.text('PARAAT.'), findsOneWidget);
+      // Inactief: toont IkRedMe in het midden
+      expect(find.text('IkRedMe'), findsOneWidget);
       expect(find.byTooltip('Pauzeer radio'), findsNothing);
 
-      // Start radio: PARAAT. wordt vervangen door de pill met zendernaam + pauzeknop
+      // Start radio: IkRedMe wordt vervangen door de pill met zendernaam + pauzeknop
       await appState.radio.playStation(
         ParaatRadioStations.byId('rtv_utrecht')!,
         isOffline: false,
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('PARAAT.'), findsNothing);
+      expect(find.text('IkRedMe'), findsNothing);
       expect(find.text('RTV Utrecht'), findsOneWidget);
       expect(find.byTooltip('Pauzeer radio'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -200,10 +200,10 @@ void main() {
       expect(appState.radio.isPaused, isTrue);
       expect(find.byTooltip('Hervat radio'), findsOneWidget);
 
-      // Stop radio: PARAAT. komt direct weer terug in het midden
+      // Stop radio: IkRedMe komt direct weer terug in het midden
       await appState.radio.stop();
       await tester.pumpAndSettle();
-      expect(find.text('PARAAT.'), findsOneWidget);
+      expect(find.text('IkRedMe'), findsOneWidget);
     },
   );
 

@@ -1,17 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ikredme/data/nl_provinces.dart';
+import 'package:ikredme/main.dart';
+import 'package:ikredme/models/knmi_alert.dart';
+import 'package:ikredme/models/noodplan_model.dart';
+import 'package:ikredme/models/paraat_handbook.dart';
+import 'package:ikredme/models/routing_models.dart';
+import 'package:ikredme/services/gov/live_gov_service.dart';
+import 'package:ikredme/services/location/pdok_location_service.dart';
+import 'package:ikredme/services/maps/pmtiles_reader.dart';
+import 'package:ikredme/services/storage/demo_storage_source.dart';
+import 'package:ikredme/state/paraat_app_state.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:paraat/data/nl_provinces.dart';
-import 'package:paraat/main.dart';
-import 'package:paraat/models/knmi_alert.dart';
-import 'package:paraat/models/noodplan_model.dart';
-import 'package:paraat/models/paraat_handbook.dart';
-import 'package:paraat/models/routing_models.dart';
-import 'package:paraat/services/gov/live_gov_service.dart';
-import 'package:paraat/services/location/pdok_location_service.dart';
-import 'package:paraat/services/maps/pmtiles_reader.dart';
-import 'package:paraat/services/storage/demo_storage_source.dart';
-import 'package:paraat/state/paraat_app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -304,7 +304,8 @@ void main() {
     final manifest = MapReleaseManifest.fromJson({
       'version': '2026.12.27',
       'releasedAt': '2026-12-27',
-      'pmtilesUrl': 'https://github.com/plotsklapps/PARAAT/releases/latest/download/nederland.pmtiles',
+      'pmtilesUrl':
+          'https://github.com/plotsklapps/IkRedMe/releases/latest/download/nederland.pmtiles',
       'sizeBytes': 62914560,
       'minZoom': 6,
       'maxZoom': 12,
@@ -313,7 +314,7 @@ void main() {
     expect(manifest.sizeLabel, '60.0 MB');
   });
 
-  testWidgets('PARAAT Nederland start op en schakelt tussen schermen', (
+  testWidgets('IkRedMe Nederland start op en schakelt tussen schermen', (
     WidgetTester tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(1200, 800));
@@ -326,7 +327,7 @@ void main() {
     await tester.pumpWidget(ParaatApp(state: state));
     await tester.pumpAndSettle();
 
-    expect(find.text('PARAAT.'), findsOneWidget);
+    expect(find.text('IkRedMe'), findsOneWidget);
     expect(find.text('KNMI CODE GROEN'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byType(TabBar), findsOneWidget);
@@ -382,6 +383,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kennisbank').first);
     await tester.pumpAndSettle();
-    expect(find.text('PARAAT. Startgids (PDF)'), findsOneWidget);
+    expect(find.text('IkRedMe Startgids (PDF)'), findsOneWidget);
   });
 }

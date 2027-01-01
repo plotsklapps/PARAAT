@@ -1,5 +1,5 @@
-name: paraat
-description: "PARAAT - Offline noodpakket-app voor EHBO, noodsituaties, survival, offline kaarten en kennisbank."
+name: ikredme
+description: "IkRedMe - Offline noodpakket-app voor EHBO, overleven, offline kaarten en kennisbank (ikredme.nl)."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
