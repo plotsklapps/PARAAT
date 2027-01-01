@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Verifieert elk kwartaal de 18 officiële Nederlandse publieke & regionale
-rampenzender-streams en schrijft `radio_streams.json` voor de PARAAT Release.
+rampenzender-streams en schrijft `radio_streams.json` voor de IkRedMe Release.
 """
 
 import argparse
@@ -35,7 +35,7 @@ DEFAULT_STREAMS = {
 def verify_url(url: str) -> bool:
     req = urllib.request.Request(
         url,
-        headers={"User-Agent": "PARAAT-Nederland/1.2", "Icy-MetaData": "0"},
+        headers={"User-Agent": "IkRedMe-Nederland/1.2", "Icy-MetaData": "0"},
     )
     try:
         with urllib.request.urlopen(req, timeout=8) as resp:

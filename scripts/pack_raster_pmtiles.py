@@ -84,7 +84,7 @@ def serialize_directory(entries) -> bytes:
 def fetch_tile(args):
     url_tpl, z, x, y = args
     url = url_tpl.format(z=z, x=x, y=y)
-    req = urllib.request.Request(url, headers={"User-Agent": "PARAAT-MapBuilder/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "IkRedMe-MapBuilder/1.0"})
     with urllib.request.urlopen(req, timeout=30) as resp:
         data = resp.read()
     return zxy_to_tile_id(z, x, y), data
@@ -142,7 +142,7 @@ def main():
     metadata = gzip.compress(
         json.dumps(
             {
-                "name": f"PARAAT Nederland Offline Kaart ({args.version})",
+                "name": f"IkRedMe Nederland Offline Kaart ({args.version})",
                 "description": "OpenStreetMap offline kaart van Nederland",
                 "attribution": "© OpenStreetMap-bijdragers (ODbL)",
                 "format": "png",

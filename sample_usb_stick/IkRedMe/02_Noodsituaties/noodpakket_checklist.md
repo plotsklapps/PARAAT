@@ -8,7 +8,7 @@ Vink aan wat je al klaar hebt staan. Je voortgang wordt lokaal op dit apparaat o
 - [ ] Handmatige blikopener en eenvoudig bestek
 
 ## Licht, Stroom & Communicatie
-- [ ] PARAAT USB-stick (+ USB-C/USB-A aansluiting en korte kabel)
+- [ ] IkRedMe USB-stick (+ USB-C/USB-A aansluiting en korte kabel)
 - [ ] Opgeladen powerbank (minimaal 10.000–20.000 mAh) + laadkabels
 - [ ] LED-zaklamp of hoofdlamp + reservebatterijen
 - [ ] Noodradio op batterijen of opwindmechanisme (FM)

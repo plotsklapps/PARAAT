@@ -85,7 +85,7 @@ def fetch_overpass(query: str):
                 req = urllib.request.Request(
                     url,
                     data=data,
-                    headers={"User-Agent": "PARAAT-Nederland/1.3 (GitHub Actions)"},
+                    headers={"User-Agent": "IkRedMe-Nederland/1.3 (GitHub Actions)"},
                 )
                 with urllib.request.urlopen(req, timeout=100) as resp:
                     return json.loads(resp.read().decode("utf-8"))

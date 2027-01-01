@@ -9,7 +9,7 @@
 - [ ] Zet je telefoon op **vliegtuigmodus** wanneer er geen bereik is (zoeken naar signaal vreet batterij).
 - [ ] Zet eens per uur 2 minuten vliegtuigmodus uit om te kijken of er weer bereik of een sms binnenkomt.
 - [ ] **Sms lukt vaak eerder dan bellen** bij overbelasting van het netwerk.
-- [ ] Gebruik het donkere thema van PARAAT en verlaag schermhelderheid.
+- [ ] Gebruik het donkere thema van IkRedMe en verlaag schermhelderheid.
 
 ## 3. Familie-noodplan (spreek dit vooraf af)
 - **Lokaal verzamelpunt:** Bijv. een specifiek plein of school op loopafstand als je huis niet bereikbaar is.

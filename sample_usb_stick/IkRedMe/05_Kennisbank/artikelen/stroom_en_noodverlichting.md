@@ -8,7 +8,7 @@
 ## 2. Smartphone als noodhulpmiddel
 - Schakel wifi, Bluetooth, mobiele data, 5G en automatische synchronisatie uit.
 - Gebruik de **ingebouwde zaklamp van je telefoon zo min mogelijk** — een losse LED-zaklamp of hoofdlamp op AA/AAA-batterijen gaat veel langer mee.
-- Bewaar een korte, degelijke USB-C-kabel samen met je **PARAAT-stick** zodat je op zowel telefoon als laptop direct bij je bestanden kunt.
+- Bewaar een korte, degelijke USB-C-kabel samen met je **IkRedMe-stick** zodat je op zowel telefoon als laptop direct bij je bestanden kunt.
 
 ## 3. Veilige noodverlichting
 - **Hoofdlamp:** houdt beide handen vrij voor EHBO, koken of reparaties.
