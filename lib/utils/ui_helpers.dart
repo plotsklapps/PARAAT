@@ -14,8 +14,14 @@ void showIkRedMeSnackBar(BuildContext context, String message) {
     ..showSnackBar(SnackBar(content: Text(message)));
 }
 
+/// Sluit het schermtoetsenbord door de actieve invoerfocus los te laten.
+void dismissKeyboard([PointerDownEvent? _]) {
+  FocusManager.instance.primaryFocus?.unfocus();
+}
+
 /// Opent een nieuwe pagina met standaard `MaterialPageRoute`.
 Future<T?> pushIkRedMePage<T>(BuildContext context, Widget page) {
+  dismissKeyboard();
   return Navigator.of(context)
       .push<T>(MaterialPageRoute<T>(builder: (_) => page));
 }

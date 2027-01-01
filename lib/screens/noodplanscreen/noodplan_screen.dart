@@ -96,6 +96,7 @@ class _NoodplanScreenState extends State<NoodplanScreen> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 920),
         child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
           children: [
             // Header
@@ -126,6 +127,8 @@ class _NoodplanScreenState extends State<NoodplanScreen> {
                     DropdownMenu<String>(
                       initialSelection: provinceInfo.name,
                       expandedInsets: EdgeInsets.zero,
+                      requestFocusOnTap: false,
+                      enableSearch: false,
                       label: const Text('Provincie in Nederland'),
                       leadingIcon: const Icon(Icons.location_on_rounded),
                       dropdownMenuEntries: [
@@ -297,6 +300,7 @@ class _NoodplanScreenState extends State<NoodplanScreen> {
                     const SizedBox(height: 14),
                     TextField(
                       controller: _localMeetCtrl,
+                      onTapOutside: dismissKeyboard,
                       decoration: const InputDecoration(
                         labelText:
                             'Lokaal verzamelpunt (bijv. plein of school)',
@@ -307,6 +311,7 @@ class _NoodplanScreenState extends State<NoodplanScreen> {
                     const SizedBox(height: 12),
                     TextField(
                       controller: _regionalMeetCtrl,
+                      onTapOutside: dismissKeyboard,
                       decoration: const InputDecoration(
                         labelText:
                             'Verzamelpunt buiten de regio (bij evacuatie)',
@@ -320,6 +325,7 @@ class _NoodplanScreenState extends State<NoodplanScreen> {
                         Expanded(
                           child: TextField(
                             controller: _contactNameCtrl,
+                            onTapOutside: dismissKeyboard,
                             decoration: const InputDecoration(
                               labelText: 'Noodcontact buiten regio (naam)',
                               prefixIcon: Icon(Icons.person_rounded),
@@ -331,6 +337,7 @@ class _NoodplanScreenState extends State<NoodplanScreen> {
                         Expanded(
                           child: TextField(
                             controller: _contactPhoneCtrl,
+                            onTapOutside: dismissKeyboard,
                             keyboardType: TextInputType.phone,
                             decoration: const InputDecoration(
                               labelText: 'Telefoonnummer',
@@ -344,6 +351,7 @@ class _NoodplanScreenState extends State<NoodplanScreen> {
                     const SizedBox(height: 12),
                     TextField(
                       controller: _shutoffCtrl,
+                      onTapOutside: dismissKeyboard,
                       maxLines: 2,
                       decoration: const InputDecoration(
                         labelText:
@@ -355,6 +363,7 @@ class _NoodplanScreenState extends State<NoodplanScreen> {
                     const SizedBox(height: 12),
                     TextField(
                       controller: _medicalCtrl,
+                      onTapOutside: dismissKeyboard,
                       maxLines: 2,
                       decoration: const InputDecoration(
                         labelText: 'Medicatie, allergieën, huisarts / apotheek',
@@ -365,6 +374,7 @@ class _NoodplanScreenState extends State<NoodplanScreen> {
                     const SizedBox(height: 12),
                     TextField(
                       controller: _neighborCtrl,
+                      onTapOutside: dismissKeyboard,
                       maxLines: 2,
                       decoration: const InputDecoration(
                         labelText: 'Elkaar helpen: wie in je buurt heeft extra hulp nodig?',
@@ -376,7 +386,10 @@ class _NoodplanScreenState extends State<NoodplanScreen> {
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
-                        onPressed: () => _saveFields(appState, showToast: true),
+                        onPressed: () {
+                          dismissKeyboard();
+                          _saveFields(appState, showToast: true);
+                        },
                         icon: const Icon(Icons.save_rounded),
                         label: const Text('Noodplan opslaan op dit toestel'),
                       ),

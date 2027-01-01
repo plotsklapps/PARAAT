@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../models/routing_models.dart';
+import '../../../utils/ui_helpers.dart';
 import '../../../widgets/ikredme_button_spinner.dart';
 
 class MapSearchBar extends StatelessWidget {
@@ -39,6 +40,8 @@ class MapSearchBar extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: TextField(
         controller: controller,
+        textInputAction: TextInputAction.search,
+        onTapOutside: dismissKeyboard,
         onChanged: onChanged,
         decoration: InputDecoration(
           hintText: hintText,

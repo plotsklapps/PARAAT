@@ -25,10 +25,12 @@ class HandbookScreen extends StatefulWidget {
 
 class _HandbookScreenState extends State<HandbookScreen> {
   final _searchCtrl = TextEditingController();
+  final _searchFocusNode = FocusNode(skipTraversal: true);
   HandbookUrgency? _urgencyFilter;
 
   @override
   void dispose() {
+    _searchFocusNode.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -42,7 +44,9 @@ class _HandbookScreenState extends State<HandbookScreen> {
     final kind = widget.kind;
 
     if (handbookCtrl.isLoading) {
-      return IkRedMeLoadingView(message: '${kind.shortLabel}-handboek laden...');
+      return IkRedMeLoadingView(
+        message: '${kind.shortLabel}-handboek laden...',
+      );
     }
 
     final handbook = handbookCtrl.byKind(kind);
@@ -86,6 +90,7 @@ class _HandbookScreenState extends State<HandbookScreen> {
 
     return IkRedMePageContainer(
       child: ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
         children: [
           IkRedMeHeroCard(
@@ -99,6 +104,9 @@ class _HandbookScreenState extends State<HandbookScreen> {
           const SizedBox(height: 14),
           TextField(
             controller: _searchCtrl,
+            focusNode: _searchFocusNode,
+            textInputAction: TextInputAction.search,
+            onTapOutside: dismissKeyboard,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               hintText: kind.searchHint,

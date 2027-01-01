@@ -16,32 +16,50 @@ class CounterTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Card.outlined(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
         child: Row(
           children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(label, style: Theme.of(context).textTheme.labelMedium),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelMedium,
+                  ),
+                  const SizedBox(height: 4),
                   Text(
                     '$value',
-                    style: Theme.of(context).textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w800),
+                    style: textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ],
               ),
             ),
-            IconButton(
-              onPressed: value > min ? () => onChanged(value - 1) : null,
-              icon: const Icon(Icons.remove_circle_outline_rounded),
-            ),
-            IconButton(
-              onPressed: value < 20 ? () => onChanged(value + 1) : null,
-              icon: const Icon(Icons.add_circle_outline_rounded),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: '$label verhogen',
+                  onPressed: value < 20 ? () => onChanged(value + 1) : null,
+                  icon: const Icon(Icons.add_circle_outline_rounded),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: '$label verlagen',
+                  onPressed: value > min ? () => onChanged(value - 1) : null,
+                  icon: const Icon(Icons.remove_circle_outline_rounded),
+                ),
+              ],
             ),
           ],
         ),

@@ -90,6 +90,8 @@ class _SearchScreenState extends State<SearchScreen> {
         title: TextField(
           controller: _controller,
           autofocus: true,
+          textInputAction: TextInputAction.search,
+          onTapOutside: dismissKeyboard,
           onChanged: (_) => setState(() {}),
           decoration: const InputDecoration(
             hintText: 'Zoek offline in gidsen, PDF’s, video’s en plaatsen...',
@@ -116,6 +118,8 @@ class _SearchScreenState extends State<SearchScreen> {
         maxWidth: 860,
         child: query.isEmpty
             ? ListView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.all(20),
                 children: [
                   Text(
@@ -160,6 +164,8 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
               )
             : ListView.separated(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.all(16),
                 itemCount: hits.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 8),

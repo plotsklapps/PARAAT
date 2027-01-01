@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../constants/app_constants.dart';
 import '../../state/ikredme_scope.dart';
 import '../../state/navigation_controller.dart';
+import '../../utils/ui_helpers.dart';
 import '../../widgets/appbar_radio_chip.dart';
 import '../../widgets/ikredme_home_action_button.dart';
 import 'widgets/ikredme_drawer.dart';
@@ -44,6 +45,7 @@ class _ShellScreenState extends State<ShellScreen>
   }
 
   void _handleTabControllerChange() {
+    dismissKeyboard();
     final nav = _attachedNav;
     if (nav == null) return;
     final idx = _tabController.index;
@@ -63,6 +65,7 @@ class _ShellScreenState extends State<ShellScreen>
       _mapTabVisited = true;
     }
     if (_tabController.index != target) {
+      dismissKeyboard();
       _tabController.animateTo(target);
     }
   }
@@ -85,12 +88,18 @@ class _ShellScreenState extends State<ShellScreen>
 
     return Scaffold(
       drawer: const IkRedMeDrawer(),
+      onDrawerChanged: (isOpened) {
+        if (isOpened) dismissKeyboard();
+      },
       appBar: AppBar(
         centerTitle: true,
         leading: Builder(
           builder: (drawerCtx) => IconButton(
             tooltip: 'Menu openen',
-            onPressed: () => Scaffold.of(drawerCtx).openDrawer(),
+            onPressed: () {
+              dismissKeyboard();
+              Scaffold.of(drawerCtx).openDrawer();
+            },
             icon: Badge(
               isLabelVisible: appState.updates.hasPendingUpdates,
               smallSize: 8,
@@ -102,6 +111,7 @@ class _ShellScreenState extends State<ShellScreen>
         actions: const [IkRedMeHomeActionButton(), SizedBox(width: 4)],
         bottom: TabBar(
           controller: _tabController,
+          onTap: (_) => dismissKeyboard(),
           isScrollable: true,
           tabAlignment: TabAlignment.start,
           indicatorWeight: 3,
